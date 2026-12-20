@@ -155,7 +155,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .logo { display: block; position: relative; width: 118px; aspect-ratio: 870 / 359; filter: brightness(.96); }
 .logo .letras { width: 100%; }
 @media (prefers-reduced-motion: no-preference) {
-  .logo { animation: entrada-logo .65s ease-out; }
+  .logo { --ciclo: 2.4s; animation: entrada-logo .65s ease-out, balanco-logo var(--ciclo) ease-in-out .65s infinite; }
   /* Só as pontas se movem. A base dos chifres mantém-se ligada às letras. */
   .logo .letras {
     clip-path: polygon(0 18%, 11% 18%, 11% 0, 89% 0, 89% 18%, 100% 18%, 100% 100%, 0 100%);
@@ -164,7 +164,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
     content: ''; position: absolute; top: 0; width: 11%; height: 19%;
     background: url('../img/logo.webp?v=7') left top / calc(100% / .11) calc(100% / .19) no-repeat;
     transform-origin: center bottom; pointer-events: none;
-    animation: chifre 6s ease-in-out .48s infinite backwards;
+    animation: chifre var(--ciclo) ease-in-out .48s infinite backwards;
   }
   .logo::before { left: 0; --angulo: 14deg; }
   .logo::after { right: 0; --angulo: -14deg; background-position: right top; animation-delay: .6s; }
@@ -175,10 +175,15 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
   75% { transform: scale(.985) rotate(-.6deg); }
   100% { transform: none; }
 }
+@keyframes balanco-logo {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-2px) rotate(1deg) scale(1.025); }
+  75% { transform: translateY(1px) rotate(-1deg); }
+}
 @keyframes chifre {
-  0%, 11%, 100% { transform: none; }
-  4% { transform: skewX(var(--angulo)) scaleY(1.32); }
-  8% { transform: skewX(calc(var(--angulo) * -.35)) scaleY(.95); }
+  0%, 27.5%, 100% { transform: none; }
+  10% { transform: skewX(var(--angulo)) scaleY(1.32); }
+  20% { transform: skewX(calc(var(--angulo) * -.35)) scaleY(.95); }
 }
 .palco { position: relative; display: grid; place-items: center; min-height: 290px; }
 .palco::before {
