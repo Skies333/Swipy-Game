@@ -117,6 +117,7 @@ class MatchMe {
     this.monte = new Monte(CARTAS.match);
     this.casais = [];
     this.volta = 0;
+    this.ordem = null;
     this.passa();
   }
   passa() { this.carta = { tipo: 'passa', figura: 'matchme', quem: this.jogadores[this.indice], nota: 'O voto é secreto. Só tu podes ver.' }; }
@@ -135,10 +136,23 @@ class MatchMe {
       eles.filter((ele) => this.votos[ela.id].has(ele.id) && this.votos[ele.id].has(ela.id)).map((ele) => ({ ela, ele })));
     this.carta = { tipo: 'casais', figura: 'matchme', casais: this.casais };
   }
+  /* Depois dos votos joga toda a gente, à vez.
+     Quem deu match também recebe cartas picantes com o seu par; os outros só perguntas normais. */
   segue() {
-    const { ela, ele } = this.casais[this.volta++ % this.casais.length];
-    const texto = this.monte.tira().replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome);
-    this.carta = { figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto };
+    if (!this.ordem) { this.ordem = baralha(this.jogadores); this.montes = {}; }
+    const quem = this.ordem[this.volta++ % this.ordem.length];
+    const pares = this.casais.filter(({ ela, ele }) => ela === quem || ele === quem);
+    const tira = (nome) => (this.montes[nome] ??= new Monte(CARTAS[nome])).tira();
+    const tipo = pares.length ? comPeso({ normal: 35, desafio: 40, picante: 25 }) : 'normal';
+    if (tipo === 'normal') {
+      this.carta = { figura: 'challenges', cor: 'roxo', quem, texto: tira('perguntas') };
+      return;
+    }
+    const { ela, ele } = aoAcaso(pares);
+    const par = quem === ela ? ele : ela;
+    this.carta = tipo === 'desafio'
+      ? { figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto: this.monte.tira().replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome) }
+      : { figura: 'espiga', cor: 'rosa', dupla: [quem, par], texto: preenche(tira(quem.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), quem, par) };
   }
 }
 

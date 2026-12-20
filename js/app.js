@@ -151,8 +151,8 @@ const cartas = {
       ${img(c.figura, 'figura')}
       <h2>${c.casais.length ? (c.casais.length === 1 ? 'Deu match!' : `Deu ${c.casais.length} matches!`) : 'Nenhum match'}</h2>
       ${c.casais.length
-        ? '<p>Quem foi fica em segredo. Os desafios vão dizer.</p>'
-        : '<p>Ninguém votou em quem votou em si. Bebam todos e tentem outra vez.</p>'}`,
+        ? '<p>Quem foi fica em segredo. Agora joga toda a gente, e quem deu match vai receber umas cartas mais picantes.</p>'
+        : '<p>Ninguém votou em quem votou em si. Bebam todos e votem outra vez, ou continuem só com perguntas.</p>'}`,
 
   escrita: (c) => `
       ${vez(c.quem)}
@@ -201,7 +201,7 @@ function controlos(c, podeRecuar) {
     case 'escrita': return cheio('Enviar em segredo', 'envia');
     case 'fim': return cheio('Jogar outra vez', 'reinicia');
     case 'roleta': return c.escolhido ? cheio('Próxima', 'direita') : `<button class="botao cheio" data-acao="girar" ${c.aGirar ? 'disabled' : ''}>Girar</button>`;
-    case 'casais': return c.casais.length ? cheio('Começar os desafios', 'direita') : cheio('Votar outra vez', 'reinicia');
+    case 'casais': return c.casais.length ? cheio('Continuar a jogar', 'direita') : `<button class="botao escuro" data-acao="reinicia">Votar outra vez</button>${cheio('Continuar a jogar', 'direita')}`;
     case 'minas': return estado.jogo.acabou ? cheio('Novo tabuleiro', 'reinicia') : '<p class="nota">Bomba vale 3 golos</p>';
   }
   const recuar = podeRecuar ? `<button class="redondo grande" data-acao="recua" aria-label="Carta anterior">${icone('desfazer')}</button>` : '';

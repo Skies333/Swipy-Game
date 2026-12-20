@@ -26,7 +26,7 @@ const MODOS = [
   { id: 'ranking', nome: 'F*ck, marry, kiss', calor: 3, frase: 'Um de cada', requisito: homemEMulher,
     regras: 'Sai um jogador e até três candidatos. Escolhe com quem ficavas, com quem casavas e quem beijavas.' },
   { id: 'matchme', nome: 'Match me', calor: 3, frase: 'Voto secreto', requisito: homemEMulher,
-    regras: 'O telemóvel passa por todos e cada um vota em segredo. Se for mútuo, dá match e começam os desafios a dois.' },
+    regras: 'O telemóvel passa por todos e cada um vota em segredo. Depois joga toda a gente: quem deu match recebe também cartas picantes com o seu par, os outros ficam com perguntas normais.' },
 ];
 
 const modo = (id) => MODOS.find((m) => m.id === id);
