@@ -149,7 +149,7 @@ const CLASSES = {
 function desenhaCarta(c) {
   const tipo = c.tipo ?? 'texto';
   return `
-    <article class="carta ${CLASSES[tipo]}" ${c.tipo ? '' : `data-cor="${c.cor}" data-arrasta`} tabindex="-1">
+    <article class="carta ${CLASSES[tipo]}" ${c.tipo ? '' : `data-cor="${c.cor}" data-fundo="${c.figura}" data-arrasta`} tabindex="-1">
       <header class="topo entre">
         <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
         <h1>${estado.modo.nome}</h1>
@@ -181,7 +181,7 @@ function controlos(c, podeRecuar) {
 let atual = null;
 
 /* A barra do telemóvel fica da cor do topo da carta. */
-const TOPO = { indigo: '#5a1fd8', roxo: '#9620e0', rosa: '#f72585', claro: '#ffd3e4', dupla: '#4a12c4' };
+const TOPO = { indigo: '#1b0cb8', roxo: '#5a0c9c', rosa: '#c40a6e', claro: '#ffacd1', dupla: '#6a10ea' };
 
 
 function mostra(nome, entrada) {
@@ -193,7 +193,7 @@ function mostra(nome, entrada) {
   document.body.dataset.ecra = nome;
   ecra.innerHTML = ecras[nome]();
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
-  $('meta[name="theme-color"]').content = nome !== 'jogo' ? '#000000' : TOPO[estado.jogo.carta.cor] ?? '#2a1140';
+  $('meta[name="theme-color"]').content = nome !== 'jogo' ? '#000000' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
