@@ -145,6 +145,9 @@ const CLASSES = {
   passa: 'painel centrada', casais: 'painel centrada', fim: 'painel centrada',
 };
 
+/* No Mix, o título diz de que modo é a carta que saiu. */
+const tituloDa = (c) => (estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).nome : estado.modo.nome);
+
 /* A carta ocupa o ecrã todo e leva dentro a barra de cima e os botões. */
 function desenhaCarta(c) {
   const tipo = c.tipo ?? 'texto';
@@ -152,7 +155,7 @@ function desenhaCarta(c) {
     <article class="carta ${CLASSES[tipo]}" ${c.tipo ? '' : `data-cor="${c.cor}" data-fundo="${c.figura}" data-arrasta`} tabindex="-1">
       <header class="topo entre">
         <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
-        <h1>${estado.modo.nome}</h1>
+        <h1>${tituloDa(c)}</h1>
         <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
       </header>
       <div class="miolo">${cartas[tipo](c)}</div>

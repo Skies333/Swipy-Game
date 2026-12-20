@@ -33,7 +33,7 @@ class JogoDeCartas {
 /* Fábricas de cartas, usadas pelos modos e pelo Mix. */
 const fabrica = {
   nunca: (j) => ({ figura: 'drinking', cor: 'roxo', texto: j.monte('nunca') }),
-  beber: (j) => ({ figura: 'drinking', cor: 'rosa', texto: j.monte('beber') }),
+  beber: (j) => ({ titulo: 'Quem bebe', figura: 'drinking', cor: 'rosa', texto: j.monte('beber') }),
   pergunta: (j, quem = j.proximoJogador()) => ({ figura: 'challenges', cor: 'roxo', quem, texto: j.monte('perguntas') }),
   desafio: (j, quem) => ({ figura: 'challenges', cor: 'rosa', quem, texto: j.monte('desafios') }),
   provavel(j) {
