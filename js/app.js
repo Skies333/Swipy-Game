@@ -193,7 +193,7 @@ function mostra(nome, entrada) {
   document.body.dataset.ecra = nome;
   ecra.innerHTML = ecras[nome]();
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
-  $('meta[name="theme-color"]').content = nome !== 'jogo' ? '#000000' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
+  $('meta[name="theme-color"]').content = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#000000' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
