@@ -11,7 +11,8 @@ const folha = $('#folha');
 
 const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nome}.webp" alt="${texto}" draggable="false">`;
 const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'aceso' : ''}">${icone('chama')}</i>`).join('')}</span>`;
-const letra = (j) => `<span class="letra" data-genero="${j.genero}" aria-hidden="true">${limpa([...j.nome][0].toUpperCase())}</span>`;
+const retrato = (j, classe = '') => `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp" alt="" draggable="false">`;
+const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
 
 /* ---------- Ecrãs ---------- */
 
@@ -50,10 +51,10 @@ const ecras = {
         </div>
       </form>
       ${lista.length ? `<ul class="jogadores">${lista.map((j) => `
-        <li>${letra(j)}<b>${limpa(j.nome)}</b>
+        <li><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
           <button class="etiqueta" data-acao="relacao" data-id="${j.id}" aria-pressed="${!!j.relacao}">${icone('coracao')}${j.relacao ? 'Numa relação' : artigo(j, 'Solteira', 'Solteiro')}</button>
           <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
-        <p class="nota">Toca no coração de quem está numa relação. Esses jogadores ficam fora do Picante e do Match me.</p>`
+        <p class="nota">Toca na cara para mudar o avatar. Toca no coração de quem está numa relação. Esses jogadores ficam fora do Picante e do Match me.</p>`
       : `<p class="nota">Escreve um nome e toca em Mulher ou Homem para juntar.</p>`}
       <footer class="rodape"><button class="botao cheio" data-acao="vai" data-para="jogos" ${falta > 0 ? 'disabled' : ''}>${
         falta > 0 ? (falta === 2 ? 'Faltam 2 jogadores' : 'Falta 1 jogador') : `Continuar com ${lista.length}`}</button></footer>
@@ -64,7 +65,7 @@ const ecras = {
     <section class="pagina">
       <header class="topo entre">
         <button class="redondo" data-acao="vai" data-para="jogadores" aria-label="Voltar aos jogadores">${icone('voltar')}</button>
-        <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map(letra).join('')}${estado.jogadores.length > 4 ? `<span class="letra">+${estado.jogadores.length - 4}</span>` : ''}</button>
+        <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
       </header>
       <h1>O que vai ser<br><em>esta noite?</em></h1>
       <ul class="modos">${MODOS.map((m) => {
@@ -75,19 +76,7 @@ const ecras = {
       <p class="nota centro">Ninguém é obrigado a nada. Passem as cartas que quiserem, e água também conta como golo.</p>
     </section>`,
 
-  jogo() {
-    const podeRecuar = estado.jogo.historico?.length;
-    return `
-    <section class="mesa">
-      <header class="topo entre">
-        <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
-        <h1>${estado.modo.nome}</h1>
-        <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
-      </header>
-      <div class="baralho" id="baralho">${desenhaCarta(estado.jogo.carta)}</div>
-      <footer class="controlos">${controlos(estado.jogo.carta, podeRecuar)}</footer>
-    </section>`;
-  },
+  jogo: () => `<section class="mesa">${desenhaCarta(estado.jogo.carta)}</section>`,
 };
 
 /* ---------- Cartas ---------- */
@@ -96,78 +85,81 @@ const tamanho = (texto) => (texto.length < 45 ? 'g' : texto.length < 95 ? 'm' : 
 
 const cartas = {
   texto: (c) => `
-    <article class="carta" data-cor="${c.cor}" data-arrasta tabindex="-1">
       ${c.esquerda ? `<span class="selo esquerda" aria-hidden="true">${c.esquerda}</span><span class="selo direita" aria-hidden="true">${c.direita}</span>` : ''}
       ${img(c.figura, 'figura')}
       <div class="carta-corpo">
-        ${c.quem || c.nome ? `<p class="vez">${limpa(c.quem?.nome ?? c.nome)}</p>` : ''}
+        ${c.quem ? vez(c.quem) : c.nome ? `<p class="vez">${limpa(c.nome)}</p>` : ''}
+        ${c.dupla ? `<p class="dupla">${c.dupla.map((j) => retrato(j)).join('')}</p>` : ''}
         ${c.opcoes
           ? `<p class="opcoes"><span data-t="${tamanho(c.opcoes[0])}">${limpa(c.opcoes[0])}</span><i>ou</i><span data-t="${tamanho(c.opcoes[1])}">${limpa(c.opcoes[1])}</span></p>`
           : `<p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`}
-      </div>
-    </article>`,
+      </div>`,
 
   ranking: (c) => `
-    <article class="carta painel" tabindex="-1">
-      <p class="vez">${limpa(c.quem.nome)}</p>
+      ${vez(c.quem)}
       <h2>Uma escolha para cada</h2>
       <ul class="lista">${c.candidatos.map((j) => `
-        <li class="candidato"><span class="linha">${letra(j)}<b>${limpa(j.nome)}</b></span>
-          <span class="trio">${['Ficava', 'Casava', 'Beijava'].map((a) => `<button data-acao="ranking" data-id="${j.id}" data-escolha="${a}" aria-pressed="${c.escolhas[a] === j.id}">${a}</button>`).join('')}</span></li>`).join('')}</ul>
-    </article>`,
+        <li class="candidato"><span class="linha">${retrato(j)}<b>${limpa(j.nome)}</b></span>
+          <span class="trio">${['Ficava', 'Casava', 'Beijava'].map((a) => `<button data-acao="ranking" data-id="${j.id}" data-escolha="${a}" aria-pressed="${c.escolhas[a] === j.id}">${a}</button>`).join('')}</span></li>`).join('')}</ul>`,
 
   minas: (c) => `
-    <article class="carta painel minas" tabindex="-1">
-      <p class="vez">${estado.jogo.acabou ? 'Acabaram as bombas' : `Vez de ${limpa(estado.jogo.quem.nome)}`}</p>
+      ${estado.jogo.acabou ? '<p class="vez">Acabaram as bombas</p>' : vez(estado.jogo.quem)}
       <h2>${{ 0: 'Sobreviveram todos', 1: 'Falta 1 bomba' }[estado.jogo.bombas] ?? `Faltam ${estado.jogo.bombas} bombas`}</h2>
       <div class="campo-minas">${c.casas.map((casa, i) => `
         <button data-acao="mina" data-i="${i}" ${casa.aberta ? `data-aberta="${casa.bomba ? 'bomba' : 'salvo'}"` : ''} aria-label="Casa ${i + 1}${casa.aberta ? (casa.bomba ? ', bomba' : ', salvo') : ''}">${
-          casa.aberta ? (casa.bomba ? img('mines', '') : icone('certo')) : ''}</button>`).join('')}</div>
-    </article>`,
+          casa.aberta ? (casa.bomba ? img('mines', '') : icone('certo')) : ''}</button>`).join('')}</div>`,
 
   passa: (c) => `
-    <article class="carta painel centrada" tabindex="-1">
-      ${img(c.figura, 'figura')}
+      ${retrato(c.quem, 'enorme')}
       <h2>Passa o telemóvel ${artigo(c.quem, 'à', 'ao')} ${limpa(c.quem.nome)}</h2>
-      <p>${c.nota}</p>
-    </article>`,
+      <p>${c.nota}</p>`,
 
   voto: (c) => `
-    <article class="carta painel" tabindex="-1">
-      <p class="vez">${limpa(c.quem.nome)}</p>
+      ${vez(c.quem)}
       <h2>Em quem davas match?</h2>
       <ul class="lista">${c.candidatos.map((j) => `
-        <li><button class="candidato linha" data-acao="voto" data-id="${j.id}" aria-pressed="${c.votos.has(j.id)}">${letra(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>
-    </article>`,
+        <li><button class="candidato linha" data-acao="voto" data-id="${j.id}" aria-pressed="${c.votos.has(j.id)}">${retrato(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>`,
 
   casais: (c) => `
-    <article class="carta painel centrada" tabindex="-1">
       ${img(c.figura, 'figura')}
       <h2>${c.casais.length ? (c.casais.length === 1 ? 'Deu match!' : `Deu ${c.casais.length} matches!`) : 'Nenhum match'}</h2>
       ${c.casais.length
-        ? `<ul class="casais">${c.casais.map(({ ela, ele }) => `<li>${limpa(ela.nome)} e ${limpa(ele.nome)}</li>`).join('')}</ul>`
-        : '<p>Ninguém votou em quem votou em si. Bebam todos e tentem outra vez.</p>'}
-    </article>`,
+        ? `<ul class="casais">${c.casais.map(({ ela, ele }) => `<li>${retrato(ela)}${retrato(ele)}<span>${limpa(ela.nome)} e ${limpa(ele.nome)}</span></li>`).join('')}</ul>`
+        : '<p>Ninguém votou em quem votou em si. Bebam todos e tentem outra vez.</p>'}`,
 
   escrita: (c) => `
-    <article class="carta painel" tabindex="-1">
-      <p class="vez">${limpa(c.quem.nome)}</p>
+      ${vez(c.quem)}
       <label for="desafio">Um desafio ou uma pergunta</label>
       <textarea id="desafio" maxlength="200" placeholder="Ex.: mostra a última foto que tiraste"></textarea>
       <label for="verdade">Uma verdade sobre alguém</label>
       <textarea id="verdade" maxlength="200" placeholder="Ex.: alguém aqui ainda fala com o ex"></textarea>
-      <p class="nota">${c.feitos} de ${c.total} já escreveram</p>
-    </article>`,
+      <p class="nota">${c.feitos} de ${c.total} já escreveram</p>`,
 
   fim: (c) => `
-    <article class="carta painel centrada" tabindex="-1">
       ${img(c.figura, 'figura')}
       <h2>Acabaram as cartas</h2>
-      <p>Quem escreveu o quê fica por descobrir.</p>
-    </article>`,
+      <p>Quem escreveu o quê fica por descobrir.</p>`,
 };
 
-const desenhaCarta = (c) => cartas[c.tipo ?? 'texto'](c);
+const CLASSES = {
+  texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
+  passa: 'painel centrada', casais: 'painel centrada', fim: 'painel centrada',
+};
+
+/* A carta ocupa o ecrã todo e leva dentro a barra de cima e os botões. */
+function desenhaCarta(c) {
+  const tipo = c.tipo ?? 'texto';
+  return `
+    <article class="carta ${CLASSES[tipo]}" ${c.tipo ? '' : `data-cor="${c.cor}" data-arrasta`} tabindex="-1">
+      <header class="topo entre">
+        <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
+        <h1>${estado.modo.nome}</h1>
+        <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
+      </header>
+      <div class="miolo">${cartas[tipo](c)}</div>
+      <footer class="controlos">${controlos(c, estado.jogo.historico?.length)}</footer>
+    </article>`;
+}
 
 function controlos(c, podeRecuar) {
   const cheio = (texto, acao) => `<button class="botao cheio" data-acao="${acao}">${texto}</button>`;
@@ -189,6 +181,10 @@ function controlos(c, podeRecuar) {
 
 let atual = null;
 
+/* A barra do telemóvel fica da cor do topo da carta. */
+const TOPO = { indigo: '#5a1fd8', roxo: '#9620e0', rosa: '#f72585', claro: '#ffd3e4', dupla: '#4a12c4' };
+
+
 function mostra(nome, entrada) {
   if (nome !== 'inicio' && !estado.maior) nome = 'inicio';
   if (nome === 'jogos' && estado.jogadores.length < 2) nome = 'jogadores';
@@ -198,6 +194,7 @@ function mostra(nome, entrada) {
   document.body.dataset.ecra = nome;
   ecra.innerHTML = ecras[nome]();
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
+  $('meta[name="theme-color"]').content = nome !== 'jogo' ? '#000000' : TOPO[estado.jogo.carta.cor] ?? '#2a1140';
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
@@ -235,6 +232,16 @@ function abreFolha(m, aJogar) {
   folha.showModal();
 }
 
+function abreAvatares(j) {
+  folha.innerHTML = `
+    ${retrato(j, 'enorme')}
+    <h2 id="folha-titulo">${limpa(j.nome)}</h2>
+    <div class="avatares">${AVATARES[j.genero].map((a) => `
+      <button data-acao="avatar" data-id="${j.id}" data-avatar="${a}" aria-pressed="${a === j.avatar}" aria-label="Avatar ${a.slice(1)}">${retrato({ ...j, avatar: a })}</button>`).join('')}</div>
+    <button class="botao cheio" data-acao="fecha">Pronto</button>`;
+  if (!folha.open) folha.showModal();
+}
+
 /* ---------- Arrastar ---------- */
 
 let ocupado = false;
@@ -252,9 +259,10 @@ function atira(direcao, desde = 'none') {
   };
   if (semMovimento.matches) return segue();
   ocupado = true;
+  carta.classList.add('solta');
   carta.style.setProperty('--' + direcao, 1);
   carta.animate(
-    [{ transform: desde }, { transform: `translate(${lado * (innerWidth / 2 + 320)}px, 40px) rotate(${lado * 24}deg)` }],
+    [{ transform: desde }, { transform: `translate(${lado * (innerWidth * 1.15 + 160)}px, 40px) rotate(${lado * 24}deg)` }],
     { duration: 280, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' });
   setTimeout(segue, 260);
 }
@@ -263,10 +271,11 @@ function ligaArrastar(carta) {
   let x0, y0, dx = 0, dy = 0, t0, ativo = false;
   const posicao = () => `translate(${dx}px, ${dy * 0.35}px) rotate(${dx / 18}deg)`;
   carta.addEventListener('pointerdown', (e) => {
-    if (ocupado || e.button) return;
+    if (ocupado || e.button || e.target.closest('button')) return;
     ativo = true; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = dy = 0;
     carta.setPointerCapture(e.pointerId);
     carta.classList.remove('entra', 'regressa');
+    carta.classList.add('solta');
     carta.style.transition = 'none';
   });
   carta.addEventListener('pointermove', (e) => {
@@ -281,6 +290,7 @@ function ligaArrastar(carta) {
     ativo = false;
     const rapido = Math.abs(dx) > 40 && Math.abs(dx) / (e.timeStamp - t0) > 0.5;
     if (e.type === 'pointerup' && (Math.abs(dx) > 95 || rapido)) return atira(dx < 0 ? 'esquerda' : 'direita', posicao());
+    carta.classList.remove('solta');
     carta.style.transition = '';
     carta.style.transform = '';
     carta.style.setProperty('--esquerda', 0);
@@ -306,7 +316,7 @@ function junta(genero) {
     avisa(`Já há alguém chamado ${nome}. Junta uma letra do apelido`);
     return campo.focus();
   }
-  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero, relacao: false });
+  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero, relacao: false, avatar: avatarLivre(genero, estado.jogadores) });
   mudaJogadores();
   $('#nome').focus();
 }
@@ -340,6 +350,14 @@ const acoes = {
     $(`[data-acao="relacao"][data-id="${j.id}"]`).focus();
   },
   tira(el) { estado.jogadores = estado.jogadores.filter((j) => j.id !== el.dataset.id); mudaJogadores(); },
+  avatares: (el) => abreAvatares(estado.jogadores.find((j) => j.id === el.dataset.id)),
+  avatar(el) {
+    const j = estado.jogadores.find((x) => x.id === el.dataset.id);
+    j.avatar = el.dataset.avatar;
+    mudaJogadores();
+    abreAvatares(j);
+    $(`[data-avatar="${j.avatar}"]`, folha).focus();
+  },
   abre: (el) => abreFolha(modo(el.dataset.modo)),
   regras: () => abreFolha(estado.modo, true),
   fecha: () => folha.close(),

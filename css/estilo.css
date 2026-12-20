@@ -64,12 +64,13 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .redondo.pequeno { width: 44px; height: 44px; background: none; color: var(--apagado); }
 .redondo.grande { width: 56px; height: 56px; }
 
-.letra {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
-  background: var(--peca); font: 700 18px/1 var(--titulo);
-}
-.letra[data-genero="M"] { background: linear-gradient(160deg, var(--claro), var(--rosa)); color: var(--escuro); }
-.letra[data-genero="H"] { background: linear-gradient(160deg, #9b3df0, var(--indigo)); }
+.retrato, .mais { flex: none; width: 48px; height: 48px; border-radius: 50%; }
+.retrato { object-fit: cover; background: linear-gradient(160deg, #a94bf5, var(--indigo)); }
+.retrato[data-genero="M"] { background: linear-gradient(160deg, var(--claro), var(--rosa)); }
+.retrato.enorme { width: min(200px, 24dvh); height: min(200px, 24dvh); margin: auto auto 22px; }
+.mais { display: grid; place-items: center; background: var(--peca); font: 700 16px/1 var(--titulo); }
+.troca { border-radius: 50%; flex: none; }
+.troca:active { transform: scale(.94); }
 
 .calor { display: inline-flex; gap: 2px; }
 .calor i { display: flex; color: #5a4967; }
@@ -82,7 +83,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 /* ---------- Início ---------- */
 
 .inicio {
-  min-height: 100dvh; max-width: 1180px; margin: auto; padding: 22px 22px 26px;
+  min-height: 100dvh; max-width: 1180px; margin: auto; padding: calc(22px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));
   display: grid; grid-template-rows: auto 1fr auto; gap: 8px;
 }
 .logo { width: 118px; }
@@ -105,6 +106,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .convite a { color: var(--apagado); padding: 10px 14px; text-underline-offset: 4px; }
 
 @media (min-width: 860px) {
+  .convite h1 { font-size: clamp(50px, 5.6vw, 72px); }
   .inicio { grid-template: auto 1fr / 1fr 1.1fr; align-items: center; column-gap: 40px; padding: 32px 40px; }
   .inicio header { grid-column: 1 / -1; }
   .logo { width: 160px; }
@@ -117,7 +119,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 
 /* ---------- Jogadores e lista de jogos ---------- */
 
-.pagina { max-width: 1120px; margin: auto; padding: 16px 18px 40px; }
+.pagina { max-width: 1120px; margin: auto; padding: calc(16px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); }
 .estreita { max-width: 520px; min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0; }
 .pagina h1 { font-size: clamp(38px, 10vw, 56px); margin: 22px 0; }
 
@@ -129,17 +131,17 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .par-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 .jogadores { display: grid; gap: 8px; margin-bottom: 14px; }
-.jogadores li { display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 12px; border-radius: 20px; background: var(--peca); }
-.jogadores b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.jogadores li { display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 8px; border-radius: 32px; background: var(--peca); }
+.jogadores b { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
 .etiqueta { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 22px; color: var(--apagado); font-size: 15px; white-space: nowrap; }
 .etiqueta .icone { width: 18px; height: 18px; }
 .etiqueta[aria-pressed="true"] { color: var(--claro); }
 .etiqueta[aria-pressed="true"] .icone { fill: var(--rosa); stroke: var(--rosa); }
-.rodape { position: sticky; bottom: 0; margin-top: auto; padding: 20px 0 22px; background: linear-gradient(transparent, #000 35%); }
+.rodape { position: sticky; bottom: 0; margin-top: auto; padding: 20px 0 calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000 35%); }
 
 .grupo { display: flex; min-height: 48px; align-items: center; border-radius: 24px; }
-.grupo .letra { width: 38px; height: 38px; box-shadow: 0 0 0 3px #000; }
-.grupo .letra + .letra { margin-left: -9px; }
+.grupo :is(.retrato, .mais) { width: 42px; height: 42px; box-shadow: 0 0 0 3px #000; }
+.grupo > * + * { margin-left: -10px; }
 
 .modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 26px; }
 .modo {
@@ -178,7 +180,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 /* ---------- Folha de regras ---------- */
 
 dialog {
-  width: min(100%, 460px); max-width: none; margin: auto auto 0; padding: 0 22px 22px; border: 0; overflow: visible;
+  width: min(100%, 460px); max-width: none; margin: auto auto 0; padding: 0 22px calc(22px + env(safe-area-inset-bottom)); border: 0; overflow: visible;
   border-radius: 34px 34px 0 0; background: #1d1227; color: var(--tinta); text-align: center;
 }
 dialog[open] { animation: sobe .3s cubic-bezier(.2,1.2,.4,1); }
@@ -187,33 +189,36 @@ dialog::backdrop { background: #000000b8; }
 dialog .figura { height: 168px; margin: -72px auto 14px; }
 dialog h2 { font-size: 34px; margin-bottom: 8px; }
 dialog p { margin: 12px auto 20px; max-width: 36ch; color: #dccbe6; text-wrap: pretty; }
+dialog .retrato.enorme { width: 150px; height: 150px; margin: -60px auto 12px; box-shadow: 0 0 0 6px #1d1227; }
+.avatares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; justify-items: center; margin: 16px 0 22px; }
+.avatares button { border-radius: 50%; padding: 4px; border: 3px solid transparent; }
+.avatares .retrato { width: 84px; height: 84px; }
+.avatares [aria-pressed="true"] { border-color: #fff; }
 dialog .falta { color: var(--claro); font-weight: 600; }
 @media (min-width: 760px) { dialog { margin: auto; border-radius: 34px; } }
 
-/* ---------- Mesa de jogo ---------- */
+/* ---------- Mesa de jogo: a carta é o ecrã ---------- */
 
-.mesa { height: 100dvh; min-height: 520px; max-width: 480px; margin: auto; padding: 14px 18px 20px; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
-.mesa h1 { font-size: 20px; text-align: center; }
 body[data-ecra="jogo"] { overflow: hidden; }
-@media (max-height: 520px) { body[data-ecra="jogo"] { overflow-y: auto; } }
-
-/* As duas cartas de trás, como no logótipo */
-.baralho { position: relative; display: grid; min-height: 0; margin: 10px 6px; }
-.baralho::before, .baralho::after { content: ''; position: absolute; inset: 0; border-radius: 34px; }
-.baralho::before { background: var(--indigo); transform: rotate(4.5deg) scale(.97); }
-.baralho::after { background: var(--roxo); transform: rotate(-2.5deg) scale(.985); }
+.mesa { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(170deg, var(--indigo), #1c0552); }
 
 .carta {
-  position: relative; z-index: 1; min-height: 0; border-radius: 34px; padding: 22px 24px 26px;
-  display: flex; flex-direction: column; overflow: hidden;
-  transition: transform .35s cubic-bezier(.3,1.5,.5,1);
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 22px;
+  padding: calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  transition: transform .35s cubic-bezier(.3,1.5,.5,1), border-radius .2s;
 }
+.carta.solta { border-radius: 40px; box-shadow: 0 0 60px #00000080; }
 .carta[data-arrasta] { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .carta[data-arrasta]:active { cursor: grabbing; }
-.carta.entra { animation: entra .3s cubic-bezier(.2,1.3,.4,1); }
-@keyframes entra { from { transform: scale(.93) rotate(-2.5deg); } }
+.carta.entra { animation: entra .28s cubic-bezier(.2,1.2,.4,1); }
+@keyframes entra { from { transform: scale(.94); border-radius: 40px; } }
 .carta.regressa { animation: regressa .3s ease-out; }
-@keyframes regressa { from { transform: translateX(-110%) rotate(-18deg); } }
+@keyframes regressa { from { transform: translateX(-110%) rotate(-12deg); border-radius: 40px; } }
+
+.carta h1 { font-size: 20px; text-align: center; }
+.carta .redondo, .carta .escuro { background: #0000003d; box-shadow: none; }
+.carta[data-cor="claro"] .redondo { background: #ffffff8c; }
+.miolo { display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; min-height: 0; }
 
 .carta[data-cor="indigo"] { background: linear-gradient(170deg, #5a1fd8, #2c0880); }
 .carta[data-cor="roxo"] { background: linear-gradient(170deg, #9620e0, #4b0a94); }
@@ -221,9 +226,14 @@ body[data-ecra="jogo"] { overflow: hidden; }
 .carta[data-cor="claro"] { background: linear-gradient(170deg, #ffd3e4, #ff9cc4); color: var(--escuro); }
 .carta[data-cor="dupla"] { background: linear-gradient(170deg, #4a12c4, #7209b7 50%, #d81b78); }
 
-.carta > .figura { flex: 1 1 0; min-height: 70px; max-height: 280px; width: 100%; object-fit: contain; margin: auto 0; filter: drop-shadow(0 18px 22px #10002a66); pointer-events: none; }
+.miolo > .figura { flex: 1 1 0; min-height: 70px; max-height: 380px; width: 100%; object-fit: contain; margin: auto 0; filter: drop-shadow(0 18px 22px #10002a66); pointer-events: none; }
 .carta-corpo { flex: none; padding-top: 18px; }
 .vez { align-self: flex-start; width: fit-content; max-width: 100%; padding: 6px 15px; margin-bottom: 12px; border-radius: 12px; background: #fff; color: #000; font-weight: 700; rotate: -2deg; overflow-wrap: anywhere; }
+.vez.com-retrato { display: flex; align-items: center; gap: 9px; padding: 4px 16px 4px 4px; border-radius: 26px; font-size: 18px; }
+.vez .retrato { width: 42px; height: 42px; }
+.dupla { display: flex; margin-bottom: 12px; }
+.dupla .retrato { width: 60px; height: 60px; box-shadow: 0 0 0 3px #fff; }
+.dupla .retrato + .retrato { margin-left: -12px; }
 .texto, .opcoes { font-family: var(--titulo); font-weight: 700; letter-spacing: -.01em; line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
 [data-t="g"] { font-size: clamp(30px, min(9.5vw, 5.6dvh), 44px); }
 [data-t="m"] { font-size: clamp(25px, min(7.6vw, 4.5dvh), 34px); }
@@ -234,24 +244,28 @@ body[data-ecra="jogo"] { overflow: hidden; }
 .opcoes i::after { content: ''; flex: 1; height: 2px; background: #ffffff40; }
 
 .selo {
-  position: absolute; z-index: 2; top: 28px; padding: 8px 18px; border-radius: 14px; background: #fff; color: #000;
+  position: absolute; z-index: 2; top: calc(86px + env(safe-area-inset-top)); padding: 8px 18px; border-radius: 14px; background: #fff; color: #000;
   font: 800 26px/1.1 var(--titulo); opacity: 0;
 }
 .selo.direita { left: 22px; rotate: -10deg; opacity: var(--direita, 0); }
 .selo.esquerda { right: 22px; rotate: 10deg; opacity: var(--esquerda, 0); background: var(--claro); color: var(--escuro); }
 
-.controlos { display: flex; gap: 10px; min-height: 56px; align-items: center; justify-content: center; }
+.controlos { display: flex; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; min-height: 56px; align-items: center; justify-content: center; }
 
 /* Cartas onde se toca em vez de arrastar */
-.painel { background: #1d1227; overflow-y: auto; }
+.painel { background: linear-gradient(170deg, #2a1140, #12071d); }
+.painel .miolo { overflow-y: auto; padding: 8px 4px; }
+.painel .vez { flex: none; }
 .painel h2 { font-size: 30px; margin-bottom: 18px; }
 .painel label { font-weight: 700; margin-bottom: 8px; }
 .painel textarea { flex: 1 1 96px; min-height: 84px; resize: none; padding: 14px 16px; margin-bottom: 18px; border-radius: 18px; border: 2px solid var(--linha); background: #0d0714; font-size: 17px; }
 .painel textarea:focus { border-color: var(--rosa); outline: 0; }
-.centrada { text-align: center; align-items: center; }
+.centrada .miolo { text-align: center; align-items: center; }
 .centrada h2 { font-size: 34px; margin-bottom: 10px; }
 .centrada p { color: #dccbe6; text-wrap: balance; margin-bottom: 8px; }
-.casais { display: grid; gap: 6px; font: 700 22px/1.2 var(--titulo); color: var(--claro); }
+.casais li { display: flex; align-items: center; gap: 12px; }
+.casais .retrato + .retrato { margin-left: -24px; box-shadow: 0 0 0 3px #1d0d2d; }
+.casais { display: grid; gap: 8px; font: 700 22px/1.2 var(--titulo); color: var(--claro); }
 
 .lista { display: grid; gap: 10px; }
 .candidato { width: 100%; border-radius: 20px; background: #2b1c39; padding: 12px; display: grid; gap: 10px; }
@@ -264,7 +278,7 @@ button.candidato[aria-pressed="true"] .icone { color: #fff; fill: #fff; }
 .trio button { min-height: 46px; border-radius: 14px; background: #0d0714; font-weight: 600; }
 .trio button[aria-pressed="true"] { background: var(--claro); color: var(--escuro); }
 
-.campo-minas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: auto 0; }
+.campo-minas { width: 100%; max-width: min(100%, 58dvh); align-self: center; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: auto 0; }
 .campo-minas button { aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(160deg, #a530ec, var(--indigo)); transition: transform .12s; }
 .campo-minas button:active { transform: scale(.92); }
 .campo-minas [data-aberta] { cursor: default; animation: vira .28s ease-out; }
@@ -274,9 +288,21 @@ button.candidato[aria-pressed="true"] .icone { color: #fff; fill: #fff; }
 @keyframes vira { from { transform: scaleX(.2); } }
 .campo-minas [data-aberta]:not(:focus) { animation: none; }
 
+/* Ecrã largo: personagem de um lado, texto do outro */
+@media (min-width: 860px) {
+  .carta { padding: 24px 36px 36px; }
+  .carta[data-arrasta] .miolo { max-width: 1080px; flex-direction: row; align-items: center; gap: 56px; }
+  .miolo > .figura { max-height: 56dvh; }
+  .carta[data-arrasta] .carta-corpo { flex: 1.1 1 0; padding: 0; }
+  [data-t="g"] { font-size: 64px; }
+  [data-t="m"] { font-size: 50px; }
+  [data-t="p"] { font-size: 40px; }
+  .opcoes [data-t] { font-size: 44px; }
+}
+
 /* ---------- Aviso ---------- */
 
-#aviso { position: fixed; inset: auto 0 100px; z-index: 5; display: grid; justify-items: center; padding: 0 20px; pointer-events: none; }
+#aviso { position: fixed; inset: auto 0 calc(104px + env(safe-area-inset-bottom)); z-index: 5; display: grid; justify-items: center; padding: 0 20px; pointer-events: none; }
 #aviso p { padding: 13px 20px; border-radius: 18px; border-bottom-left-radius: 4px; background: #fff; color: #000; font-weight: 700; text-align: center; rotate: -2deg; animation: salta .3s cubic-bezier(.2,1.7,.4,1); }
 #aviso .forte { background: var(--claro); color: var(--escuro); font: 800 25px/1.15 var(--titulo); }
 @keyframes salta { from { transform: scale(.6); } }

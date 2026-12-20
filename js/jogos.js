@@ -45,14 +45,14 @@ const fabrica = {
     const eu = aoAcaso(j.jogadores);
     const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return par && Math.random() < 0.4
-      ? { figura: 'prefere', cor: 'rosa', texto: preenche(j.monte('preferesPessoal'), eu, par) }
+      ? { figura: 'prefere', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte('preferesPessoal'), eu, par) }
       : { figura: 'prefere', cor: 'dupla', opcoes: j.monte('preferes') };
   },
   picante(j) {
     const livres = solteiros(j.jogadores);
     const eu = j.proximoJogador(livres);
     const par = aoAcaso(livres.filter((x) => x.genero !== eu.genero));
-    return { figura: 'espiga', cor: 'rosa', texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
+    return { figura: 'espiga', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
   },
   ranking(j) {
     const quem = aoAcaso(j.jogadores);
@@ -139,7 +139,7 @@ class MatchMe {
   segue() {
     const { ela, ele } = this.casais[this.volta++ % this.casais.length];
     const texto = this.monte.tira().replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome);
-    this.carta = { figura: 'matchme', cor: 'claro', texto };
+    this.carta = { figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto };
   }
 }
 
