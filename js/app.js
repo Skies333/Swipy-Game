@@ -47,7 +47,8 @@ const ecras = {
     const falta = 2 - lista.length;
     return `
     <section class="pagina estreita">
-      <header class="topo"><button class="redondo" data-acao="vai" data-para="inicio" aria-label="Voltar ao início">${icone('voltar')}</button></header>
+      <header class="topo entre"><button class="redondo" data-acao="vai" data-para="inicio" aria-label="Voltar ao início">${icone('voltar')}</button>
+        ${lista.length ? '<button class="nova-mesa" data-acao="novaMesa"><span aria-hidden="true">+</span>Nova mesa</button>' : ''}</header>
       <h1>Quem está<br><em>na mesa?</em></h1>
       <form class="novo" id="novo" autocomplete="off">
         <div class="novo-linha">
@@ -375,6 +376,25 @@ const acoes = {
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
+  novaMesa() {
+    const n = estado.jogadores.length;
+    folha.innerHTML = `
+      <div class="mesa-nova-icone" aria-hidden="true">+</div>
+      <h2 id="folha-titulo">Nova mesa?</h2>
+      <p>${n === 1 ? 'O jogador que está na mesa sai' : `Os ${n} jogadores que estão na mesa saem`} e começas do zero, com pessoas novas.</p>
+      <button class="botao quente" data-acao="limpaMesa">Começar mesa nova</button>
+      <button class="botao simples" data-acao="fecha">Manter esta mesa</button>`;
+    folha.showModal();
+  },
+  limpaMesa() {
+    estado.jogadores = [];
+    estado.jogo = null;
+    Object.assign(novo, { genero: null, avatar: null });
+    folha.close();
+    mudaJogadores();
+    $('#nome').value = '';
+    avisa('Mesa nova. Junta os jogadores');
+  },
   genero(el) {
     novo.genero = el.dataset.genero;
     novo.avatar = avatarLivre(novo.genero, estado.jogadores);
