@@ -111,7 +111,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='350' fill='white'%3E%3Cpath transform='translate%2845 50%29 rotate%28-14%29' d='M0 22C-26 5-24-18-11-19-4-19 0-13 0-10 0-13 4-19 11-19 24-18 26 5 0 22z'/%3E%3Cpath transform='translate%28165 40%29 rotate%2812%29' d='M0-24C24-4 24 14 11 14 6 14 3 11 2 8 2 15 5 20 8 23H-8C-5 20-2 15-2 8-3 11-6 14-11 14-24 14-24-4 0-24z'/%3E%3Cpath transform='translate%28100 130%29 rotate%288%29' d='M0-25L18 0 0 25-18 0z'/%3E%3Cpath transform='translate%28215 135%29 rotate%28-10%29' d='M0-24a10.500 10.500 0 019 16 10.500 10.500 0 11-6 18C3 16 5 20 8 23H-8C-5 20-3 16-3 10a10.500 10.500 0 11-6-18A10.500 10.500 0 010-24z'/%3E%3Cpath transform='translate%2845 215%29 rotate%2814%29' d='M0-24a10.500 10.500 0 019 16 10.500 10.500 0 11-6 18C3 16 5 20 8 23H-8C-5 20-3 16-3 10a10.500 10.500 0 11-6-18A10.500 10.500 0 010-24z'/%3E%3Cpath transform='translate%28160 220%29 rotate%28-12%29' d='M0 22C-26 5-24-18-11-19-4-19 0-13 0-10 0-13 4-19 11-19 24-18 26 5 0 22z'/%3E%3Cpath transform='translate%28100 300%29 rotate%28-8%29' d='M0-24C24-4 24 14 11 14 6 14 3 11 2 8 2 15 5 20 8 23H-8C-5 20-2 15-2 8-3 11-6 14-11 14-24 14-24-4 0-24z'/%3E%3Cpath transform='translate%28215 305%29 rotate%2812%29' d='M0-25L18 0 0 25-18 0z'/%3E%3C/svg%3E") center top / 260px, repeating-conic-gradient(from 4deg at var(--foco), #ffffffa6 0 9.8deg, transparent 10deg 19.8deg, #ffffffa6 20deg);
   -webkit-mask-image: linear-gradient(#000 45%, transparent 88%); mask-image: linear-gradient(#000 45%, transparent 88%);
 }
-.logo { width: 118px; aspect-ratio: 550 / 226; filter: brightness(.96); }
+.logo { width: 118px; aspect-ratio: 870 / 359; filter: brightness(.96); }
 .palco { position: relative; display: grid; place-items: center; min-height: 290px; }
 .palco::before {
   content: ''; position: absolute; inset: -8% -12%; mix-blend-mode: screen; z-index: -1;
@@ -190,9 +190,14 @@ dialog .figura { height: 168px; margin: -72px auto 14px; }
 dialog h2 { font-size: 34px; margin-bottom: 8px; }
 dialog p { margin: 12px auto 20px; max-width: 36ch; color: #dccbe6; text-wrap: pretty; }
 dialog .retrato.enorme { width: 150px; height: 150px; margin: -60px auto 12px; box-shadow: 0 0 0 6px #1d1227; }
-.avatares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; justify-items: center; margin: 16px 0 22px; }
-.avatares button { border-radius: 50%; padding: 4px; border: 3px solid transparent; }
-.avatares .retrato { width: 84px; height: 84px; }
+.avatares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-height: max(64px, 100dvh - 322px); overflow-y: auto; overscroll-behavior: contain; justify-items: center; margin: 16px 0 22px; }
+.avatares button { width: min(100%, 94px); aspect-ratio: 1; border-radius: 50%; padding: 2px; border: 3px solid transparent; }
+.avatares .retrato { width: 100%; height: auto; aspect-ratio: 1; }
+@media (max-height: 480px) {
+  dialog:has(.avatares) .retrato.enorme { display: none; }
+  dialog:has(.avatares) h2 { font-size: 22px; margin-top: 8px; }
+  .avatares { max-height: max(52px, 100dvh - 180px); margin: 8px 0; }
+}
 .avatares [aria-pressed="true"] { border-color: #fff; }
 dialog .falta { color: var(--claro); font-weight: 600; }
 

@@ -6,7 +6,7 @@ const $ = (seletor, base = document) => base.querySelector(seletor);
 const limpa = (texto) =>
   String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const icone = (nome) => `<img class="icone" src="img/icones/${nome}.webp" alt="" draggable="false">`;
+const icone = (nome) => `<img class="icone" src="img/icones/${nome}.webp?v=7" alt="" draggable="false">`;
 
 const aoAcaso = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
@@ -48,10 +48,10 @@ function preenche(texto, eu, par) {
     .replaceAll('{par}', () => par?.nome ?? '');
 }
 
-/* Avatares: m1 a m6 para mulheres, h1 a h6 para homens (img/avatares). */
+/* Os identificadores mantêm as escolhas já guardadas. */
 const AVATARES = {
-  M: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
-  H: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+  M: Array.from({ length: 12 }, (_, i) => `m${i + 1}`),
+  H: Array.from({ length: 12 }, (_, i) => `h${i + 1}`),
 };
 
 /* Dá um avatar que ainda ninguém tenha; com muita gente, repete os menos usados. */
