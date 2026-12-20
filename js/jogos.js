@@ -77,7 +77,7 @@ class Mix extends JogoDeCartas {
   cria() {
     const pesos = { beber: 1, nunca: 1, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.8 };
     if (!homemEMulher(this.jogadores)) Object.assign(pesos, { picante: 0.5, ranking: 0.5 });
-    if (this.carta?.tipo !== 'roleta' && this.historico.at(-1)?.tipo !== 'roleta') pesos.roleta = 0.45;
+    if (this.carta?.tipo !== 'roleta' && this.historico.at(-1)?.tipo !== 'roleta') pesos.roleta = 1.1;
     return fabrica[comPeso(pesos)](this);
   }
 }
