@@ -18,6 +18,13 @@ const novo = { genero: null, avatar: null };
 const previa = () => novo.genero
   ? `<button type="button" class="previa" data-acao="cicla" aria-label="Trocar o avatar do novo jogador">${retrato(novo)}</button>`
   : '<span class="previa vazia" aria-hidden="true">?</span>';
+/* F*ck, marry, kiss: cada escolha com a sua cor e o seu desenho */
+const ESCOLHAS = [['Ficava'], ['Casava'], ['Beijava']];
+const ICONE_FMK = {
+  Ficava: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 1.5-4 2-6 1.5.5 2 1.5 2.5 2.5C12 8 12.5 5 12 2z"/></svg>',
+  Casava: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6l2 3-5 4-5-4z"/><path fill="none" stroke="currentColor" stroke-width="2.6" d="M12 9.5a6 6 0 110 12 6 6 0 010-12z"/></svg>',
+  Beijava: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-6 8-4.5L12 9l2-1.5c2-1.5 5-.5 8 4.5-3 4.5-6.5 6-10 6s-7-1.5-10-6zm4.5 0c2.5 1 8.5 1 11 0-2.5-.4-8.5-.4-11 0z"/></svg>',
+};
 const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
 
 /* ---------- Ecrãs ---------- */
@@ -104,12 +111,23 @@ const cartas = {
           : `<p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`}
       </div>`,
 
-  ranking: (c) => `
+  ranking: (c) => {
+    const feitas = c.candidatos.filter((j) => Object.values(c.escolhas).includes(j.id)).length;
+    const pronto = feitas === Math.min(3, c.candidatos.length);
+    return `
       ${vez(c.quem)}
-      <h2>Uma escolha para cada</h2>
-      <ul class="lista">${c.candidatos.map((j) => `
-        <li class="candidato"><span class="linha">${retrato(j)}<b>${limpa(j.nome)}</b></span>
-          <span class="trio">${['Ficava', 'Casava', 'Beijava'].map((a) => `<button data-acao="ranking" data-id="${j.id}" data-escolha="${a}" aria-pressed="${c.escolhas[a] === j.id}">${a}</button>`).join('')}</span></li>`).join('')}</ul>`,
+      <h2 class="fmk-titulo">Ficava, casava ou beijava?</h2>
+      <ul class="fmk" style="--n:${c.candidatos.length}">${c.candidatos.map((j) => {
+        const minha = ESCOLHAS.find(([a]) => c.escolhas[a] === j.id)?.[0];
+        return `
+        <li class="pessoa" ${minha ? `data-escolha="${minha}"` : ''}>
+          <span class="pessoa-cara">${retrato(j)}${minha ? `<i class="selo-fmk" aria-hidden="true">${ICONE_FMK[minha]}</i>` : ''}</span>
+          <b>${limpa(j.nome)}</b>
+          ${ESCOLHAS.map(([a]) => `<button class="escolha" data-acao="ranking" data-id="${j.id}" data-escolha="${a}" aria-pressed="${c.escolhas[a] === j.id}" ${c.escolhas[a] && c.escolhas[a] !== j.id ? 'data-usada' : ''} aria-label="${a} ${limpa(j.nome)}">${ICONE_FMK[a]}${a}</button>`).join('')}
+        </li>`;
+      }).join('')}</ul>
+      <p class="fmk-estado" role="status">${pronto ? 'Feito! Agora defende as escolhas.' : `${feitas} de ${Math.min(3, c.candidatos.length)} escolhidas`}</p>`;
+  },
 
   minas: (c) => `
       ${estado.jogo.acabou ? '<p class="vez">Acabaram as bombas</p>' : vez(estado.jogo.quem)}

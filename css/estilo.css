@@ -408,6 +408,41 @@ body[data-ecra="jogo"] { overflow: hidden; }
 .casais .retrato + .retrato { margin-left: -24px; box-shadow: 0 0 0 3px #1d0d2d; }
 .casais { display: grid; gap: 8px; font: 700 22px/1.2 var(--titulo); color: var(--claro); }
 
+/* F*ck, marry, kiss: uma coluna por pessoa, três escolhas com cor própria */
+.painel:has(.fmk) .miolo { justify-content: center; }
+.fmk-titulo { font-size: clamp(26px, 7.5vw, 34px) !important; margin-bottom: 18px !important; }
+.fmk { --ficava: #f72585; --casava: #8a3cff; --beijava: #ffb3d1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+.pessoa {
+  --cor: #ffffff2e; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 8px; border-radius: 26px;
+  background: #ffffff0f; box-shadow: inset 0 0 0 2px var(--cor); transition: background .25s, box-shadow .25s;
+}
+.pessoa[data-escolha="Ficava"] { --cor: var(--ficava); background: linear-gradient(#f7258540, #f725850d); }
+.pessoa[data-escolha="Casava"] { --cor: var(--casava); background: linear-gradient(#8a3cff4d, #8a3cff0d); }
+.pessoa[data-escolha="Beijava"] { --cor: var(--beijava); background: linear-gradient(#ffb3d140, #ffb3d10d); }
+.pessoa-cara { position: relative; }
+.pessoa-cara .retrato { width: min(78px, 19vw); height: min(78px, 19vw); box-shadow: 0 0 0 3px var(--cor); transition: box-shadow .25s; }
+.selo-fmk {
+  position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--cor); color: #fff; box-shadow: 0 0 0 3px #1c0833; animation: aparece .3s cubic-bezier(.2,1.6,.4,1);
+}
+.pessoa[data-escolha="Beijava"] .selo-fmk { color: var(--escuro); }
+.selo-fmk svg { width: 17px; height: 17px; fill: currentColor; }
+.pessoa b { font-size: 16px; margin-bottom: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.escolha {
+  --c: var(--ficava); display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: 16px;
+  background: #0d0714b3; color: #e6d8f0; font-weight: 700; font-size: 14px; transition: background .15s, color .15s, opacity .15s;
+}
+.escolha[data-escolha="Casava"] { --c: var(--casava); }
+.escolha[data-escolha="Beijava"] { --c: var(--beijava); }
+.escolha svg { width: 16px; height: 16px; flex: none; fill: var(--c); }
+.escolha[aria-pressed="true"] { background: var(--c); color: #fff; }
+.escolha[data-escolha="Beijava"][aria-pressed="true"] { color: var(--escuro); }
+.escolha[aria-pressed="true"] svg { fill: currentColor; }
+.escolha[data-usada] { opacity: .45; }
+.escolha:active { transform: scale(.95); }
+.fmk-estado { margin-top: 18px; text-align: center; color: #d3c2e0; font-weight: 600; }
+@media (max-width: 360px) { .escolha { font-size: 13px; gap: 4px; } .escolha svg { width: 14px; height: 14px; } }
+
 .lista { display: grid; gap: 10px; }
 .candidato { width: 100%; border-radius: 20px; background: #2b1c39; padding: 12px; display: grid; gap: 10px; }
 .linha { display: flex; align-items: center; gap: 12px; text-align: left; }
