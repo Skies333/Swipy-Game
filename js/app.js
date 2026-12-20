@@ -68,6 +68,7 @@ const ecras = {
         <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
       </header>
       <h1>O que vai ser<br><em>esta noite?</em></h1>
+      ${atalhos()}
       <ul class="modos">${MODOS.map((m) => {
         const falta = m.requisito?.(estado.jogadores);
         return `<li><button class="modo" data-modo="${m.id}" data-acao="abre" ${falta ? 'data-fechado' : ''}>
@@ -192,10 +193,13 @@ function mostra(nome, entrada) {
   if (nome !== 'inicio' && !estado.maior) nome = 'inicio';
   if (nome === 'jogos' && estado.jogadores.length < 2) nome = 'jogadores';
   if (nome === 'jogo' && !estado.jogo) nome = 'jogos';
-  const mudou = atual !== nome;
+  const anterior = atual;
+  const mudou = anterior !== nome;
   atual = nome;
   document.body.dataset.ecra = nome;
   ecra.innerHTML = ecras[nome]();
+  if (mudou && nome === 'jogo') $('.mesa').classList.add('abrir-modo');
+  if (anterior === 'jogo' && nome === 'jogos') $('.modos').classList.add('voltar-modos');
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
   const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
   $('meta[name="theme-color"]').content = cor;
@@ -212,7 +216,7 @@ function vai(nome) {
   if (location.hash === '#' + nome) mostra(nome);
   else location.hash = nome;
 }
-addEventListener('hashchange', () => { folha.close(); mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'); });
+addEventListener('hashchange', () => { roleta.fecha(); folha.close(); mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'); });
 
 let relogio;
 function avisa(texto, forte) {
@@ -230,11 +234,21 @@ function abreFolha(m, aJogar) {
     ${calor(m.calor)}
     <p>${m.regras}</p>
     ${falta ? `<p class="falta">${falta}.</p>` : ''}
+    ${aJogar ? atalhos() : ''}
     ${aJogar ? '<button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>'
       : falta ? '<button class="botao cheio" data-acao="vai" data-para="jogadores">Mudar jogadores</button>'
       : `<button class="botao quente" data-acao="comeca" data-modo="${m.id}">Começar</button>`}
     ${aJogar ? '' : '<button class="botao simples" data-acao="fecha">Escolher outro</button>'}`;
   folha.showModal();
+  if (!aJogar && !semMovimento.matches) {
+    const origem = $(`.modo[data-modo="${m.id}"] .figura`).getBoundingClientRect();
+    const figura = $('.figura', folha);
+    const destino = figura.getBoundingClientRect();
+    const dx = origem.left + origem.width / 2 - destino.left - destino.width / 2;
+    const dy = origem.top + origem.height / 2 - destino.top - destino.height / 2;
+    figura.animate?.([{ transform: `translate(${dx}px,${dy}px) scale(${origem.height / destino.height}) rotate(-6deg)` },
+      { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  }
 }
 
 function abreAvatares(j) {
@@ -254,6 +268,7 @@ const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 
 function atira(direcao, desde = 'none') {
   if (ocupado || atual !== 'jogo') return;
+  som.carta(estado.modo.id);
   const carta = $('.carta');
   const lado = direcao === 'esquerda' ? -1 : 1;
   const segue = () => {
@@ -306,7 +321,7 @@ function ligaArrastar(carta) {
 }
 
 addEventListener('keydown', (e) => {
-  if (atual !== 'jogo' || folha.open || !$('.carta[data-arrasta]')) return;
+  if (atual !== 'jogo' || $('#roleta').open || folha.open || !$('.carta[data-arrasta]')) return;
   if (e.key === 'ArrowLeft') atira('esquerda');
   if (e.key === 'ArrowRight') atira('direita');
 });
@@ -335,7 +350,7 @@ function mudaJogadores() {
 }
 
 const refresca = () => mostra('jogo');
-const avanca = () => { $('#aviso').innerHTML = ''; mostra('jogo', 'entra'); };
+const avanca = () => { som.carta(estado.modo.id); $('#aviso').innerHTML = ''; mostra('jogo', 'entra'); };
 /* Redesenhar perde o foco do teclado; isto devolve-o ao mesmo botão. */
 function refrescaEm(alvo) {
   const seletor = Object.entries(alvo.dataset).filter(([k]) => ['acao', 'id', 'i', 'escolha'].includes(k))
@@ -345,6 +360,10 @@ function refrescaEm(alvo) {
 }
 
 const acoes = {
+  som: som.alterna,
+  roleta: roleta.abre,
+  girar: roleta.gira,
+  sairRoleta: roleta.fecha,
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: (el) => junta(el.dataset.genero),
@@ -362,6 +381,7 @@ const acoes = {
   fecha: () => folha.close(),
   comeca(el) {
     estado.modo = modo(el.dataset.modo);
+    som.inicio(estado.modo.id);
     estado.jogo = new JOGOS[estado.modo.id](estado.jogadores);
     folha.close();
     vai('jogo');
@@ -384,6 +404,7 @@ const acoes = {
   mina(el) {
     const r = estado.jogo.abre(+el.dataset.i);
     if (!r) return;
+    som.mina(r.bomba);
     refrescaEm(el);
     if (r.bomba) {
       avisa(`Bomba! ${r.quem.nome} bebe 3 golos`, true);
@@ -400,6 +421,7 @@ const acoes = {
 };
 
 document.addEventListener('click', (e) => {
+  if (e.target === $('#roleta')) return roleta.fecha();
   if (e.target === folha) return folha.close();
   const el = e.target.closest('[data-acao]');
   if (el && !el.disabled) acoes[el.dataset.acao](el);
@@ -407,3 +429,4 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => { e.preventDefault(); avisa('Toca em Mulher ou Homem para juntar'); });
 
 mostra('inicio');
+abertura();
