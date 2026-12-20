@@ -1,0 +1,184 @@
+/*
+ * Regras de cada modo. Um jogo tem sempre a mesma forma:
+ *   carta            a carta que está na mesa
+ *   segue(direcao)   passa à seguinte ('esquerda' ou 'direita')
+ *   recua()          volta à anterior, nos modos que deixam
+ * A carta é um objeto simples; quem a desenha é o app.js.
+ */
+
+class JogoDeCartas {
+  constructor(jogadores) {
+    this.jogadores = baralha(jogadores);
+    this.vez = 0;
+    this.montes = {};
+    this.historico = [];
+    this.carta = this.cria();
+  }
+  monte(nome) {
+    this.montes[nome] ??= new Monte(CARTAS[nome]);
+    return this.montes[nome].tira();
+  }
+  proximoJogador(lista = this.jogadores) {
+    return lista[this.vez++ % lista.length];
+  }
+  segue(direcao) {
+    this.historico.push(this.carta);
+    this.carta = this.cria(direcao);
+  }
+  recua() {
+    if (this.historico.length) this.carta = this.historico.pop();
+  }
+}
+
+/* Fábricas de cartas, usadas pelos modos e pelo Mix. */
+const fabrica = {
+  nunca: (j) => ({ figura: 'drinking', cor: 'roxo', texto: j.monte('nunca') }),
+  beber: (j) => ({ figura: 'drinking', cor: 'rosa', texto: j.monte('beber') }),
+  pergunta: (j, quem = j.proximoJogador()) => ({ figura: 'challenges', cor: 'roxo', quem, texto: j.monte('perguntas') }),
+  desafio: (j, quem) => ({ figura: 'challenges', cor: 'rosa', quem, texto: j.monte('desafios') }),
+  provavel(j) {
+    const nivel = comPeso({ Normal: 70, Medio: 10, Picante: 20 });
+    return { figura: 'mostlikely', cor: { Normal: 'indigo', Medio: 'roxo', Picante: 'rosa' }[nivel], texto: j.monte('provavel' + nivel) };
+  },
+  redflag: (j) => ({ figura: 'redflags', cor: 'indigo', texto: j.monte('redFlags'), esquerda: 'Red flag', direita: 'Passa' }),
+  prefere(j) {
+    const eu = aoAcaso(j.jogadores);
+    const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
+    return par && Math.random() < 0.4
+      ? { figura: 'prefere', cor: 'rosa', texto: preenche(j.monte('preferesPessoal'), eu, par) }
+      : { figura: 'prefere', cor: 'dupla', opcoes: j.monte('preferes') };
+  },
+  picante(j) {
+    const livres = solteiros(j.jogadores);
+    const eu = j.proximoJogador(livres);
+    const par = aoAcaso(livres.filter((x) => x.genero !== eu.genero));
+    return { figura: 'espiga', cor: 'rosa', texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
+  },
+  ranking(j) {
+    const quem = aoAcaso(j.jogadores);
+    const candidatos = baralha(j.jogadores.filter((x) => x.genero !== quem.genero)).slice(0, 3);
+    return { tipo: 'ranking', figura: 'ranking', cor: 'noite', quem, candidatos, escolhas: {} };
+  },
+};
+
+const simples = (criar) => class extends JogoDeCartas { cria() { return criar(this); } };
+
+class PerguntasDesafios extends JogoDeCartas {
+  cria(direcao) {
+    const antes = this.carta;
+    if (direcao === 'esquerda' && antes.esquerda === 'Desafio') {
+      return { ...fabrica.desafio(this, antes.quem), esquerda: 'Passo', direita: 'Feito' };
+    }
+    return { ...fabrica.pergunta(this), esquerda: 'Desafio', direita: 'Respondi' };
+  }
+}
+
+class Mix extends JogoDeCartas {
+  cria() {
+    const pesos = { beber: 1, nunca: 1, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.8 };
+    if (!doisSolteiros(this.jogadores)) pesos.picante = 0.5;
+    if (!homemEMulher(this.jogadores)) pesos.ranking = 0.5;
+    return fabrica[comPeso(pesos)](this);
+  }
+}
+
+class Minas {
+  constructor(jogadores) {
+    this.jogadores = baralha(jogadores);
+    this.reinicia();
+  }
+  reinicia() {
+    const casas = baralha([...Array(10).fill(true), ...Array(15).fill(false)]);
+    this.carta = { tipo: 'minas', casas: casas.map((bomba) => ({ bomba, aberta: false })) };
+    this.vez = 0;
+  }
+  get quem() { return this.jogadores[this.vez % this.jogadores.length]; }
+  get bombas() { return this.carta.casas.filter((c) => c.bomba && !c.aberta).length; }
+  get acabou() { return this.bombas === 0; }
+  /* Devolve a casa e quem a abriu, ou null se já estava aberta. */
+  abre(i) {
+    const casa = this.carta.casas[i];
+    if (casa.aberta || this.acabou) return null;
+    const quem = this.quem;
+    casa.aberta = true;
+    this.vez++;
+    return { bomba: casa.bomba, quem };
+  }
+}
+
+class MatchMe {
+  constructor(jogadores) {
+    this.jogadores = jogadores;
+    this.livres = solteiros(jogadores);
+    this.reinicia();
+  }
+  reinicia() {
+    this.votos = Object.fromEntries(this.livres.map((j) => [j.id, new Set()]));
+    this.indice = 0;
+    this.monte = new Monte(CARTAS.match);
+    this.casais = [];
+    this.volta = 0;
+    this.passa();
+  }
+  passa() { this.carta = { tipo: 'passa', figura: 'matchme', quem: this.livres[this.indice], nota: 'O voto é secreto. Só tu podes ver.' }; }
+  pronto() {
+    const quem = this.carta.quem;
+    this.carta = { tipo: 'voto', quem, candidatos: this.livres.filter((j) => j.genero !== quem.genero), votos: this.votos[quem.id] };
+  }
+  vota(id) {
+    const votos = this.carta.votos;
+    votos.has(id) ? votos.delete(id) : votos.add(id);
+  }
+  confirma() {
+    if (++this.indice < this.livres.length) return this.passa();
+    const [elas, eles] = [solteiros(this.livres, 'M'), solteiros(this.livres, 'H')];
+    this.casais = elas.flatMap((ela) =>
+      eles.filter((ele) => this.votos[ela.id].has(ele.id) && this.votos[ele.id].has(ela.id)).map((ele) => ({ ela, ele })));
+    this.carta = { tipo: 'casais', figura: 'matchme', casais: this.casais };
+  }
+  segue() {
+    const { ela, ele } = this.casais[this.volta++ % this.casais.length];
+    const texto = this.monte.tira().replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome);
+    this.carta = { figura: 'matchme', cor: 'claro', texto };
+  }
+}
+
+class Anonimo {
+  constructor(jogadores) {
+    this.jogadores = jogadores;
+    this.reinicia();
+  }
+  reinicia() {
+    this.indice = 0;
+    this.escritas = [];
+    this.passa();
+  }
+  passa() { this.carta = { tipo: 'passa', figura: 'desafioverdade', quem: this.jogadores[this.indice], nota: 'Ninguém vai saber o que escreveste.' }; }
+  pronto() { this.carta = { tipo: 'escrita', quem: this.carta.quem, feitos: this.indice, total: this.jogadores.length }; }
+  envia(desafio, verdade) {
+    this.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio }, { nome: 'Verdade', cor: 'indigo', texto: verdade });
+    if (++this.indice < this.jogadores.length) return this.passa();
+    this.escritas = baralha(this.escritas);
+    this.segue();
+  }
+  segue() {
+    const carta = this.escritas.pop();
+    this.carta = carta
+      ? { ...carta, figura: 'desafioverdade', faltam: this.escritas.length }
+      : { tipo: 'fim', figura: 'desafioverdade' };
+  }
+}
+
+const JOGOS = {
+  mix: Mix,
+  drinking: simples((j) => fabrica[Math.random() < 0.6 ? 'nunca' : 'beber'](j)),
+  challenges: PerguntasDesafios,
+  mostlikely: simples(fabrica.provavel),
+  redflags: simples(fabrica.redflag),
+  prefere: simples(fabrica.prefere),
+  espiga: simples(fabrica.picante),
+  ranking: simples(fabrica.ranking),
+  mines: Minas,
+  matchme: MatchMe,
+  desafioverdade: Anonimo,
+};

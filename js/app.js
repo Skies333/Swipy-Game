@@ -1,0 +1,392 @@
+/* Ecrãs, toques e arrastar. As regras dos jogos estão no jogos.js. */
+
+const estado = {
+  jogadores: guardado.le(),
+  maior: false,
+  modo: null,
+  jogo: null,
+};
+const ecra = $('#ecra');
+const folha = $('#folha');
+
+const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nome}.webp" alt="${texto}" draggable="false">`;
+const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'aceso' : ''}">${icone('chama')}</i>`).join('')}</span>`;
+const letra = (j) => `<span class="letra" data-genero="${j.genero}" aria-hidden="true">${limpa([...j.nome][0].toUpperCase())}</span>`;
+
+/* ---------- Ecrãs ---------- */
+
+const ecras = {
+  inicio: () => `
+    <section class="inicio">
+      <header>${img('logo', 'logo', 'Swipy')}</header>
+      <div class="palco">
+        ${img('mascote', 'mascote', 'Carta de jogar com chifres e cauda de diabo')}
+        <p class="autocolante um">então, quem começa?</p>
+        <p class="autocolante dois">tu não, de certeza</p>
+      </div>
+      <div class="convite">
+        <h1>Uma carta.<br><em>Zero vergonha.</em></h1>
+        <p>Perguntas, desafios e segredos para uma noite com amigos. Há conteúdo íntimo, por isso é só para maiores de 18.</p>
+        <button class="botao cheio" data-acao="entra">Tenho +18 anos, jogar</button>
+        <nav aria-label="Redes sociais">
+          <a href="https://www.instagram.com/swipy_pt/" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://www.tiktok.com/@swipy.game" target="_blank" rel="noopener">TikTok</a>
+        </nav>
+      </div>
+    </section>`,
+
+  jogadores() {
+    const lista = estado.jogadores;
+    const falta = 2 - lista.length;
+    return `
+    <section class="pagina estreita">
+      <header class="topo"><button class="redondo" data-acao="vai" data-para="inicio" aria-label="Voltar ao início">${icone('voltar')}</button></header>
+      <h1>Quem está<br><em>na mesa?</em></h1>
+      <form class="novo" id="novo" autocomplete="off">
+        <div class="campo"><input id="nome" maxlength="16" placeholder="Nome do jogador" aria-label="Nome do jogador" enterkeyhint="done"></div>
+        <div class="par-botoes">
+          <button type="button" class="botao contorno" data-acao="junta" data-genero="M">+ Mulher</button>
+          <button type="button" class="botao contorno" data-acao="junta" data-genero="H">+ Homem</button>
+        </div>
+      </form>
+      ${lista.length ? `<ul class="jogadores">${lista.map((j) => `
+        <li>${letra(j)}<b>${limpa(j.nome)}</b>
+          <button class="etiqueta" data-acao="relacao" data-id="${j.id}" aria-pressed="${!!j.relacao}">${icone('coracao')}${j.relacao ? 'Numa relação' : artigo(j, 'Solteira', 'Solteiro')}</button>
+          <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
+        <p class="nota">Toca no coração de quem está numa relação. Esses jogadores ficam fora do Picante e do Match me.</p>`
+      : `<p class="nota">Escreve um nome e toca em Mulher ou Homem para juntar.</p>`}
+      <footer class="rodape"><button class="botao cheio" data-acao="vai" data-para="jogos" ${falta > 0 ? 'disabled' : ''}>${
+        falta > 0 ? (falta === 2 ? 'Faltam 2 jogadores' : 'Falta 1 jogador') : `Continuar com ${lista.length}`}</button></footer>
+    </section>`;
+  },
+
+  jogos: () => `
+    <section class="pagina">
+      <header class="topo entre">
+        <button class="redondo" data-acao="vai" data-para="jogadores" aria-label="Voltar aos jogadores">${icone('voltar')}</button>
+        <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map(letra).join('')}${estado.jogadores.length > 4 ? `<span class="letra">+${estado.jogadores.length - 4}</span>` : ''}</button>
+      </header>
+      <h1>O que vai ser<br><em>esta noite?</em></h1>
+      <ul class="modos">${MODOS.map((m) => {
+        const falta = m.requisito?.(estado.jogadores);
+        return `<li><button class="modo" data-modo="${m.id}" data-acao="abre" ${falta ? 'data-fechado' : ''}>
+          ${img(m.id, 'figura')}<span class="modo-texto"><b>${m.nome}</b><small>${falta ?? m.frase}</small>${calor(m.calor)}</span></button></li>`;
+      }).join('')}</ul>
+      <p class="nota centro">Ninguém é obrigado a nada. Passem as cartas que quiserem, e água também conta como golo.</p>
+    </section>`,
+
+  jogo() {
+    const podeRecuar = estado.jogo.historico?.length;
+    return `
+    <section class="mesa">
+      <header class="topo entre">
+        <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
+        <h1>${estado.modo.nome}</h1>
+        <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
+      </header>
+      <div class="baralho" id="baralho">${desenhaCarta(estado.jogo.carta)}</div>
+      <footer class="controlos">${controlos(estado.jogo.carta, podeRecuar)}</footer>
+    </section>`;
+  },
+};
+
+/* ---------- Cartas ---------- */
+
+const tamanho = (texto) => (texto.length < 45 ? 'g' : texto.length < 95 ? 'm' : 'p');
+
+const cartas = {
+  texto: (c) => `
+    <article class="carta" data-cor="${c.cor}" data-arrasta tabindex="-1">
+      ${c.esquerda ? `<span class="selo esquerda" aria-hidden="true">${c.esquerda}</span><span class="selo direita" aria-hidden="true">${c.direita}</span>` : ''}
+      ${img(c.figura, 'figura')}
+      <div class="carta-corpo">
+        ${c.quem || c.nome ? `<p class="vez">${limpa(c.quem?.nome ?? c.nome)}</p>` : ''}
+        ${c.opcoes
+          ? `<p class="opcoes"><span data-t="${tamanho(c.opcoes[0])}">${limpa(c.opcoes[0])}</span><i>ou</i><span data-t="${tamanho(c.opcoes[1])}">${limpa(c.opcoes[1])}</span></p>`
+          : `<p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`}
+      </div>
+    </article>`,
+
+  ranking: (c) => `
+    <article class="carta painel" tabindex="-1">
+      <p class="vez">${limpa(c.quem.nome)}</p>
+      <h2>Uma escolha para cada</h2>
+      <ul class="lista">${c.candidatos.map((j) => `
+        <li class="candidato"><span class="linha">${letra(j)}<b>${limpa(j.nome)}</b></span>
+          <span class="trio">${['Ficava', 'Casava', 'Beijava'].map((a) => `<button data-acao="ranking" data-id="${j.id}" data-escolha="${a}" aria-pressed="${c.escolhas[a] === j.id}">${a}</button>`).join('')}</span></li>`).join('')}</ul>
+    </article>`,
+
+  minas: (c) => `
+    <article class="carta painel minas" tabindex="-1">
+      <p class="vez">${estado.jogo.acabou ? 'Acabaram as bombas' : `Vez de ${limpa(estado.jogo.quem.nome)}`}</p>
+      <h2>${{ 0: 'Sobreviveram todos', 1: 'Falta 1 bomba' }[estado.jogo.bombas] ?? `Faltam ${estado.jogo.bombas} bombas`}</h2>
+      <div class="campo-minas">${c.casas.map((casa, i) => `
+        <button data-acao="mina" data-i="${i}" ${casa.aberta ? `data-aberta="${casa.bomba ? 'bomba' : 'salvo'}"` : ''} aria-label="Casa ${i + 1}${casa.aberta ? (casa.bomba ? ', bomba' : ', salvo') : ''}">${
+          casa.aberta ? (casa.bomba ? img('mines', '') : icone('certo')) : ''}</button>`).join('')}</div>
+    </article>`,
+
+  passa: (c) => `
+    <article class="carta painel centrada" tabindex="-1">
+      ${img(c.figura, 'figura')}
+      <h2>Passa o telemóvel ${artigo(c.quem, 'à', 'ao')} ${limpa(c.quem.nome)}</h2>
+      <p>${c.nota}</p>
+    </article>`,
+
+  voto: (c) => `
+    <article class="carta painel" tabindex="-1">
+      <p class="vez">${limpa(c.quem.nome)}</p>
+      <h2>Em quem davas match?</h2>
+      <ul class="lista">${c.candidatos.map((j) => `
+        <li><button class="candidato linha" data-acao="voto" data-id="${j.id}" aria-pressed="${c.votos.has(j.id)}">${letra(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>
+    </article>`,
+
+  casais: (c) => `
+    <article class="carta painel centrada" tabindex="-1">
+      ${img(c.figura, 'figura')}
+      <h2>${c.casais.length ? (c.casais.length === 1 ? 'Deu match!' : `Deu ${c.casais.length} matches!`) : 'Nenhum match'}</h2>
+      ${c.casais.length
+        ? `<ul class="casais">${c.casais.map(({ ela, ele }) => `<li>${limpa(ela.nome)} e ${limpa(ele.nome)}</li>`).join('')}</ul>`
+        : '<p>Ninguém votou em quem votou em si. Bebam todos e tentem outra vez.</p>'}
+    </article>`,
+
+  escrita: (c) => `
+    <article class="carta painel" tabindex="-1">
+      <p class="vez">${limpa(c.quem.nome)}</p>
+      <label for="desafio">Um desafio ou uma pergunta</label>
+      <textarea id="desafio" maxlength="200" placeholder="Ex.: mostra a última foto que tiraste"></textarea>
+      <label for="verdade">Uma verdade sobre alguém</label>
+      <textarea id="verdade" maxlength="200" placeholder="Ex.: alguém aqui ainda fala com o ex"></textarea>
+      <p class="nota">${c.feitos} de ${c.total} já escreveram</p>
+    </article>`,
+
+  fim: (c) => `
+    <article class="carta painel centrada" tabindex="-1">
+      ${img(c.figura, 'figura')}
+      <h2>Acabaram as cartas</h2>
+      <p>Quem escreveu o quê fica por descobrir.</p>
+    </article>`,
+};
+
+const desenhaCarta = (c) => cartas[c.tipo ?? 'texto'](c);
+
+function controlos(c, podeRecuar) {
+  const cheio = (texto, acao) => `<button class="botao cheio" data-acao="${acao}">${texto}</button>`;
+  switch (c.tipo) {
+    case 'passa': return cheio(`Sou ${artigo(c.quem, 'a', 'o')} ${limpa(c.quem.nome)}`, 'pronto');
+    case 'voto': return cheio('Confirmar voto', 'confirma');
+    case 'escrita': return cheio('Enviar em segredo', 'envia');
+    case 'fim': return cheio('Jogar outra vez', 'reinicia');
+    case 'casais': return c.casais.length ? cheio('Começar os desafios', 'direita') : cheio('Votar outra vez', 'reinicia');
+    case 'minas': return estado.jogo.acabou ? cheio('Novo tabuleiro', 'reinicia') : '<p class="nota">Bomba vale 3 golos</p>';
+  }
+  const recuar = podeRecuar ? `<button class="redondo grande" data-acao="recua" aria-label="Carta anterior">${icone('desfazer')}</button>` : '';
+  return c.esquerda
+    ? `${recuar}<button class="botao escuro" data-acao="esquerda">${c.esquerda}</button><button class="botao cheio" data-acao="direita">${c.direita}</button>`
+    : recuar + cheio('Próxima', 'direita');
+}
+
+/* ---------- Navegação ---------- */
+
+let atual = null;
+
+function mostra(nome, entrada) {
+  if (nome !== 'inicio' && !estado.maior) nome = 'inicio';
+  if (nome === 'jogos' && estado.jogadores.length < 2) nome = 'jogadores';
+  if (nome === 'jogo' && !estado.jogo) nome = 'jogos';
+  const mudou = atual !== nome;
+  atual = nome;
+  document.body.dataset.ecra = nome;
+  ecra.innerHTML = ecras[nome]();
+  if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
+  if (nome === 'jogo') {
+    const carta = $('.carta');
+    if (entrada) carta.classList.add(entrada);
+    if (carta.hasAttribute('data-arrasta')) ligaArrastar(carta);
+  }
+}
+
+/* O botão "voltar" do telemóvel anda entre ecrãs em vez de fechar o jogo. */
+function vai(nome) {
+  if (location.hash === '#' + nome) mostra(nome);
+  else location.hash = nome;
+}
+addEventListener('hashchange', () => { folha.close(); mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'); });
+
+let relogio;
+function avisa(texto, forte) {
+  const el = $('#aviso');
+  clearTimeout(relogio);
+  el.innerHTML = `<p class="${forte ? 'forte' : ''}">${limpa(texto)}</p>`;
+  relogio = setTimeout(() => { el.innerHTML = ''; }, 2600);
+}
+
+function abreFolha(m, aJogar) {
+  const falta = m.requisito?.(estado.jogadores);
+  folha.innerHTML = `
+    ${img(m.id, 'figura')}
+    <h2 id="folha-titulo">${m.nome}</h2>
+    ${calor(m.calor)}
+    <p>${m.regras}</p>
+    ${falta ? `<p class="falta">${falta}.</p>` : ''}
+    ${aJogar ? '<button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>'
+      : falta ? '<button class="botao cheio" data-acao="vai" data-para="jogadores">Mudar jogadores</button>'
+      : `<button class="botao quente" data-acao="comeca" data-modo="${m.id}">Começar</button>`}
+    ${aJogar ? '' : '<button class="botao simples" data-acao="fecha">Escolher outro</button>'}`;
+  folha.showModal();
+}
+
+/* ---------- Arrastar ---------- */
+
+let ocupado = false;
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+
+function atira(direcao, desde = 'none') {
+  if (ocupado || atual !== 'jogo') return;
+  const carta = $('.carta');
+  const lado = direcao === 'esquerda' ? -1 : 1;
+  const segue = () => {
+    ocupado = false;
+    if (atual !== 'jogo') return;
+    estado.jogo.segue(direcao);
+    mostra('jogo', 'entra');
+  };
+  if (semMovimento.matches) return segue();
+  ocupado = true;
+  carta.style.setProperty('--' + direcao, 1);
+  carta.animate(
+    [{ transform: desde }, { transform: `translate(${lado * (innerWidth / 2 + 320)}px, 40px) rotate(${lado * 24}deg)` }],
+    { duration: 280, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' });
+  setTimeout(segue, 260);
+}
+
+function ligaArrastar(carta) {
+  let x0, y0, dx = 0, dy = 0, t0, ativo = false;
+  const posicao = () => `translate(${dx}px, ${dy * 0.35}px) rotate(${dx / 18}deg)`;
+  carta.addEventListener('pointerdown', (e) => {
+    if (ocupado || e.button) return;
+    ativo = true; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = dy = 0;
+    carta.setPointerCapture(e.pointerId);
+    carta.classList.remove('entra', 'regressa');
+    carta.style.transition = 'none';
+  });
+  carta.addEventListener('pointermove', (e) => {
+    if (!ativo) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    carta.style.transform = posicao();
+    carta.style.setProperty('--esquerda', Math.min(1, Math.max(0, -dx / 90)));
+    carta.style.setProperty('--direita', Math.min(1, Math.max(0, dx / 90)));
+  });
+  const larga = (e) => {
+    if (!ativo) return;
+    ativo = false;
+    const rapido = Math.abs(dx) > 40 && Math.abs(dx) / (e.timeStamp - t0) > 0.5;
+    if (e.type === 'pointerup' && (Math.abs(dx) > 95 || rapido)) return atira(dx < 0 ? 'esquerda' : 'direita', posicao());
+    carta.style.transition = '';
+    carta.style.transform = '';
+    carta.style.setProperty('--esquerda', 0);
+    carta.style.setProperty('--direita', 0);
+  };
+  carta.addEventListener('pointerup', larga);
+  carta.addEventListener('pointercancel', larga);
+}
+
+addEventListener('keydown', (e) => {
+  if (atual !== 'jogo' || folha.open || !$('.carta[data-arrasta]')) return;
+  if (e.key === 'ArrowLeft') atira('esquerda');
+  if (e.key === 'ArrowRight') atira('direita');
+});
+
+/* ---------- Toques ---------- */
+
+function junta(genero) {
+  const campo = $('#nome');
+  const nome = campo.value.trim().replace(/\s+/g, ' ');
+  if (!nome) { avisa('Escreve primeiro o nome'); return campo.focus(); }
+  if (estado.jogadores.some((j) => j.nome.toLowerCase() === nome.toLowerCase())) {
+    avisa(`Já há alguém chamado ${nome}. Junta uma letra do apelido`);
+    return campo.focus();
+  }
+  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero, relacao: false });
+  mudaJogadores();
+  $('#nome').focus();
+}
+
+function mudaJogadores() {
+  guardado.grava(estado.jogadores);
+  const rascunho = $('#nome').value;
+  const novo = estado.jogadores.some((j) => j.nome.toLowerCase() === rascunho.trim().toLowerCase());
+  mostra('jogadores');
+  if (!novo) $('#nome').value = rascunho;
+}
+
+const refresca = () => mostra('jogo');
+const avanca = () => { $('#aviso').innerHTML = ''; mostra('jogo', 'entra'); };
+/* Redesenhar perde o foco do teclado; isto devolve-o ao mesmo botão. */
+function refrescaEm(alvo) {
+  const seletor = Object.entries(alvo.dataset).filter(([k]) => ['acao', 'id', 'i', 'escolha'].includes(k))
+    .map(([k, v]) => `[data-${k}="${v}"]`).join('');
+  refresca();
+  $(seletor)?.focus({ preventScroll: true });
+}
+
+const acoes = {
+  entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
+  vai: (el) => { folha.close(); vai(el.dataset.para); },
+  junta: (el) => junta(el.dataset.genero),
+  relacao(el) {
+    const j = estado.jogadores.find((x) => x.id === el.dataset.id);
+    j.relacao = !j.relacao;
+    mudaJogadores();
+    $(`[data-acao="relacao"][data-id="${j.id}"]`).focus();
+  },
+  tira(el) { estado.jogadores = estado.jogadores.filter((j) => j.id !== el.dataset.id); mudaJogadores(); },
+  abre: (el) => abreFolha(modo(el.dataset.modo)),
+  regras: () => abreFolha(estado.modo, true),
+  fecha: () => folha.close(),
+  comeca(el) {
+    estado.modo = modo(el.dataset.modo);
+    estado.jogo = new JOGOS[estado.modo.id](estado.jogadores);
+    folha.close();
+    vai('jogo');
+  },
+  esquerda: () => atira('esquerda'),
+  direita: () => atira('direita'),
+  recua() { if (!ocupado) { estado.jogo.recua(); mostra('jogo', 'regressa'); } },
+  reinicia() { estado.jogo.reinicia(); avanca(); },
+  pronto() { estado.jogo.pronto(); avanca(); },
+  voto(el) { estado.jogo.vota(el.dataset.id); refrescaEm(el); },
+  confirma() { estado.jogo.confirma(); avanca(); },
+  ranking(el) {
+    const { escolhas } = estado.jogo.carta;
+    const { id, escolha } = el.dataset;
+    const repetida = escolhas[escolha] === id;
+    for (const a in escolhas) if (escolhas[a] === id) delete escolhas[a];
+    if (!repetida) escolhas[escolha] = id;
+    refrescaEm(el);
+  },
+  mina(el) {
+    const r = estado.jogo.abre(+el.dataset.i);
+    if (!r) return;
+    refrescaEm(el);
+    if (r.bomba) {
+      avisa(`Bomba! ${r.quem.nome} bebe 3 golos`, true);
+      navigator.vibrate?.(180);
+    }
+  },
+  envia() {
+    const [desafio, verdade] = [$('#desafio'), $('#verdade')];
+    const curto = [desafio, verdade].find((c) => c.value.trim().length < 5);
+    if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
+    estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
+    avanca();
+  },
+};
+
+document.addEventListener('click', (e) => {
+  if (e.target === folha) return folha.close();
+  const el = e.target.closest('[data-acao]');
+  if (el && !el.disabled) acoes[el.dataset.acao](el);
+});
+document.addEventListener('submit', (e) => { e.preventDefault(); avisa('Toca em Mulher ou Homem para juntar'); });
+
+mostra('inicio');
