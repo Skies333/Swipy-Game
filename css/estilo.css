@@ -202,7 +202,21 @@ button.candidato[aria-pressed="false"] .icone { filter: grayscale(1); opacity: .
 .modo[data-modo="challenges"], .modo[data-modo="redflags"], .modo[data-modo="ranking"] { --arte: var(--fundo-rosa); }
 .modo[data-modo="drinking"], .modo[data-modo="mines"], .modo[data-modo="matchme"] { --arte: var(--fundo-indigo); }
 .modo .figura { height: 122px; width: 100%; object-fit: contain; margin-bottom: auto; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
-.modo:hover .figura, .modo:focus-visible .figura { transform: scale(1.08) rotate(-4deg); }
+@keyframes flutua {
+  0%, 100% { translate: 0 2px; rotate: -1deg; }
+  50% { translate: 0 -4px; rotate: 1deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modo:not([data-fechado]) .figura, dialog .figura, .carta[data-arrasta] .miolo > .figura {
+    animation: flutua 4.4s ease-in-out infinite;
+  }
+  .modos li:nth-child(even) .figura { animation-delay: -2.2s; }
+  .modos li:nth-child(3n) .figura { animation-duration: 5.2s; }
+  .modo:not([data-fechado]):is(:active, :focus-visible) .figura { transform: scale(1.05) rotate(-3deg); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .modo:not([data-fechado]):hover .figura { transform: scale(1.05) rotate(-3deg); }
+}
 .modo-texto { display: grid; gap: 4px; margin-top: 14px; justify-items: start; }
 .modo b { font: 700 21px/1.05 var(--titulo); }
 .modo small { font-size: 14px; line-height: 1.3; color: #dccbe6; }
