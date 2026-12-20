@@ -14,7 +14,7 @@
   --tinta: #fff;
   --apagado: #b9a9c6;
   --escuro: #1b0430;
-  --quente: linear-gradient(100deg, var(--roxo), var(--rosa) 60%, var(--claro));
+  --quente: url('../img/fundos/faixa.webp') center / 100% 100% no-repeat;
   --titulo: 'Gabarito', 'Trebuchet MS', sans-serif;
   --corpo: 'Figtree', 'Segoe UI', sans-serif;
   color-scheme: dark;
@@ -36,7 +36,7 @@ img { display: block; max-width: 100%; user-select: none; }
 :focus-visible { outline: 3px solid var(--claro); outline-offset: 3px; }
 [tabindex="-1"]:focus { outline: 0; }
 
-.icone { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.icone { width: 1.4em; height: 1.4em; object-fit: contain; pointer-events: none; }
 .nota { color: var(--apagado); font-size: 15px; text-wrap: pretty; }
 .centro { text-align: center; }
 
@@ -53,7 +53,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .cheio { background: #fff; color: #000; }
 .cheio:disabled { background: var(--peca); color: var(--apagado); cursor: default; transform: none; }
 .escuro { background: var(--peca); box-shadow: inset 0 0 0 1.5px var(--linha); }
-.quente { background: linear-gradient(100deg, var(--roxo), #e01574); }
+.quente { background: url('../img/fundos/faixa.webp') center / 100% 100% no-repeat; }
 .simples { color: var(--apagado); min-height: 48px; }
 .contorno, .campo { border: 2px solid transparent; background: linear-gradient(var(--peca), var(--peca)) padding-box, var(--quente) border-box; }
 
@@ -65,17 +65,17 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .redondo.grande { width: 56px; height: 56px; }
 
 .retrato, .mais { flex: none; width: 48px; height: 48px; border-radius: 50%; }
-.retrato { object-fit: cover; background: linear-gradient(160deg, #a94bf5, var(--indigo)); }
-.retrato[data-genero="M"] { background: linear-gradient(160deg, var(--claro), var(--rosa)); }
+.retrato { object-fit: contain; padding: 3px; background: url('../img/fundos/roxo.webp') center / 100% 100% no-repeat; }
+.retrato[data-genero="M"] { background: url('../img/fundos/rosa.webp') center / 100% 100% no-repeat; }
 .retrato.enorme { width: min(200px, 24dvh); height: min(200px, 24dvh); margin: auto auto 22px; }
 .mais { display: grid; place-items: center; background: var(--peca); font: 700 16px/1 var(--titulo); }
 .troca { border-radius: 50%; flex: none; }
 .troca:active { transform: scale(.94); }
 
 .calor { display: inline-flex; gap: 2px; }
-.calor i { display: flex; color: #5a4967; }
-.calor .icone { width: 17px; height: 17px; fill: currentColor; stroke: none; }
-.calor .aceso { color: var(--rosa); }
+.calor i { display: flex; }
+.calor i:not(.aceso) { opacity: .35; filter: grayscale(1); }
+.calor .icone { width: 17px; height: 17px; object-fit: contain; }
 
 .topo { display: flex; align-items: center; gap: 12px; }
 .entre { justify-content: space-between; }
@@ -89,10 +89,10 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .logo { width: 118px; }
 .palco { position: relative; display: grid; place-items: center; min-height: 290px; }
 .palco::before {
-  content: ''; position: absolute; inset: -8% -30%; z-index: -1;
-  background: radial-gradient(closest-side, #f7258599, #7209b766 48%, transparent);
+  content: ''; position: absolute; inset: -8% -12%; mix-blend-mode: screen; z-index: -1;
+  background: url('../img/fundos/luz.webp') center / 100% 100% no-repeat;
 }
-.mascote { max-height: min(46dvh, 560px); width: auto; animation: boia 5s ease-in-out infinite alternate; }
+.mascote { max-width: 88%; max-height: min(46dvh, 560px); width: auto; animation: boia 5s ease-in-out infinite alternate; }
 @keyframes boia { from { transform: translateY(6px) rotate(-1.5deg); } to { transform: translateY(-10px) rotate(2deg); } }
 .autocolante {
   position: absolute; padding: 9px 16px; border-radius: 14px; background: #fff; color: #000;
@@ -133,6 +133,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .jogadores { display: grid; gap: 8px; margin-bottom: 14px; }
 .jogadores li { display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 8px; border-radius: 32px; background: var(--peca); }
 .jogadores b { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+button.candidato[aria-pressed="false"] .icone { filter: grayscale(1); opacity: .65; }
 .rodape { position: sticky; bottom: 0; margin-top: auto; padding: 20px 0 calc(22px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000 35%); }
 
 .grupo { display: flex; min-height: 48px; align-items: center; border-radius: 24px; }
@@ -141,29 +142,27 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 
 .modos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 26px; }
 .modo {
-  --de: var(--roxo);
+  --arte: url(../img/fundos/roxo.webp);
   position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 244px;
   padding: 16px 14px 16px; border-radius: 26px; overflow: hidden; text-align: left;
-  background: radial-gradient(120% 80% at 50% 30%, var(--de), transparent 75%), #150a20;
+  background: var(--arte) center / 100% 100% no-repeat #150a20; box-shadow: inset 0 -115px 80px -32px #10051fe6;
 }
-.modo[data-modo="challenges"], .modo[data-modo="redflags"], .modo[data-modo="ranking"] { --de: #8f1058; }
-.modo[data-modo="drinking"], .modo[data-modo="mines"], .modo[data-modo="matchme"] { --de: var(--indigo); }
+.modo[data-modo="challenges"], .modo[data-modo="redflags"], .modo[data-modo="ranking"] { --arte: url(../img/fundos/rosa.webp); }
+.modo[data-modo="drinking"], .modo[data-modo="mines"], .modo[data-modo="matchme"] { --arte: url(../img/fundos/indigo.webp); }
 .modo .figura { height: 122px; width: 100%; object-fit: contain; margin-bottom: auto; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
 .modo:hover .figura, .modo:focus-visible .figura { transform: scale(1.08) rotate(-4deg); }
 .modo-texto { display: grid; gap: 4px; margin-top: 14px; justify-items: start; }
 .modo b { font: 700 21px/1.05 var(--titulo); }
 .modo small { font-size: 14px; line-height: 1.3; color: #dccbe6; }
-.modo[data-fechado] { --de: #2a1c36; }
+.modo[data-fechado] { --arte: url(../img/fundos/painel.webp); }
 .modo[data-fechado] .figura { filter: grayscale(.85) brightness(.6); }
 .modo[data-fechado] .calor { display: none; }
 .modos li:first-child { grid-column: 1 / -1; }
-.modo[data-modo="mix"] { flex-direction: row; align-items: center; gap: 14px; min-height: 178px; background: linear-gradient(105deg, var(--indigo), var(--roxo) 45%, #e01574); }
+.modo[data-modo="mix"] { flex-direction: row; align-items: center; gap: 14px; min-height: 178px; background: url('../img/fundos/dupla.webp') center / 100% 100% no-repeat; box-shadow: inset -160px 0 125px -55px #260550a6; }
 .modo[data-modo="mix"] .figura { width: 46%; height: 150px; margin: 0; }
 .modo[data-modo="mix"] .modo-texto { margin: 0; }
 .modo[data-modo="mix"] b { font-size: 40px; }
 .modo[data-modo="mix"] small { color: #fff; font-size: 16px; }
-.modo[data-modo="mix"] .aceso { color: #fff; }
-.modo[data-modo="mix"] .calor i:not(.aceso) { color: #ffffff55; }
 
 @media (min-width: 760px) {
   .modos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -196,7 +195,7 @@ dialog .falta { color: var(--claro); font-weight: 600; }
 /* ---------- Mesa de jogo: a carta é o ecrã ---------- */
 
 body[data-ecra="jogo"] { overflow: hidden; }
-.mesa { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(170deg, var(--indigo), #1c0552); }
+.mesa { position: fixed; inset: 0; overflow: hidden; background: url('../img/fundos/indigo.webp') center / 100% 100% no-repeat; }
 
 .carta {
   position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 22px;
@@ -216,11 +215,11 @@ body[data-ecra="jogo"] { overflow: hidden; }
 .carta[data-cor="claro"] .redondo { background: #ffffff8c; }
 .miolo { display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; min-height: 0; }
 
-.carta[data-cor="indigo"] { background: linear-gradient(170deg, #5a1fd8, #2c0880); }
-.carta[data-cor="roxo"] { background: linear-gradient(170deg, #9620e0, #4b0a94); }
-.carta[data-cor="rosa"] { background: linear-gradient(170deg, #f72585, #b8106a 60%, #7a0a86); }
-.carta[data-cor="claro"] { background: linear-gradient(170deg, #ffd3e4, #ff9cc4); color: var(--escuro); }
-.carta[data-cor="dupla"] { background: linear-gradient(170deg, #4a12c4, #7209b7 50%, #d81b78); }
+.carta[data-cor="indigo"] { background: url('../img/fundos/indigo.webp') center / 100% 100% no-repeat; }
+.carta[data-cor="roxo"] { background: url('../img/fundos/roxo.webp') center / 100% 100% no-repeat; }
+.carta[data-cor="rosa"] { background: url('../img/fundos/rosa.webp') center / 100% 100% no-repeat; }
+.carta[data-cor="claro"] { background: url('../img/fundos/claro.webp') center / 100% 100% no-repeat; color: var(--escuro); }
+.carta[data-cor="dupla"] { background: url('../img/fundos/dupla.webp') center / 100% 100% no-repeat; }
 
 .miolo > .figura { flex: 1 1 0; min-height: 70px; max-height: 380px; width: 100%; object-fit: contain; margin: auto 0; filter: drop-shadow(0 18px 22px #10002a66); pointer-events: none; }
 .carta-corpo { flex: none; padding-top: 18px; }
@@ -249,7 +248,7 @@ body[data-ecra="jogo"] { overflow: hidden; }
 .controlos { display: flex; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; min-height: 56px; align-items: center; justify-content: center; }
 
 /* Cartas onde se toca em vez de arrastar */
-.painel { background: linear-gradient(170deg, #2a1140, #12071d); }
+.painel { background: url('../img/fundos/painel.webp') center / 100% 100% no-repeat; }
 .painel .miolo { overflow-y: auto; padding: 8px 4px; }
 .painel .vez { flex: none; }
 .painel h2 { font-size: 30px; margin-bottom: 18px; }
@@ -268,14 +267,14 @@ body[data-ecra="jogo"] { overflow: hidden; }
 .linha { display: flex; align-items: center; gap: 12px; text-align: left; }
 .linha b { flex: 1; font-size: 19px; overflow-wrap: anywhere; }
 button.candidato .icone { width: 28px; height: 28px; color: var(--apagado); }
-button.candidato[aria-pressed="true"] { background: linear-gradient(100deg, var(--roxo), #d81b78); }
-button.candidato[aria-pressed="true"] .icone { color: #fff; fill: #fff; }
+button.candidato[aria-pressed="true"] { background: url('../img/fundos/faixa.webp') center / 100% 100% no-repeat; }
+button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .trio button { min-height: 46px; border-radius: 14px; background: #0d0714; font-weight: 600; }
 .trio button[aria-pressed="true"] { background: var(--claro); color: var(--escuro); }
 
 .campo-minas { width: 100%; max-width: min(100%, 58dvh); align-self: center; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: auto 0; }
-.campo-minas button { aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(160deg, #a530ec, var(--indigo)); transition: transform .12s; }
+.campo-minas button { aspect-ratio: 1; border-radius: 16px; display: grid; place-items: center; background: url('../img/fundos/roxo.webp') center / 100% 100% no-repeat; transition: transform .12s; }
 .campo-minas button:active { transform: scale(.92); }
 .campo-minas [data-aberta] { cursor: default; animation: vira .28s ease-out; }
 .campo-minas [data-aberta="salvo"] { background: #2b1c39; color: var(--apagado); }

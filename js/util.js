@@ -6,7 +6,7 @@ const $ = (seletor, base = document) => base.querySelector(seletor);
 const limpa = (texto) =>
   String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const icone = (nome) => `<svg class="icone" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
+const icone = (nome) => `<img class="icone" src="img/icones/${nome}.webp" alt="" draggable="false">`;
 
 const aoAcaso = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
