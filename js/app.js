@@ -13,6 +13,11 @@ const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nom
 const logotipo = `<span class="logo">${img('logo', 'letras', 'Swipy')}</span>`;
 const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'aceso' : ''}">${icone('chama')}</i>`).join('')}</span>`;
 const retrato = (j, classe = '') => `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp?v=7" alt="" draggable="false">`;
+/* O jogador que se está a juntar: género escolhido e o avatar que vai receber. */
+const novo = { genero: null, avatar: null };
+const previa = () => novo.genero
+  ? `<button type="button" class="troca previa" data-acao="cicla" aria-label="Trocar o avatar do novo jogador">${retrato(novo)}</button>`
+  : '<span class="previa vazia" aria-hidden="true">?</span>';
 const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
 
 /* ---------- Ecrãs ---------- */
@@ -45,17 +50,20 @@ const ecras = {
       <header class="topo"><button class="redondo" data-acao="vai" data-para="inicio" aria-label="Voltar ao início">${icone('voltar')}</button></header>
       <h1>Quem está<br><em>na mesa?</em></h1>
       <form class="novo" id="novo" autocomplete="off">
-        <div class="campo"><input id="nome" maxlength="16" placeholder="Nome do jogador" aria-label="Nome do jogador" enterkeyhint="done"></div>
-        <div class="par-botoes">
-          <button type="button" class="botao contorno" data-acao="junta" data-genero="M">+ Mulher</button>
-          <button type="button" class="botao contorno" data-acao="junta" data-genero="H">+ Homem</button>
+        <div class="novo-linha">
+          ${previa()}
+          <div class="campo"><input id="nome" maxlength="16" placeholder="${novo.genero ? 'Nome do jogador' : 'Escolhe o género'}" aria-label="Nome do jogador" enterkeyhint="done"></div>
+          <button type="submit" class="juntar" data-acao="junta" aria-label="Juntar à mesa">+</button>
         </div>
+        <div class="generos" role="radiogroup" aria-label="Género">${[['M', 'Mulher', 'm3'], ['H', 'Homem', 'h1']].map(([g, nome, a]) => `
+          <button type="button" role="radio" data-acao="genero" data-genero="${g}" aria-checked="${novo.genero === g}">
+            ${retrato({ genero: g, avatar: a })}${nome}</button>`).join('')}</div>
       </form>
       ${lista.length ? `<ul class="jogadores">${lista.map((j) => `
         <li><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
           <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
         <p class="nota">Toca na cara para mudar o avatar.</p>`
-      : `<p class="nota">Escreve um nome e toca em Mulher ou Homem para juntar.</p>`}
+      : `<p class="nota">Escolhe Mulher ou Homem, escreve o nome e toca em +. Toca na cara para trocar de avatar.</p>`}
       <footer class="rodape"><button class="botao cheio" data-acao="vai" data-para="jogos" ${falta > 0 ? 'disabled' : ''}>${
         falta > 0 ? (falta === 2 ? 'Faltam 2 jogadores' : 'Falta 1 jogador') : `Continuar com ${lista.length}`}</button></footer>
     </section>`;
@@ -328,15 +336,17 @@ addEventListener('keydown', (e) => {
 
 /* ---------- Toques ---------- */
 
-function junta(genero) {
+function junta() {
   const campo = $('#nome');
   const nome = campo.value.trim().replace(/\s+/g, ' ');
-  if (!nome) { avisa('Escreve primeiro o nome'); return campo.focus(); }
+  if (!novo.genero) { avisa('Escolhe primeiro Mulher ou Homem'); return; }
+  if (!nome) { avisa('Escreve o nome'); return campo.focus(); }
   if (estado.jogadores.some((j) => j.nome.toLowerCase() === nome.toLowerCase())) {
     avisa(`Já há alguém chamado ${nome}. Junta uma letra do apelido`);
     return campo.focus();
   }
-  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero, avatar: avatarLivre(genero, estado.jogadores) });
+  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero: novo.genero, avatar: novo.avatar });
+  novo.avatar = avatarLivre(novo.genero, estado.jogadores);
   mudaJogadores();
   $('#nome').focus();
 }
@@ -366,7 +376,19 @@ const acoes = {
   sairRoleta: roleta.fecha,
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
-  junta: (el) => junta(el.dataset.genero),
+  junta: () => junta(),
+  genero(el) {
+    novo.genero = el.dataset.genero;
+    novo.avatar = avatarLivre(novo.genero, estado.jogadores);
+    mudaJogadores();
+    $('#nome').focus();
+  },
+  cicla() {
+    const lista = AVATARES[novo.genero];
+    novo.avatar = lista[(lista.indexOf(novo.avatar) + 1) % lista.length];
+    mudaJogadores();
+    $('[data-acao="cicla"]').focus();
+  },
   tira(el) { estado.jogadores = estado.jogadores.filter((j) => j.id !== el.dataset.id); mudaJogadores(); },
   avatares: (el) => abreAvatares(estado.jogadores.find((j) => j.id === el.dataset.id)),
   avatar(el) {
@@ -426,7 +448,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-acao]');
   if (el && !el.disabled) acoes[el.dataset.acao](el);
 });
-document.addEventListener('submit', (e) => { e.preventDefault(); avisa('Toca em Mulher ou Homem para juntar'); });
+document.addEventListener('submit', (e) => { e.preventDefault(); junta(); });
 
 mostra('inicio');
 abertura();
