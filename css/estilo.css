@@ -86,7 +86,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
   min-height: 100dvh; max-width: 1180px; margin: auto; padding: calc(22px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom));
   display: grid; grid-template-rows: auto 1fr auto; gap: 8px;
 }
-.logo { width: 118px; }
+.logo { width: 118px; aspect-ratio: 550 / 226; filter: brightness(.96); }
 .palco { position: relative; display: grid; place-items: center; min-height: 290px; }
 .palco::before {
   content: ''; position: absolute; inset: -8% -12%; mix-blend-mode: screen; z-index: -1;
