@@ -452,17 +452,17 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 
 /* Abertura e passagem da seleção para a mesa */
 .abertura {
-  position: fixed; inset: 0; z-index: 20; width: 100%; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 20; width: 100%; touch-action: none;
   background: radial-gradient(ellipse at center, #7d18bc, #2f0c62 70%);
-  animation: revelar 1.15s ease-in forwards;
+  animation: revelar 1.45s linear forwards;
 }
-.assinatura { width: min(68vw, 360px); animation: assinatura .8s cubic-bezier(.2,.8,.25,1) both; }
-@keyframes assinatura {
-  from { transform: scale(.65) rotate(-8deg); opacity: 0; }
-  60% { transform: scale(1.06) rotate(2deg); }
-  to { transform: none; opacity: 1; }
+.inicio.em-abertura header { position: relative; z-index: 21; pointer-events: none; }
+.inicio.em-abertura .logo, .inicio.em-abertura .logo::before, .inicio.em-abertura .logo::after { animation: none; }
+.inicio.apresentada .logo { animation: balanco-logo var(--ciclo) ease-in-out infinite; }
+@keyframes revelar {
+  0%, 63% { opacity: 1; animation-timing-function: ease-in-out; }
+  93%, 100% { opacity: 0; }
 }
-@keyframes revelar { 0%, 74% { opacity: 1; } 100% { opacity: 0; } }
 .abrir-modo { animation: ampliar .38s cubic-bezier(.2,.8,.25,1); }
 .voltar-modos { animation: voltar-modos .28s ease-out; }
 @keyframes ampliar { from { opacity: .35; clip-path: inset(14% 10% round 44px); } to { opacity: 1; clip-path: inset(0 round 0); } }

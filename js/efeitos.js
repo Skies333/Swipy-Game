@@ -123,14 +123,40 @@ const roleta = (() => {
 })();
 
 function abertura() {
-  if (semMovimento.matches) return;
+  const inicio = $('.inicio');
+  const logo = $('.logo', inicio);
+  if (semMovimento.matches || !logo.animate) return;
+
+  // O próprio logótipo do cabeçalho viaja do centro até à sua posição natural.
+  inicio.classList.add('em-abertura');
   const capa = document.createElement('button');
   capa.className = 'abertura';
   capa.setAttribute('aria-label', 'Saltar abertura');
-  capa.innerHTML = img('logo', 'assinatura', 'Swipy');
   document.body.append(capa);
-  const sair = () => capa.remove();
+  const destino = logo.getBoundingClientRect();
+  const x = (capa.clientWidth - destino.width) / 2 - destino.left;
+  const y = (capa.clientHeight - destino.height) / 2 - destino.top;
+  const escala = Math.min(capa.clientWidth * .68, 360) / destino.width;
+  const centro = `translate(${x}px, ${y}px) scale(${escala})`;
+  const voo = logo.animate([
+    { transform: centro + ' scale(.7) rotate(-7deg)', opacity: 0, easing: 'ease-out' },
+    { transform: centro + ' scale(1.05) rotate(2deg)', opacity: 1, offset: .24, easing: 'ease-in-out' },
+    { transform: centro, offset: .4 },
+    { transform: centro, offset: .48, easing: 'cubic-bezier(.68,0,.2,1)' },
+    { transform: 'none' },
+  ], { duration: 1450, fill: 'both' });
+
+  function sair() {
+    if (!capa.isConnected) return;
+    capa.remove();
+    voo.cancel();
+    inicio.classList.replace('em-abertura', 'apresentada');
+    semMovimento.removeEventListener('change', sair);
+    window.removeEventListener('hashchange', sair);
+  }
   capa.onclick = sair;
-  capa.onanimationend = e => { if (e.target === capa) sair(); };
-  setTimeout(sair, 1350);
+  voo.onfinish = sair;
+  semMovimento.addEventListener('change', sair);
+  window.addEventListener('hashchange', sair);
+  setTimeout(sair, 1800);
 }
