@@ -152,7 +152,34 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
     linear-gradient(#2c0655, #14022a);
 }
 .pagina::after { opacity: .06; -webkit-mask-image: none; mask-image: none; }
-.logo { width: 118px; aspect-ratio: 870 / 359; filter: brightness(.96); }
+.logo { display: block; position: relative; width: 118px; aspect-ratio: 870 / 359; filter: brightness(.96); }
+.logo .letras { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .logo { animation: entrada-logo .65s ease-out; }
+  /* Só as pontas se movem. A base dos chifres mantém-se ligada às letras. */
+  .logo .letras {
+    clip-path: polygon(0 18%, 11% 18%, 11% 0, 89% 0, 89% 18%, 100% 18%, 100% 100%, 0 100%);
+  }
+  .logo::before, .logo::after {
+    content: ''; position: absolute; top: 0; width: 11%; height: 19%;
+    background: url('../img/logo.webp?v=7') left top / calc(100% / .11) calc(100% / .19) no-repeat;
+    transform-origin: center bottom; pointer-events: none;
+    animation: chifre 6s ease-in-out .48s infinite backwards;
+  }
+  .logo::before { left: 0; --angulo: 14deg; }
+  .logo::after { right: 0; --angulo: -14deg; background-position: right top; animation-delay: .6s; }
+}
+@keyframes entrada-logo {
+  0% { transform: translateY(5px) scale(.86) rotate(-4deg); }
+  50% { transform: translateY(-2px) scale(1.055) rotate(2deg); }
+  75% { transform: scale(.985) rotate(-.6deg); }
+  100% { transform: none; }
+}
+@keyframes chifre {
+  0%, 11%, 100% { transform: none; }
+  4% { transform: skewX(var(--angulo)) scaleY(1.32); }
+  8% { transform: skewX(calc(var(--angulo) * -.35)) scaleY(.95); }
+}
 .palco { position: relative; display: grid; place-items: center; min-height: 290px; }
 .palco::before {
   content: ''; position: absolute; inset: -8% -12%; mix-blend-mode: screen; z-index: -1;

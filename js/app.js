@@ -10,6 +10,7 @@ const ecra = $('#ecra');
 const folha = $('#folha');
 
 const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nome}.webp?v=7" alt="${texto}" draggable="false">`;
+const logotipo = `<span class="logo">${img('logo', 'letras', 'Swipy')}</span>`;
 const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'aceso' : ''}">${icone('chama')}</i>`).join('')}</span>`;
 const retrato = (j, classe = '') => `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp?v=7" alt="" draggable="false">`;
 const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
@@ -19,7 +20,7 @@ const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>
 const ecras = {
   inicio: () => `
     <section class="inicio">
-      <header>${img('logo', 'logo', 'Swipy')}</header>
+      <header>${logotipo}</header>
       <div class="palco">
         ${img('mascote', 'mascote', 'Carta de jogar com chifres e cauda de diabo')}
         <p class="autocolante um">então, quem começa?</p>
@@ -63,7 +64,7 @@ const ecras = {
   jogos: () => `
     <section class="pagina">
       <header class="topo entre">
-        <button class="marca" data-acao="vai" data-para="inicio" aria-label="Swipy, ir para o início">${img('logo', 'logo', 'Swipy')}</button>
+        <button class="marca" data-acao="vai" data-para="inicio" aria-label="Swipy, ir para o início">${logotipo}</button>
         <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
       </header>
       <h1>O que vai ser<br><em>esta noite?</em></h1>
