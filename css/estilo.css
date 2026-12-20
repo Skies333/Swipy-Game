@@ -29,9 +29,11 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+html { -webkit-tap-highlight-color: transparent; overflow-x: clip; overscroll-behavior-y: none; }
+html:has(body[data-ecra="jogo"]) { overflow: hidden; }
 body {
-  margin: 0; min-height: 100dvh; overflow-x: clip;
+  /* 100lvh: o fundo chega por baixo das barras do Safari e do relógio do iPhone */
+  position: relative; isolation: isolate; margin: 0; min-height: 100vh; min-height: 100lvh; overflow-x: clip;
   background: var(--fundo); color: var(--tinta);
   font: 500 16px/1.5 var(--corpo);
 }
@@ -99,7 +101,7 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 }
 /* Fundo do início: raios atrás do diabrete, naipes à volta e escuro por baixo do texto */
 .inicio { --foco: 50% 34%; }
-:is(.inicio, .pagina)::before, :is(.inicio, .pagina)::after { content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+:is(.inicio, .pagina)::before, :is(.inicio, .pagina)::after { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; }
 .inicio::before {
   background:
     var(--grao),
@@ -218,11 +220,11 @@ dialog .falta { color: var(--claro); font-weight: 600; }
 /* ---------- Mesa de jogo: a carta é o ecrã ---------- */
 
 body[data-ecra="jogo"] { overflow: hidden; }
-.mesa { position: fixed; inset: 0; overflow: hidden; background: var(--fundo-indigo); }
+.mesa { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; background: var(--fundo-indigo); }
 
 .carta {
   position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 22px;
-  padding: calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  padding: calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + max(env(safe-area-inset-bottom), 100lvh - 100dvh)) calc(20px + env(safe-area-inset-left));
   transition: transform .35s cubic-bezier(.3,1.5,.5,1), border-radius .2s;
 }
 .carta.solta { border-radius: 40px; box-shadow: 0 0 60px #00000080; }

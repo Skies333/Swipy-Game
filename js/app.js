@@ -196,7 +196,9 @@ function mostra(nome, entrada) {
   document.body.dataset.ecra = nome;
   ecra.innerHTML = ecras[nome]();
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
-  $('meta[name="theme-color"]').content = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
+  const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
+  $('meta[name="theme-color"]').content = cor;
+  document.body.style.backgroundColor = cor;
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
