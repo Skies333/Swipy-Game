@@ -52,9 +52,8 @@ const ecras = {
       </form>
       ${lista.length ? `<ul class="jogadores">${lista.map((j) => `
         <li><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
-          <button class="etiqueta" data-acao="relacao" data-id="${j.id}" aria-pressed="${!!j.relacao}">${icone('coracao')}${j.relacao ? 'Numa relação' : artigo(j, 'Solteira', 'Solteiro')}</button>
           <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
-        <p class="nota">Toca na cara para mudar o avatar. Toca no coração de quem está numa relação. Esses jogadores ficam fora do Picante e do Match me.</p>`
+        <p class="nota">Toca na cara para mudar o avatar.</p>`
       : `<p class="nota">Escreve um nome e toca em Mulher ou Homem para juntar.</p>`}
       <footer class="rodape"><button class="botao cheio" data-acao="vai" data-para="jogos" ${falta > 0 ? 'disabled' : ''}>${
         falta > 0 ? (falta === 2 ? 'Faltam 2 jogadores' : 'Falta 1 jogador') : `Continuar com ${lista.length}`}</button></footer>
@@ -316,7 +315,7 @@ function junta(genero) {
     avisa(`Já há alguém chamado ${nome}. Junta uma letra do apelido`);
     return campo.focus();
   }
-  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero, relacao: false, avatar: avatarLivre(genero, estado.jogadores) });
+  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero, avatar: avatarLivre(genero, estado.jogadores) });
   mudaJogadores();
   $('#nome').focus();
 }
@@ -343,12 +342,6 @@ const acoes = {
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: (el) => junta(el.dataset.genero),
-  relacao(el) {
-    const j = estado.jogadores.find((x) => x.id === el.dataset.id);
-    j.relacao = !j.relacao;
-    mudaJogadores();
-    $(`[data-acao="relacao"][data-id="${j.id}"]`).focus();
-  },
   tira(el) { estado.jogadores = estado.jogadores.filter((j) => j.id !== el.dataset.id); mudaJogadores(); },
   avatares: (el) => abreAvatares(estado.jogadores.find((j) => j.id === el.dataset.id)),
   avatar(el) {

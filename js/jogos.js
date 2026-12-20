@@ -49,9 +49,8 @@ const fabrica = {
       : { figura: 'prefere', cor: 'dupla', opcoes: j.monte('preferes') };
   },
   picante(j) {
-    const livres = solteiros(j.jogadores);
-    const eu = j.proximoJogador(livres);
-    const par = aoAcaso(livres.filter((x) => x.genero !== eu.genero));
+    const eu = j.proximoJogador();
+    const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return { figura: 'espiga', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
   },
   ranking(j) {
@@ -76,8 +75,7 @@ class PerguntasDesafios extends JogoDeCartas {
 class Mix extends JogoDeCartas {
   cria() {
     const pesos = { beber: 1, nunca: 1, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.8 };
-    if (!doisSolteiros(this.jogadores)) pesos.picante = 0.5;
-    if (!homemEMulher(this.jogadores)) pesos.ranking = 0.5;
+    if (!homemEMulher(this.jogadores)) Object.assign(pesos, { picante: 0.5, ranking: 0.5 });
     return fabrica[comPeso(pesos)](this);
   }
 }
@@ -109,29 +107,28 @@ class Minas {
 class MatchMe {
   constructor(jogadores) {
     this.jogadores = jogadores;
-    this.livres = solteiros(jogadores);
     this.reinicia();
   }
   reinicia() {
-    this.votos = Object.fromEntries(this.livres.map((j) => [j.id, new Set()]));
+    this.votos = Object.fromEntries(this.jogadores.map((j) => [j.id, new Set()]));
     this.indice = 0;
     this.monte = new Monte(CARTAS.match);
     this.casais = [];
     this.volta = 0;
     this.passa();
   }
-  passa() { this.carta = { tipo: 'passa', figura: 'matchme', quem: this.livres[this.indice], nota: 'O voto é secreto. Só tu podes ver.' }; }
+  passa() { this.carta = { tipo: 'passa', figura: 'matchme', quem: this.jogadores[this.indice], nota: 'O voto é secreto. Só tu podes ver.' }; }
   pronto() {
     const quem = this.carta.quem;
-    this.carta = { tipo: 'voto', quem, candidatos: this.livres.filter((j) => j.genero !== quem.genero), votos: this.votos[quem.id] };
+    this.carta = { tipo: 'voto', quem, candidatos: this.jogadores.filter((j) => j.genero !== quem.genero), votos: this.votos[quem.id] };
   }
   vota(id) {
     const votos = this.carta.votos;
     votos.has(id) ? votos.delete(id) : votos.add(id);
   }
   confirma() {
-    if (++this.indice < this.livres.length) return this.passa();
-    const [elas, eles] = [solteiros(this.livres, 'M'), solteiros(this.livres, 'H')];
+    if (++this.indice < this.jogadores.length) return this.passa();
+    const [elas, eles] = ['M', 'H'].map((g) => this.jogadores.filter((j) => j.genero === g));
     this.casais = elas.flatMap((ela) =>
       eles.filter((ele) => this.votos[ela.id].has(ele.id) && this.votos[ele.id].has(ela.id)).map((ele) => ({ ela, ele })));
     this.carta = { tipo: 'casais', figura: 'matchme', casais: this.casais };
