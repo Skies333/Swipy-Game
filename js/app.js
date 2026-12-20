@@ -63,7 +63,7 @@ const ecras = {
   jogos: () => `
     <section class="pagina">
       <header class="topo entre">
-        <button class="redondo" data-acao="vai" data-para="jogadores" aria-label="Voltar aos jogadores">${icone('voltar')}</button>
+        <button class="marca" data-acao="vai" data-para="inicio" aria-label="Swipy, ir para o início">${img('logo', 'logo', 'Swipy')}</button>
         <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
       </header>
       <h1>O que vai ser<br><em>esta noite?</em></h1>
