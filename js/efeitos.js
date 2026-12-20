@@ -13,12 +13,10 @@ const som = (() => {
     ranking:        ['triangle', [523, 659, 784, 1047], .095],
     matchme:        ['sine', [523, 784, 659, 988], .115],
   };
-  let ativo = true, contexto, saida;
-  try { ativo = localStorage.getItem('swipy-som') !== '0'; } catch {}
+  let contexto, saida;
 
   // Criar ou retomar o áudio apenas após uma interação.
   function toca([tipo, notas, passo], volume = .055) {
-    if (!ativo) return;
     try {
       if (!contexto) {
         contexto = new (window.AudioContext || window.webkitAudioContext)();
@@ -43,17 +41,6 @@ const som = (() => {
   }
 
   return {
-    botao: () => `<button class="atalho som" data-acao="som" aria-pressed="${ativo}" aria-label="Som"><i aria-hidden="true"></i>Som ${ativo ? 'ligado' : 'desligado'}</button>`,
-    alterna() {
-      ativo = !ativo;
-      try { localStorage.setItem('swipy-som', ativo ? '1' : '0'); } catch {}
-      if (saida) saida.gain.value = ativo ? 1 : 0;
-      document.querySelectorAll('.som').forEach(el => {
-        el.setAttribute('aria-pressed', String(ativo));
-        el.lastChild.textContent = ativo ? 'Som ligado' : 'Som desligado';
-      });
-      if (ativo) toca(['sine', [523, 784], .06]);
-    },
     inicio: id => toca(temas[id]),
     carta(id) {
       const [tipo, notas] = temas[id];
@@ -65,62 +52,41 @@ const som = (() => {
   };
 })();
 
-const atalhoRoleta = '<button class="atalho" data-acao="roleta"><span aria-hidden="true">↻</span>Roleta</button>';
-const atalhos = () => `<div class="atalhos">${atalhoRoleta}${som.botao()}</div>`;
-
-// A roleta é independente da ordem das cartas e nunca altera a lista de jogadores.
-const roleta = (() => {
-  const painel = $('#roleta');
-  let volta = 0, animacao;
-  painel.addEventListener('close', () => {
-    animacao?.cancel();
-    animacao = null;
-  });
-
-  function abre() {
-    const lista = estado.jogadores;
-    volta = 0;
-    painel.innerHTML = `
-      <header class="topo entre"><h2 id="titulo-roleta">Roleta</h2>
-      <button class="redondo pequeno" data-acao="sairRoleta" aria-label="Fechar roleta">${icone('fechar')}</button></header>
+/* Roleta: carta que sai de vez em quando no Mix. Gira os avatares e calha a alguém. */
+const roleta = {
+  desenha(c) {
+    const lista = estado.jogadores, passo = 360 / lista.length;
+    return `
+      <p class="roleta-regra">${limpa(c.texto)}</p>
       <div class="aro" aria-hidden="true">
-        <div class="disco" style="--passo:${360 / lista.length}deg;--diametro:${Math.min(24, 207 / lista.length)}%">
-          ${lista.map((j, i) => `<div class="raio" style="--angulo:${360*i/lista.length}deg">${retrato(j)}</div>`).join('')}
+        <div class="disco" style="--passo:${passo}deg;--diametro:${Math.min(24, 207 / lista.length)}%;transform:rotate(${c.volta}deg)">
+          ${lista.map((j, i) => `<div class="raio" style="--angulo:${passo * i}deg">${retrato(j)}</div>`).join('')}
         </div>
-        <div class="centro-roleta">${img('mascote','premio')}</div>
+        <div class="centro-roleta">${c.escolhido ? retrato(c.escolhido, 'premio') : img('mascote', 'premio')}</div>
       </div>
-      <h3 role="status" aria-live="polite">A quem vai calhar?</h3>
-      <button class="botao cheio" data-acao="girar">Girar</button>`;
-    painel.showModal();
-  }
-
-  async function gira(botao) {
-    if (animacao) return;
-    const lista = estado.jogadores;
-    const indice = Math.floor(Math.random() * lista.length);
-    const disco = $('.disco', painel), centro = $('.centro-roleta', painel), texto = $('h3', painel);
-    const alvo = (Math.ceil(volta / 360) + 4) * 360 - indice * 360 / lista.length;
-    botao.disabled = true;
-    texto.textContent = 'A girar…';
-    centro.innerHTML = img('mascote', 'premio');
+      <h2 class="roleta-nome" role="status" aria-live="polite">${c.escolhido ? limpa(c.escolhido.nome) : c.aGirar ? 'A girar…' : 'A quem vai calhar?'}</h2>`;
+  },
+  async gira() {
+    const c = estado.jogo.carta;
+    if (c.aGirar || c.escolhido) return;
+    const lista = estado.jogadores, i = Math.floor(Math.random() * lista.length);
+    const alvo = 4 * 360 - i * 360 / lista.length;
+    c.aGirar = true;
+    mostra('jogo');
     som.gira();
+    const disco = $('.disco');
     if (!semMovimento.matches && disco.animate) {
-      animacao = disco.animate([{transform: `rotate(${volta}deg)`}, {transform: `rotate(${alvo}deg)`}],
-        { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)' });
-      try { await animacao.finished; } catch { return; }
-      animacao = null;
+      const a = disco.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${alvo}deg)` }],
+        { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)', fill: 'forwards' });
+      try { await a.finished; } catch { return; }
     }
-    volta = alvo % 360;
-    disco.style.transform = `rotate(${volta}deg)`;
-    centro.innerHTML = retrato(lista[indice], 'premio');
-    texto.textContent = lista[indice].nome;
-    botao.textContent = 'Girar outra vez';
-    botao.disabled = false;
-    botao.focus({preventScroll:true});
+    if (estado.jogo.carta !== c) return;
+    Object.assign(c, { aGirar: false, escolhido: lista[i], volta: alvo % 360 });
+    mostra('jogo');
     som.resultado();
-  }
-  return { abre, gira, fecha: () => painel.close() };
-})();
+    navigator.vibrate?.(60);
+  },
+};
 
 function abertura() {
   const inicio = $('.inicio');

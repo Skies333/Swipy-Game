@@ -76,7 +76,6 @@ const ecras = {
         <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
       </header>
       <h1>O que vai ser<br><em>esta noite?</em></h1>
-      ${atalhos()}
       <ul class="modos">${MODOS.map((m) => {
         const falta = m.requisito?.(estado.jogadores);
         return `<li><button class="modo" data-modo="${m.id}" data-acao="abre" ${falta ? 'data-fechado' : ''}>
@@ -144,6 +143,8 @@ const cartas = {
       <textarea id="verdade" maxlength="200" placeholder="Ex.: alguém aqui ainda fala com o ex"></textarea>
       <p class="nota">${c.feitos} de ${c.total} já escreveram</p>`,
 
+  roleta: (c) => roleta.desenha(c),
+
   fim: (c) => `
       ${img(c.figura, 'figura')}
       <h2>Acabaram as cartas</h2>
@@ -152,7 +153,7 @@ const cartas = {
 
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
-  passa: 'painel centrada', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -180,6 +181,7 @@ function controlos(c, podeRecuar) {
     case 'voto': return cheio('Confirmar voto', 'confirma');
     case 'escrita': return cheio('Enviar em segredo', 'envia');
     case 'fim': return cheio('Jogar outra vez', 'reinicia');
+    case 'roleta': return c.escolhido ? cheio('Próxima', 'direita') : `<button class="botao cheio" data-acao="girar" ${c.aGirar ? 'disabled' : ''}>Girar</button>`;
     case 'casais': return c.casais.length ? cheio('Começar os desafios', 'direita') : cheio('Votar outra vez', 'reinicia');
     case 'minas': return estado.jogo.acabou ? cheio('Novo tabuleiro', 'reinicia') : '<p class="nota">Bomba vale 3 golos</p>';
   }
@@ -224,7 +226,7 @@ function vai(nome) {
   if (location.hash === '#' + nome) mostra(nome);
   else location.hash = nome;
 }
-addEventListener('hashchange', () => { roleta.fecha(); folha.close(); mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'); });
+addEventListener('hashchange', () => { folha.close(); mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'); });
 
 let relogio;
 function avisa(texto, forte) {
@@ -242,7 +244,6 @@ function abreFolha(m, aJogar) {
     ${calor(m.calor)}
     <p>${m.regras}</p>
     ${falta ? `<p class="falta">${falta}.</p>` : ''}
-    ${aJogar ? atalhos() : ''}
     ${aJogar ? '<button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>'
       : falta ? '<button class="botao cheio" data-acao="vai" data-para="jogadores">Mudar jogadores</button>'
       : `<button class="botao quente" data-acao="comeca" data-modo="${m.id}">Começar</button>`}
@@ -329,7 +330,7 @@ function ligaArrastar(carta) {
 }
 
 addEventListener('keydown', (e) => {
-  if (atual !== 'jogo' || $('#roleta').open || folha.open || !$('.carta[data-arrasta]')) return;
+  if (atual !== 'jogo' || folha.open || !$('.carta[data-arrasta]')) return;
   if (e.key === 'ArrowLeft') atira('esquerda');
   if (e.key === 'ArrowRight') atira('direita');
 });
@@ -370,10 +371,7 @@ function refrescaEm(alvo) {
 }
 
 const acoes = {
-  som: som.alterna,
-  roleta: roleta.abre,
-  girar: roleta.gira,
-  sairRoleta: roleta.fecha,
+  girar: () => roleta.gira(),
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
@@ -443,7 +441,6 @@ const acoes = {
 };
 
 document.addEventListener('click', (e) => {
-  if (e.target === $('#roleta')) return roleta.fecha();
   if (e.target === folha) return folha.close();
   const el = e.target.closest('[data-acao]');
   if (el && !el.disabled) acoes[el.dataset.acao](el);

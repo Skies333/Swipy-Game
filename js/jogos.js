@@ -53,6 +53,7 @@ const fabrica = {
     const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return { figura: 'espiga', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
   },
+  roleta: (j) => ({ tipo: 'roleta', titulo: 'Roleta', figura: 'mix', texto: j.monte('roleta'), volta: 0, escolhido: null }),
   ranking(j) {
     const quem = aoAcaso(j.jogadores);
     const candidatos = baralha(j.jogadores.filter((x) => x.genero !== quem.genero)).slice(0, 3);
@@ -76,6 +77,7 @@ class Mix extends JogoDeCartas {
   cria() {
     const pesos = { beber: 1, nunca: 1, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.8 };
     if (!homemEMulher(this.jogadores)) Object.assign(pesos, { picante: 0.5, ranking: 0.5 });
+    if (this.carta?.tipo !== 'roleta' && this.historico.at(-1)?.tipo !== 'roleta') pesos.roleta = 0.45;
     return fabrica[comPeso(pesos)](this);
   }
 }
