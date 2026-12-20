@@ -132,7 +132,7 @@ const cartas = {
       ${img(c.figura, 'figura')}
       <h2>${c.casais.length ? (c.casais.length === 1 ? 'Deu match!' : `Deu ${c.casais.length} matches!`) : 'Nenhum match'}</h2>
       ${c.casais.length
-        ? `<ul class="casais">${c.casais.map(({ ela, ele }) => `<li>${retrato(ela)}${retrato(ele)}<span>${limpa(ela.nome)} e ${limpa(ele.nome)}</span></li>`).join('')}</ul>`
+        ? '<p>Quem foi fica em segredo. Os desafios vão dizer.</p>'
         : '<p>Ninguém votou em quem votou em si. Bebam todos e tentem outra vez.</p>'}`,
 
   escrita: (c) => `
