@@ -4,6 +4,7 @@ const estado = {
   jogadores: guardado.le(),
   maior: false,
   modo: null,
+  nivelMix: (() => { try { return +localStorage.getItem('swipy-nivel-mix') || 2; } catch { return 2; } })(),
   jogo: null,
 };
 const ecra = $('#ecra');
@@ -255,13 +256,20 @@ function avisa(texto, forte) {
   relogio = setTimeout(() => { el.innerHTML = ''; }, 2600);
 }
 
+/* Escolha do nível de picante, na folha do Mix */
+const escolheNivel = () => `
+  <div class="niveis" role="radiogroup" aria-label="Nível de picante">${Object.entries(NIVEIS_MIX).map(([n, v]) => `
+    <button type="button" role="radio" data-acao="nivel" data-nivel="${n}" aria-checked="${+n === estado.nivelMix}">${calor(+n)}<b>${v.nome}</b></button>`).join('')}</div>
+  <p class="nivel-texto" aria-live="polite">${NIVEIS_MIX[estado.nivelMix].texto}</p>`;
+
 function abreFolha(m, aJogar) {
   const falta = m.requisito?.(estado.jogadores);
   folha.innerHTML = `
     ${img(m.id, 'figura')}
     <h2 id="folha-titulo">${m.nome}</h2>
-    ${calor(m.calor)}
+    ${m.id === 'mix' ? (aJogar ? `${calor(estado.nivelMix)}<p class="nivel-atual">Nível ${NIVEIS_MIX[estado.nivelMix].nome.toLowerCase()}</p>` : '') : calor(m.calor)}
     <p>${m.regras}</p>
+    ${m.id === 'mix' && !aJogar ? escolheNivel() : ''}
     ${falta ? `<p class="falta">${falta}.</p>` : ''}
     ${aJogar ? '<button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>'
       : falta ? '<button class="botao cheio" data-acao="vai" data-para="jogadores">Mudar jogadores</button>'
@@ -394,6 +402,12 @@ const acoes = {
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
+  nivel(el) {
+    estado.nivelMix = +el.dataset.nivel;
+    try { localStorage.setItem('swipy-nivel-mix', estado.nivelMix); } catch { /* sem armazenamento */ }
+    folha.querySelectorAll('[data-acao="nivel"]').forEach((b) => b.setAttribute('aria-checked', b === el));
+    $('.nivel-texto', folha).textContent = NIVEIS_MIX[estado.nivelMix].texto;
+  },
   novaMesa() {
     const n = estado.jogadores.length;
     folha.innerHTML = `

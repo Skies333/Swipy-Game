@@ -36,15 +36,15 @@ const fabrica = {
   beber: (j) => ({ titulo: 'Quem bebe', figura: 'drinking', cor: 'rosa', texto: j.monte('beber') }),
   pergunta: (j, quem = j.proximoJogador()) => ({ figura: 'challenges', cor: 'roxo', quem, texto: j.monte('perguntas') }),
   desafio: (j, quem) => ({ figura: 'challenges', cor: 'rosa', quem, texto: j.monte('desafios') }),
-  provavel(j) {
-    const nivel = comPeso({ Normal: 70, Medio: 10, Picante: 20 });
+  provavel(j, pesos = { Normal: 70, Medio: 10, Picante: 20 }) {
+    const nivel = comPeso(pesos);
     return { figura: 'mostlikely', cor: { Normal: 'indigo', Medio: 'roxo', Picante: 'rosa' }[nivel], texto: j.monte('provavel' + nivel) };
   },
   redflag: (j) => ({ figura: 'redflags', cor: 'indigo', texto: j.monte('redFlags'), esquerda: 'Red flag', direita: 'Passa' }),
-  prefere(j) {
+  prefere(j, pessoal = 0.4) {
     const eu = aoAcaso(j.jogadores);
     const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
-    return par && Math.random() < 0.4
+    return par && Math.random() < pessoal
       ? { figura: 'prefere', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte('preferesPessoal'), eu, par) }
       : { figura: 'prefere', cor: 'dupla', opcoes: j.monte('preferes') };
   },
@@ -73,12 +73,30 @@ class PerguntasDesafios extends JogoDeCartas {
   }
 }
 
+/* Nível de picante do Mix, escolhido antes de começar:
+   1 leve (sem perguntas íntimas), 2 atrevido, 3 picante (tudo). */
+const NIVEIS_MIX = {
+  1: { nome: 'Leve', texto: 'Para começar a noite ou com gente nova. Nada de perguntas íntimas.',
+    pesos: { beber: 1, nunca: 1.2, provavel: 1, prefere: 1, redflag: 1 }, provavel: { Normal: 1 }, pessoal: 0 },
+  2: { nome: 'Atrevido', texto: 'Perguntas mais ousadas e algumas escolhas entre jogadores, mas sem o Picante.',
+    pesos: { beber: 1, nunca: 1, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.8 }, provavel: { Normal: 70, Medio: 30 }, pessoal: 0.3, ranking: 0.35 },
+  3: { nome: 'Picante', texto: 'Vale tudo: perguntas íntimas entre jogadores e F*ck, marry, kiss.',
+    pesos: { beber: 0.8, nunca: 0.8, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.6 }, provavel: { Normal: 30, Medio: 30, Picante: 40 }, pessoal: 0.6, ranking: 0.6, picante: 1.2 },
+};
+
 class Mix extends JogoDeCartas {
   cria() {
-    const pesos = { beber: 1, nunca: 1, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.8 };
-    if (!homemEMulher(this.jogadores)) Object.assign(pesos, { picante: 0.5, ranking: 0.5 });
+    const n = NIVEIS_MIX[estado.nivelMix] ?? NIVEIS_MIX[2];
+    const pesos = { ...n.pesos };
+    if (!homemEMulher(this.jogadores)) {
+      if (n.picante) pesos.picante = n.picante;
+      if (n.ranking) pesos.ranking = n.ranking;
+    }
     if (this.carta?.tipo !== 'roleta' && this.historico.at(-1)?.tipo !== 'roleta') pesos.roleta = 1.1;
-    return fabrica[comPeso(pesos)](this);
+    const tipo = comPeso(pesos);
+    if (tipo === 'provavel') return fabrica.provavel(this, n.provavel);
+    if (tipo === 'prefere') return fabrica.prefere(this, n.pessoal);
+    return fabrica[tipo](this);
   }
 }
 

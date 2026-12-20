@@ -6,7 +6,7 @@ const homemEMulher = (jogadores) =>
 
 const MODOS = [
   { id: 'mix', nome: 'Mix', calor: 2, frase: 'Um bocado de tudo',
-    regras: 'Cartas de quase todos os modos, baralhadas. De vez em quando sai a roleta, que escolhe quem faz o que a carta diz. Lê em voz alta, faz o que a carta pede e arrasta para a próxima.' },
+    regras: 'Cartas de quase todos os modos, baralhadas. De vez em quando sai a roleta, que escolhe quem faz o que a carta diz. Escolhe o nível de picante e começa.' },
   { id: 'drinking', nome: 'Eu nunca', calor: 1, frase: 'Para começar a noite',
     regras: 'Lê a carta em voz alta. Quem já fez, bebe. Pelo meio saem cartas que dizem logo quem bebe.' },
   { id: 'challenges', nome: 'Perguntas & desafios', calor: 2, frase: 'Ou respondes, ou fazes',
