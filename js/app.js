@@ -16,7 +16,7 @@ const retrato = (j, classe = '') => `<img class="retrato ${classe}" data-genero=
 /* O jogador que se está a juntar: género escolhido e o avatar que vai receber. */
 const novo = { genero: null, avatar: null };
 const previa = () => novo.genero
-  ? `<button type="button" class="troca previa" data-acao="cicla" aria-label="Trocar o avatar do novo jogador">${retrato(novo)}</button>`
+  ? `<button type="button" class="previa" data-acao="cicla" aria-label="Trocar o avatar do novo jogador">${retrato(novo)}</button>`
   : '<span class="previa vazia" aria-hidden="true">?</span>';
 const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
 
