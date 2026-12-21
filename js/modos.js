@@ -13,8 +13,8 @@ const MODOS = [
     regras: 'Responde à pergunta e arrasta para a direita. Se não queres responder, arrasta para a esquerda e sai-te um desafio.' },
   { id: 'mostlikely', nome: 'Quem é mais provável', calor: 1, frase: 'Apontem todos ao mesmo tempo',
     regras: 'Lê a carta, contem até três e apontem. Quem tiver mais dedos apontados, bebe. Quanto mais rosa a carta, mais ousada.' },
-  { id: 'redflags', nome: 'Red flags', calor: 1, frase: 'Passa ou nem pensar?',
-    regras: 'Decidam em grupo. Arrasta para a esquerda se é red flag, para a direita se passa. Quem discordar, defende-se.' },
+  { id: 'redflags', nome: 'Red flags', calor: 1, frase: 'Na boa ou nem pensar?',
+    regras: 'Decidam em grupo. Arrasta para a esquerda se é para fugir e para a direita se é na boa. Quem discordar, defende-se.' },
   { id: 'prefere', nome: 'O que preferes?', calor: 3, frase: 'Duas opções, sem fugir',
     regras: 'Respondam todos ao mesmo tempo. Às vezes sai uma carta pessoal, só para um jogador.' },
   { id: 'mines', nome: 'Minas', calor: 1, frase: '25 casas, 10 bombas',
@@ -26,7 +26,7 @@ const MODOS = [
   { id: 'ranking', nome: 'F*ck, marry, kiss', calor: 3, frase: 'Um de cada', requisito: homemEMulher,
     regras: 'Sai um jogador e até três candidatos. Escolhe com quem ficavas, com quem casavas e quem beijavas.' },
   { id: 'matchme', nome: 'Match me', calor: 3, frase: 'Voto secreto', requisito: homemEMulher,
-    regras: 'O telemóvel passa por todos e cada um vota em segredo. Depois joga toda a gente: quem deu match recebe também cartas picantes com o seu par, os outros ficam com perguntas normais.' },
+    regras: 'O telemóvel passa por todos e cada um vota em segredo. Depois joga toda a gente: quem fez par recebe também cartas picantes com o seu par, os outros ficam com perguntas normais.' },
 ];
 
 const modo = (id) => MODOS.find((m) => m.id === id);

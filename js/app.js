@@ -144,15 +144,15 @@ const cartas = {
 
   voto: (c) => `
       ${vez(c.quem)}
-      <h2>Em quem davas match?</h2>
+      <h2>Com quem fazias par?</h2>
       <ul class="lista">${c.candidatos.map((j) => `
         <li><button class="candidato linha" data-acao="voto" data-id="${j.id}" aria-pressed="${c.votos.has(j.id)}">${retrato(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>`,
 
   casais: (c) => `
       ${img(c.figura, 'figura')}
-      <h2>${c.casais.length ? (c.casais.length === 1 ? 'Deu match!' : `Deu ${c.casais.length} matches!`) : 'Nenhum match'}</h2>
+      <h2>${c.casais.length ? (c.casais.length === 1 ? 'Formou-se um par!' : `Formaram-se ${c.casais.length} pares!`) : 'Nenhum par'}</h2>
       ${c.casais.length
-        ? '<p>Quem foi fica em segredo. Agora joga toda a gente, e quem deu match vai receber umas cartas mais picantes.</p>'
+        ? '<p>Quem foi fica em segredo. Agora joga toda a gente, e quem fez par vai receber umas cartas mais picantes.</p>'
         : '<p>Ninguém votou em quem votou em si. Bebam todos e votem outra vez, ou continuem só com perguntas.</p>'}`,
 
   escrita: (c) => `

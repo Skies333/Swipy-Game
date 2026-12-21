@@ -40,7 +40,7 @@ const fabrica = {
     const nivel = comPeso(pesos);
     return { figura: 'mostlikely', cor: { Normal: 'indigo', Medio: 'roxo', Picante: 'rosa' }[nivel], texto: j.monte('provavel' + nivel) };
   },
-  redflag: (j) => ({ figura: 'redflags', cor: 'indigo', texto: j.monte('redFlags'), esquerda: 'Red flag', direita: 'Passa' }),
+  redflag: (j) => ({ figura: 'redflags', cor: 'indigo', texto: j.monte('redFlags'), esquerda: 'Nem pensar', direita: 'Na boa' }),
   prefere(j, pessoal = 0.4) {
     const eu = aoAcaso(j.jogadores);
     const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
