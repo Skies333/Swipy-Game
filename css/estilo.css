@@ -125,6 +125,37 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .niveis button:active { transform: scale(.96); }
 .nivel-texto { min-height: 3em; margin: 0 auto 16px !important; font-size: 15px; }
 .nivel-atual { margin: 4px 0 0 !important; color: var(--claro) !important; font-weight: 700; }
+/* Mini-jogo do Mix: equipa, tarefa e relógio */
+.minijogo .miolo { justify-content: center; gap: 4px; }
+.dupla.grande { justify-content: center; margin-bottom: 8px; }
+.dupla.grande .retrato { width: 64px; height: 64px; box-shadow: 0 0 0 3px #2a0d47; }
+.mini-quem { color: var(--claro); font-weight: 700; margin-bottom: 10px; text-wrap: balance; }
+.mini-texto { margin-bottom: 18px; }
+.mini-tempo {
+  --p: 100; position: relative; display: grid; place-items: center; align-content: center; width: 132px; height: 132px; margin: 0 auto 14px; border-radius: 50%;
+  background: radial-gradient(closest-side, #1c0833 82%, transparent 84%), conic-gradient(var(--rosa) calc(var(--p) * 1%), #ffffff1f 0);
+  transition: --p .2s linear;
+}
+.mini-tempo b { font: 800 44px/1 var(--titulo); }
+.mini-tempo small { color: #d3c2e0; font-weight: 600; }
+.mini-tempo.urgente b { color: var(--rosa); animation: pulsa .5s ease-in-out infinite alternate; }
+.mini-tempo[data-fase="tempo"] b { font-size: 30px; color: var(--claro); }
+@keyframes pulsa { to { transform: scale(1.15); } }
+.mini-regra { font-size: 15px; color: #d3c2e0 !important; }
+
+/* Interruptor "A noite aquece" */
+.interruptor {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 12px 16px; margin: -4px 0 18px;
+  border-radius: 20px; background: #00000059; text-align: left;
+}
+.interruptor span { display: grid; }
+.interruptor b { font-size: 16px; }
+.interruptor small { color: #b9a9c6; font-size: 14px; }
+.interruptor i { position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px; background: #ffffff2e; transition: background .2s; }
+.interruptor i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.interruptor[aria-checked="true"] i { background: var(--quente); }
+.interruptor[aria-checked="true"] i::after { transform: translateX(20px); }
+
 .marca { display: flex; border-radius: 12px; }
 .marca .logo { width: 112px; }
 .troca { border-radius: 50%; flex: none; }

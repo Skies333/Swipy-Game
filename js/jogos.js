@@ -41,21 +41,28 @@ const fabrica = {
     return { figura: 'mostlikely', cor: { Normal: 'indigo', Medio: 'roxo', Picante: 'rosa' }[nivel], texto: j.monte('provavel' + nivel) };
   },
   redflag: (j) => ({ figura: 'redflags', cor: 'indigo', texto: j.monte('redFlags'), esquerda: 'Nem pensar', direita: 'Na boa' }),
-  prefere(j, pessoal = 0.4) {
-    const eu = aoAcaso(j.jogadores);
+  prefere(j, pessoal = 0.4, eu = aoAcaso(j.jogadores)) {
     const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return par && Math.random() < pessoal
       ? { figura: 'prefere', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte('preferesPessoal'), eu, par) }
       : { figura: 'prefere', cor: 'dupla', opcoes: j.monte('preferes') };
   },
-  picante(j) {
-    const eu = j.proximoJogador();
+  picante(j, eu = j.proximoJogador()) {
     const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return { figura: 'espiga', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
   },
+  /* Mini-jogo em grupo: a carta chama 2 a 4 jogadores (às vezes a mesa toda) e dá-lhes um tempo. */
+  minijogo(j, nivel = 3) {
+    j.montes.mini ??= new Monte(CARTAS.minijogos);
+    let carta = j.montes.mini.tira();
+    for (let i = 0; i < 40 && carta[2] > nivel; i++) carta = j.montes.mini.tira();
+    const [texto, tempo] = carta;
+    const todos = j.jogadores.length <= 3 || Math.random() < 0.25;
+    const equipa = todos ? [...j.jogadores] : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
+    return { tipo: 'minijogo', titulo: 'Mini-jogo', figura: 'mix', texto, tempo, equipa, fase: 'pronto' };
+  },
   roleta: (j) => ({ tipo: 'roleta', titulo: 'Roleta', figura: 'mix', texto: j.monte('roleta'), volta: 0, escolhido: null }),
-  ranking(j) {
-    const quem = aoAcaso(j.jogadores);
+  ranking(j, quem = aoAcaso(j.jogadores)) {
     const candidatos = baralha(j.jogadores.filter((x) => x.genero !== quem.genero)).slice(0, 3);
     return { tipo: 'ranking', figura: 'ranking', cor: 'noite', quem, candidatos, escolhas: {} };
   },
@@ -84,9 +91,16 @@ const NIVEIS_MIX = {
     pesos: { beber: 0.8, nunca: 0.8, pergunta: 1, provavel: 1, prefere: 1, redflag: 0.6 }, provavel: { Normal: 30, Medio: 30, Picante: 40 }, pessoal: 0.6, ranking: 0.6, picante: 1.2 },
 };
 
+/* Mix: cada carta tem a vez de um jogador. Se "a noite aquece" estiver ligada,
+   sobe um nível a cada 15 cartas, até ao Picante. */
 class Mix extends JogoDeCartas {
   cria() {
-    const n = NIVEIS_MIX[estado.nivelMix] ?? NIVEIS_MIX[2];
+    this.contadas = (this.contadas ?? -1) + 1;
+    const antes = this.nivelAtual;
+    const base = NIVEIS_MIX[estado.nivelMix] ? estado.nivelMix : 2;
+    this.nivelAtual = estado.aquece ? Math.min(3, base + Math.floor(this.contadas / 15)) : base;
+    if (antes && this.nivelAtual > antes) this.subiu = true;
+    const n = NIVEIS_MIX[this.nivelAtual];
     const pesos = { ...n.pesos };
     if (!homemEMulher(this.jogadores)) {
       if (n.picante) pesos.picante = n.picante;
@@ -95,10 +109,19 @@ class Mix extends JogoDeCartas {
     // Roleta: rara, e nunca antes de passarem 8 cartas desde a última
     const recentes = [this.carta, ...this.historico.slice(-7)];
     if (!recentes.some((c) => c?.tipo === 'roleta')) pesos.roleta = 0.5;
+    if (!recentes.slice(0, 4).some((c) => c?.tipo === 'minijogo')) pesos.minijogo = 0.8;
     const tipo = comPeso(pesos);
-    if (tipo === 'provavel') return fabrica.provavel(this, n.provavel);
-    if (tipo === 'prefere') return fabrica.prefere(this, n.pessoal);
-    return fabrica[tipo](this);
+    if (tipo === 'roleta') return fabrica.roleta(this);
+    if (tipo === 'minijogo') return fabrica.minijogo(this, this.nivelAtual);
+    const quem = this.proximoJogador();
+    const carta = {
+      provavel: () => fabrica.provavel(this, n.provavel),
+      prefere: () => fabrica.prefere(this, n.pessoal, quem),
+      pergunta: () => fabrica.pergunta(this, quem),
+      picante: () => fabrica.picante(this, quem),
+      ranking: () => fabrica.ranking(this, quem),
+    }[tipo]?.() ?? fabrica[tipo](this);
+    return carta.quem ? carta : { ...carta, quem };
   }
 }
 

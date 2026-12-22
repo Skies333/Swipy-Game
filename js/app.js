@@ -4,6 +4,7 @@ const estado = {
   jogadores: guardado.le(),
   maior: false,
   modo: null,
+  aquece: (() => { try { return localStorage.getItem('swipy-aquece') !== '0'; } catch { return true; } })(),
   nivelMix: (() => { try { return +localStorage.getItem('swipy-nivel-mix') || 2; } catch { return 2; } })(),
   jogo: null,
 };
@@ -26,6 +27,7 @@ const ICONE_FMK = {
   Casava: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6l2 3-5 4-5-4z"/><path fill="none" stroke="currentColor" stroke-width="2.6" d="M12 9.5a6 6 0 110 12 6 6 0 010-12z"/></svg>',
   Beijava: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-6 8-4.5L12 9l2-1.5c2-1.5 5-.5 8 4.5-3 4.5-6.5 6-10 6s-7-1.5-10-6zm4.5 0c2.5 1 8.5 1 11 0-2.5-.4-8.5-.4-11 0z"/></svg>',
 };
+const nomes = (lista) => limpa(lista.length > 1 ? `${lista.slice(0, -1).map((j) => j.nome).join(', ')} e ${lista.at(-1).nome}` : lista[0].nome);
 const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
 
 /* ---------- Ecrãs ---------- */
@@ -165,6 +167,14 @@ const cartas = {
 
   roleta: (c) => roleta.desenha(c),
 
+  minijogo: (c) => `
+      <p class="dupla grande">${c.equipa.map((j) => retrato(j)).join('')}</p>
+      <p class="mini-quem">${c.equipa.length === estado.jogadores.length ? 'Joga a mesa toda' : nomes(c.equipa)}</p>
+      <p class="texto mini-texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
+      <div class="mini-tempo" data-fase="${c.fase}" style="--p:${c.fase === 'a contar' ? (c.restante / c.tempo) * 100 : c.fase === 'pronto' ? 100 : 0}">
+        <b id="tempo">${c.fase === 'tempo' ? 'Tempo!' : c.fase === 'a contar' ? c.restante : c.tempo}</b>${c.fase === 'pronto' ? '<small>segundos</small>' : ''}</div>
+      <p class="mini-regra">À vez, sem repetir. Se falharem, bebem 2 golos cada.</p>`,
+
   fim: (c) => `
       ${img(c.figura, 'figura')}
       <h2>Acabaram as cartas</h2>
@@ -173,7 +183,7 @@ const cartas = {
 
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
-  passa: 'painel centrada', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -201,6 +211,9 @@ function controlos(c, podeRecuar) {
     case 'voto': return cheio('Confirmar voto', 'confirma');
     case 'escrita': return cheio('Enviar em segredo', 'envia');
     case 'fim': return cheio('Jogar outra vez', 'reinicia');
+    case 'minijogo': return c.fase === 'pronto' ? cheio('Começar o tempo', 'iniciaMini')
+      : c.fase === 'a contar' ? cheio('Conseguimos!', 'ganhou')
+      : `<button class="botao escuro" data-acao="perdeu">Falhámos</button>${cheio('Conseguimos', 'ganhou')}`;
     case 'roleta': return c.escolhido ? cheio('Próxima', 'direita') : `<button class="botao cheio" data-acao="girar" ${c.aGirar ? 'disabled' : ''}>Girar</button>`;
     case 'casais': return c.casais.length ? cheio('Continuar a jogar', 'direita') : `<button class="botao escuro" data-acao="reinicia">Votar outra vez</button>${cheio('Continuar a jogar', 'direita')}`;
     case 'minas': return estado.jogo.acabou ? cheio('Novo tabuleiro', 'reinicia') : '<p class="nota">Bomba vale 3 golos</p>';
@@ -260,14 +273,16 @@ function avisa(texto, forte) {
 const escolheNivel = () => `
   <div class="niveis" role="radiogroup" aria-label="Nível de picante">${Object.entries(NIVEIS_MIX).map(([n, v]) => `
     <button type="button" role="radio" data-acao="nivel" data-nivel="${n}" aria-checked="${+n === estado.nivelMix}">${calor(+n)}<b>${v.nome}</b></button>`).join('')}</div>
-  <p class="nivel-texto" aria-live="polite">${NIVEIS_MIX[estado.nivelMix].texto}</p>`;
+  <p class="nivel-texto" aria-live="polite">${NIVEIS_MIX[estado.nivelMix].texto}</p>
+  <button type="button" class="interruptor" role="switch" data-acao="aquece" aria-checked="${estado.aquece}">
+    <span><b>A noite aquece</b><small>Sobe um nível a cada 15 cartas</small></span><i aria-hidden="true"></i></button>`;
 
 function abreFolha(m, aJogar) {
   const falta = m.requisito?.(estado.jogadores);
   folha.innerHTML = `
     ${img(m.id, 'figura')}
     <h2 id="folha-titulo">${m.nome}</h2>
-    ${m.id === 'mix' ? (aJogar ? `${calor(estado.nivelMix)}<p class="nivel-atual">Nível ${NIVEIS_MIX[estado.nivelMix].nome.toLowerCase()}</p>` : '') : calor(m.calor)}
+    ${m.id === 'mix' ? (aJogar ? `${calor(estado.jogo.nivelAtual)}<p class="nivel-atual">Nível ${NIVEIS_MIX[estado.jogo.nivelAtual].nome.toLowerCase()}${estado.aquece && estado.jogo.nivelAtual < 3 ? ', a aquecer' : ''}</p>` : '') : calor(m.calor)}
     <p>${m.regras}</p>
     ${m.id === 'mix' && !aJogar ? escolheNivel() : ''}
     ${falta ? `<p class="falta">${falta}.</p>` : ''}
@@ -312,6 +327,11 @@ function atira(direcao, desde = 'none') {
     if (atual !== 'jogo') return;
     estado.jogo.segue(direcao);
     mostra('jogo', 'entra');
+    if (estado.jogo.subiu) {
+      estado.jogo.subiu = false;
+      avisa(`A noite está a aquecer: nível ${NIVEIS_MIX[estado.jogo.nivelAtual].nome.toLowerCase()} 🔥`, true);
+      navigator.vibrate?.(120);
+    }
   };
   if (semMovimento.matches) return segue();
   ocupado = true;
@@ -402,6 +422,48 @@ const acoes = {
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
+  aquece(el) {
+    estado.aquece = !estado.aquece;
+    el.setAttribute('aria-checked', estado.aquece);
+    try { localStorage.setItem('swipy-aquece', estado.aquece ? '1' : '0'); } catch { /* sem armazenamento */ }
+  },
+  iniciaMini() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'pronto') return;
+    Object.assign(c, { fase: 'a contar', fim: Date.now() + c.tempo * 1000, restante: c.tempo });
+    mostra('jogo');
+    som.gira();
+    const relogio = setInterval(() => {
+      if (atual !== 'jogo' || estado.jogo?.carta !== c || c.fase !== 'a contar') return clearInterval(relogio);
+      const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
+      if (r !== c.restante) {
+        c.restante = r;
+        const t = $('#tempo'), anel = $('.mini-tempo');
+        if (t) t.textContent = r;
+        anel?.style.setProperty('--p', (r / c.tempo) * 100);
+        if (r <= 5 && r > 0) anel?.classList.add('urgente');
+      }
+      if (r === 0) {
+        clearInterval(relogio);
+        c.fase = 'tempo';
+        mostra('jogo');
+        som.mina(true);
+        navigator.vibrate?.([120, 60, 120]);
+      }
+    }, 200);
+  },
+  ganhou() {
+    const c = estado.jogo.carta;
+    c.fase = 'feito';
+    avisa(`Boa! ${c.equipa.length === estado.jogadores.length ? 'A mesa' : c.equipa.map((j) => j.nome).join(', ')} escolhe quem bebe 2 golos`, true);
+    atira('direita');
+  },
+  perdeu() {
+    const c = estado.jogo.carta;
+    c.fase = 'feito';
+    avisa(`Falharam! ${c.equipa.length === estado.jogadores.length ? 'Todos' : c.equipa.map((j) => j.nome).join(', ')}: 2 golos cada`, true);
+    atira('direita');
+  },
   nivel(el) {
     estado.nivelMix = +el.dataset.nivel;
     try { localStorage.setItem('swipy-nivel-mix', estado.nivelMix); } catch { /* sem armazenamento */ }
