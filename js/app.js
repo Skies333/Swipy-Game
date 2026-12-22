@@ -353,6 +353,13 @@ const escolheNivel = () => `
   <button type="button" class="interruptor" role="switch" data-acao="aquece" aria-checked="${estado.aquece}">
     <span><b>A noite aquece</b><small>Sobe um nível a cada 15 cartas</small></span><i aria-hidden="true"></i></button>`;
 
+/* Abre a folha com o foco no título: assim o telemóvel não desenha o contorno de foco no primeiro botão. */
+function abreModal() {
+  folha.showModal();
+  const titulo = $('h2', folha);
+  if (titulo) { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); }
+}
+
 function abreFolha(m, aJogar) {
   const falta = m.requisito?.(estado.jogadores);
   folha.innerHTML = `
@@ -366,7 +373,7 @@ function abreFolha(m, aJogar) {
       : falta ? '<button class="botao cheio" data-acao="vai" data-para="jogadores">Mudar jogadores</button>'
       : `<button class="botao quente" data-acao="comeca" data-modo="${m.id}">Começar</button>`}
     ${aJogar ? '' : '<button class="botao simples" data-acao="fecha">Escolher outro</button>'}`;
-  folha.showModal();
+  abreModal();
   if (!aJogar && !semMovimento.matches) {
     const origem = $(`.modo[data-modo="${m.id}"] .figura`).getBoundingClientRect();
     const figura = $('.figura', folha);
@@ -385,7 +392,7 @@ function abreAvatares(j) {
     <div class="avatares">${AVATARES[j.genero].map((a) => `
       <button data-acao="avatar" data-id="${j.id}" data-avatar="${a}" aria-pressed="${a === j.avatar}" aria-label="Avatar ${a.slice(1)}">${retrato({ ...j, avatar: a })}</button>`).join('')}</div>
     <button class="botao cheio" data-acao="fecha">Pronto</button>`;
-  if (!folha.open) folha.showModal();
+  if (!folha.open) abreModal();
 }
 
 /* ---------- Arrastar ---------- */
@@ -529,7 +536,7 @@ const acoes = {
       <p>Poder ${artigo(p.dono, 'da', 'do')} ${limpa(p.dono.nome)}: ${p.descricao}.</p>
       <button class="botao quente" data-acao="usarPoder" data-i="${el.dataset.i}">Usar agora</button>
       <button class="botao simples" data-acao="fecha">Guardar para depois</button>`;
-    folha.showModal();
+    abreModal();
   },
   usarPoder(el) {
     const [p] = estado.jogo.poderes.splice(+el.dataset.i, 1);
@@ -594,7 +601,7 @@ const acoes = {
       <p>${n === 1 ? 'O jogador que está na mesa sai' : `Os ${n} jogadores que estão na mesa saem`} e começas do zero, com pessoas novas.</p>
       <button class="botao quente" data-acao="limpaMesa">Começar mesa nova</button>
       <button class="botao simples" data-acao="fecha">Manter esta mesa</button>`;
-    folha.showModal();
+    abreModal();
   },
   limpaMesa() {
     estado.jogadores = [];
