@@ -276,6 +276,12 @@ function controlos(c, podeRecuar) {
     case 'voto': return cheio('Confirmar voto', 'confirma');
     case 'escrita': return cheio('Enviar em segredo', 'envia');
     case 'fim': return cheio('Jogar outra vez', 'reinicia');
+    case 'ranking': {
+      const falta = Math.min(3, c.candidatos.length) - c.candidatos.filter((j) => Object.values(c.escolhas).includes(j.id)).length;
+      return falta > 0
+        ? `<button class="botao cheio" disabled>${falta === 1 ? 'Falta 1 escolha' : `Faltam ${falta} escolhas`}</button>`
+        : cheio('Próxima', 'direita');
+    }
     case 'duelo': return c.duo.map((j) => `<button class="botao cheio" data-acao="duelo" data-id="${j.id}">Ganhou ${limpa(j.nome)}</button>`).join('');
     case 'regra': return cheio('Aceitar a regra', 'direita');
     case 'poder': return cheio('Guardar o poder', 'direita');
