@@ -92,7 +92,9 @@ class Mix extends JogoDeCartas {
       if (n.picante) pesos.picante = n.picante;
       if (n.ranking) pesos.ranking = n.ranking;
     }
-    if (this.carta?.tipo !== 'roleta' && this.historico.at(-1)?.tipo !== 'roleta') pesos.roleta = 1.1;
+    // Roleta: rara, e nunca antes de passarem 8 cartas desde a última
+    const recentes = [this.carta, ...this.historico.slice(-7)];
+    if (!recentes.some((c) => c?.tipo === 'roleta')) pesos.roleta = 0.5;
     const tipo = comPeso(pesos);
     if (tipo === 'provavel') return fabrica.provavel(this, n.provavel);
     if (tipo === 'prefere') return fabrica.prefere(this, n.pessoal);
