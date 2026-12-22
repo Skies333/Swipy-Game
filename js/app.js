@@ -199,7 +199,7 @@ const cartas = {
       ${img(c.figura, 'figura')}
       <p class="etiqueta-carta">Votação secreta</p>
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
-      <p class="mini-regra">O telemóvel passa por todos. No fim, o mais votado bebe 2 golos.</p>`;
+      <p class="mini-regra">O telemóvel passa por todos e toda a gente tem de votar. No fim, o mais votado bebe 2 golos.</p>`;
     const quem = c.ordem?.[c.i];
     if (c.fase === 'passa') return `
       ${retrato(quem, 'enorme')}
@@ -208,7 +208,8 @@ const cartas = {
     if (c.fase === 'voto') return `
       ${vez(quem)}
       <h2>${limpa(c.texto)}</h2>
-      <ul class="lista">${estado.jogadores.filter((j) => j !== quem).map((j) => `
+      <p class="mini-regra">${c.oposto ? `Só podes votar ${quem.genero === 'H' ? 'numa mulher' : 'num homem'}. ` : ''}O voto é obrigatório.</p>
+      <ul class="lista">${estado.jogadores.filter((j) => j !== quem && (!c.oposto || j.genero !== quem.genero)).map((j) => `
         <li><button class="candidato linha" data-acao="votaEm" data-id="${j.id}">${retrato(j)}<b>${limpa(j.nome)}</b></button></li>`).join('')}</ul>`;
     const max = Math.max(...Object.values(c.votos));
     const mais = estado.jogadores.filter((j) => c.votos[j.id] === max);

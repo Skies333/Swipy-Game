@@ -1107,7 +1107,8 @@ window.CARTAS = {
     ["Quem disser 'sexo' bebe, e quem rir disso também", 3],
   ],
 
-  // Votação secreta: o telemóvel passa por todos e no fim aparece o mais votado
+  // Votação secreta: o telemóvel passa por todos e no fim aparece o mais votado.
+  // "oposto": pergunta de atração, cada um só pode votar em pessoas do outro sexo
   votacoes: [
     ["Quem nesta mesa seria o pior colega de casa?", 1],
     ["Quem é o mais provável de ficar rico?", 1],
@@ -1118,13 +1119,13 @@ window.CARTAS = {
     ["Quem tem o riso mais contagiante?", 1],
     ["Quem é o mais provável de chegar atrasado ao próprio casamento?", 1],
     ["Quem sobrevivia mais tempo numa ilha deserta?", 1],
-    ["Quem nesta mesa beija melhor?", 2],
+    ["Quem nesta mesa beija melhor?", 2, "oposto"],
     ["Quem é o mais atiradiço?", 2],
     ["Quem tem mais ex?", 2],
     ["Quem é o mais ciumento?", 2],
-    ["Quem levavas a um encontro?", 2],
-    ["Quem é o melhor na cama?", 3],
-    ["Com quem desta mesa tinhas uma noite?", 3],
+    ["Quem levavas a um encontro?", 2, "oposto"],
+    ["Quem é o melhor na cama?", 3, "oposto"],
+    ["Com quem desta mesa tinhas uma noite?", 3, "oposto"],
     ["Quem é o mais safado?", 3],
     ["Quem tem mais experiência?", 3],
   ],
@@ -1152,7 +1153,7 @@ window.CARTAS = {
     ["Fotografia de grupo! Todos juntos, com a pior cara possível", 1],
     ["Cada um diz o que mais gosta na pessoa à sua esquerda", 1],
     ["{eu} escolhe duas pessoas para darem um beijo na bochecha", 2],
-    ["{eu} escolhe duas pessoas para darem um beijo. Se não quiserem, bebem 3 golos cada", 3],
+    ["{eu} escolhe um rapaz e uma rapariga para darem um beijo. Se não quiserem, bebem 3 golos cada", 3],
   ],
 
   // Rondas temáticas: 5 cartas seguidas do mesmo tema, à vez de cada jogador

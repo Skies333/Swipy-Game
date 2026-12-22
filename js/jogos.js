@@ -80,8 +80,10 @@ const fabrica = {
     return { tipo: 'regra', titulo: 'Nova regra', figura: 'redflags', texto: texto.replaceAll('{eu}', () => quem.nome) };
   },
   votacao(j, nivel) {
-    const [texto] = tiraNivel(j, 'votacoes', nivel);
-    return { tipo: 'votacao', titulo: 'Votação secreta', figura: 'matchme', texto, fase: 'pronto' };
+    let [texto, , oposto] = tiraNivel(j, 'votacoes', nivel);
+    // Perguntas de atração só saem se houver homens e mulheres na mesa
+    for (let i = 0; i < 30 && oposto && homemEMulher(j.jogadores); i++) [texto, , oposto] = tiraNivel(j, 'votacoes', nivel);
+    return { tipo: 'votacao', titulo: 'Votação secreta', figura: 'matchme', texto, oposto: !!oposto, fase: 'pronto' };
   },
   poder(j, dono) {
     const [nome, descricao, efeito] = j.monte('poderes');
