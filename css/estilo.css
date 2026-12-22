@@ -156,6 +156,24 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .interruptor[aria-checked="true"] i { background: var(--quente); }
 .interruptor[aria-checked="true"] i::after { transform: translateX(20px); }
 
+/* Mix: regra em vigor e poderes guardados */
+.carta > .topo { flex-wrap: wrap; }
+.barra-mix { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.regra-ativa { max-width: 100%; padding: 6px 12px; border-radius: 14px; background: #00000047; font-size: 14px; line-height: 1.3; text-align: center; }
+.regra-ativa small { color: #ffffffb3; }
+.poder-chip { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 12px 3px 3px; border-radius: 20px; background: #ffffff2e; box-shadow: inset 0 0 0 1.5px #ffffff4d; font-size: 13px; font-weight: 700; }
+.poder-chip .retrato { width: 30px; height: 30px; padding: 2px; }
+.poder-chip:active { transform: scale(.95); }
+
+/* Cartas especiais */
+.etiqueta-carta { color: var(--claro); font-weight: 700; margin: 6px 0 8px; text-wrap: balance; }
+.poder-nome { font-size: clamp(32px, 9vw, 42px) !important; margin-bottom: 10px !important; }
+.duelo { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 10px; }
+.duelo .retrato { width: min(104px, 26vw); height: min(104px, 26vw); box-shadow: 0 0 0 4px #ffffff40; }
+.duelo i { font: 800 30px/1 var(--titulo); font-style: normal; color: var(--rosa); }
+.votacao .lista { width: 100%; }
+.painel.centrada .miolo { justify-content: center; }
+
 .marca { display: flex; border-radius: 12px; }
 .marca .logo { width: 112px; }
 .troca { border-radius: 50%; flex: none; }
@@ -387,6 +405,13 @@ body[data-ecra="jogo"] { overflow: hidden; }
 
 .carta { --foco: 50% 36%; isolation: isolate; }
 .carta[data-cor="indigo"] { background: var(--fundo-indigo); }
+.carta[data-cor="ouro"] { color: #2a1600; background: var(--grao), radial-gradient(70% 45% at 50% 36%, #fff6c2, transparent), radial-gradient(60% 34% at 104% 102%, #ff9d00, transparent), linear-gradient(170deg, #ffd65a, #f2a516 55%, #b86b00); }
+.carta[data-cor="ouro"]::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, #ffffffa6 50%, transparent 62%) 0 0 / 260% 100%; animation: brilho 2.6s linear infinite;
+}
+@keyframes brilho { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.carta[data-cor="ouro"] .redondo { background: #ffffff59; }
 .carta[data-cor="roxo"] { background: var(--fundo-roxo); }
 .carta[data-cor="rosa"] { background: var(--fundo-rosa); }
 .carta[data-cor="claro"] { background: var(--fundo-claro); color: var(--escuro); }

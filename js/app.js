@@ -167,6 +167,55 @@ const cartas = {
 
   roleta: (c) => roleta.desenha(c),
 
+  duelo: (c) => `
+      <p class="duelo">${retrato(c.duo[0])}<i>VS</i>${retrato(c.duo[1])}</p>
+      <p class="mini-quem">${limpa(c.duo[0].nome)} contra ${limpa(c.duo[1].nome)}</p>
+      <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
+      <p class="mini-regra">A mesa é o árbitro. Quem perder, bebe 2 golos.</p>`,
+
+  regra: (c) => `
+      ${img(c.figura, 'figura')}
+      <p class="etiqueta-carta">Nova regra para as próximas 10 cartas</p>
+      <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`,
+
+  poder: (c) => `
+      ${retrato(c.dono, 'enorme')}
+      <p class="etiqueta-carta">${limpa(c.dono.nome)} ganhou um poder</p>
+      <h2 class="poder-nome">${c.nome}</h2>
+      <p>${c.descricao}.</p>
+      <p class="mini-regra">Fica guardado no topo do ecrã. Toca nele para o usar quando quiseres.</p>`,
+
+  ronda: (c) => `
+      ${img(c.figura, 'figura')}
+      <p class="etiqueta-carta">Ronda temática</p>
+      <h2 class="poder-nome">${c.ronda.nome}</h2>
+      <p>As próximas 5 cartas são todas sobre isto, à vez de cada um.</p>`,
+
+  votacao(c) {
+    if (c.fase === 'pronto') return `
+      ${img(c.figura, 'figura')}
+      <p class="etiqueta-carta">Votação secreta</p>
+      <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
+      <p class="mini-regra">O telemóvel passa por todos. No fim, o mais votado bebe 2 golos.</p>`;
+    const quem = c.ordem?.[c.i];
+    if (c.fase === 'passa') return `
+      ${retrato(quem, 'enorme')}
+      <h2>Passa o telemóvel ${artigo(quem, 'à', 'ao')} ${limpa(quem.nome)}</h2>
+      <p>${limpa(c.texto)}</p>`;
+    if (c.fase === 'voto') return `
+      ${vez(quem)}
+      <h2>${limpa(c.texto)}</h2>
+      <ul class="lista">${estado.jogadores.filter((j) => j !== quem).map((j) => `
+        <li><button class="candidato linha" data-acao="votaEm" data-id="${j.id}">${retrato(j)}<b>${limpa(j.nome)}</b></button></li>`).join('')}</ul>`;
+    const max = Math.max(...Object.values(c.votos));
+    const mais = estado.jogadores.filter((j) => c.votos[j.id] === max);
+    return `
+      <p class="etiqueta-carta">${limpa(c.texto)}</p>
+      <p class="dupla grande">${mais.map((j) => retrato(j)).join('')}</p>
+      <h2>${mais.length > 1 ? `Empate: ${nomes(mais)}` : limpa(mais[0].nome)}</h2>
+      <p>${max} ${max === 1 ? 'voto' : 'votos'}. ${mais.length > 1 ? 'Bebem' : 'Bebe'} 2 golos.</p>`;
+  },
+
   minijogo: (c) => `
       <p class="dupla grande">${c.equipa.map((j) => retrato(j)).join('')}</p>
       <p class="mini-quem">${c.equipa.length === estado.jogadores.length ? 'Joga a mesa toda' : nomes(c.equipa)}</p>
@@ -183,11 +232,21 @@ const cartas = {
 
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
-  passa: 'painel centrada', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
 const tituloDa = (c) => (estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).nome : estado.modo.nome);
+
+/* Mix: regra em vigor e poderes guardados, por baixo da barra de cima */
+function barraMix() {
+  const j = estado.jogo;
+  if (estado.modo.id !== 'mix' || (!j.regra && !j.poderes?.length)) return '';
+  return `<div class="barra-mix">
+    ${j.regra ? `<p class="regra-ativa"><b>Regra:</b> ${limpa(j.regra.texto)} <small>· faltam ${j.regra.faltam}</small></p>` : ''}
+    ${(j.poderes ?? []).map((p, i) => `<button class="poder-chip" data-acao="poder" data-i="${i}" aria-label="Poder de ${limpa(p.dono.nome)}: ${p.nome}">${retrato(p.dono)}<span>${p.nome}</span></button>`).join('')}
+  </div>`;
+}
 
 /* A carta ocupa o ecrã todo e leva dentro a barra de cima e os botões. */
 function desenhaCarta(c) {
@@ -198,6 +257,7 @@ function desenhaCarta(c) {
         <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
         <h1>${tituloDa(c)}</h1>
         <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
+        ${barraMix()}
       </header>
       <div class="miolo">${cartas[tipo](c)}</div>
       <footer class="controlos">${controlos(c, estado.jogo.historico?.length)}</footer>
@@ -211,6 +271,11 @@ function controlos(c, podeRecuar) {
     case 'voto': return cheio('Confirmar voto', 'confirma');
     case 'escrita': return cheio('Enviar em segredo', 'envia');
     case 'fim': return cheio('Jogar outra vez', 'reinicia');
+    case 'duelo': return c.duo.map((j) => `<button class="botao cheio" data-acao="duelo" data-id="${j.id}">Ganhou ${limpa(j.nome)}</button>`).join('');
+    case 'regra': return cheio('Aceitar a regra', 'direita');
+    case 'poder': return cheio('Guardar o poder', 'direita');
+    case 'ronda': return cheio('Começar a ronda', 'direita');
+    case 'votacao': return { pronto: cheio('Começar a votar', 'votaComeca'), passa: cheio(`Sou ${artigo(c.ordem?.[c.i] ?? {}, 'a', 'o')} ${limpa(c.ordem?.[c.i]?.nome ?? '')}`, 'votaPronto'), voto: '<p class="nota">Toca em quem escolhes</p>', resultado: cheio('Próxima', 'direita') }[c.fase];
     case 'minijogo': return c.fase === 'pronto' ? cheio('Começar o tempo', 'iniciaMini')
       : c.fase === 'a contar' ? cheio('Conseguimos!', 'ganhou')
       : `<button class="botao escuro" data-acao="perdeu">Falhámos</button>${cheio('Conseguimos', 'ganhou')}`;
@@ -229,7 +294,7 @@ function controlos(c, podeRecuar) {
 let atual = null;
 
 /* A barra do telemóvel fica da cor do topo da carta. */
-const TOPO = { indigo: '#1b0cb8', roxo: '#5a0c9c', rosa: '#c40a6e', claro: '#ffacd1', dupla: '#6a10ea' };
+const TOPO = { indigo: '#1b0cb8', roxo: '#5a0c9c', rosa: '#c40a6e', claro: '#ffacd1', dupla: '#6a10ea', ouro: '#ffc843' };
 
 
 function mostra(nome, entrada) {
@@ -327,6 +392,11 @@ function atira(direcao, desde = 'none') {
     if (atual !== 'jogo') return;
     estado.jogo.segue(direcao);
     mostra('jogo', 'entra');
+    if (estado.jogo.regraAcabou) {
+      avisa(`Acabou a regra: ${estado.jogo.regraAcabou}`);
+      estado.jogo.regraAcabou = null;
+    }
+    if (estado.jogo.carta.dourada) { som.resultado(); navigator.vibrate?.([60, 40, 60, 40, 120]); }
     if (estado.jogo.subiu) {
       estado.jogo.subiu = false;
       avisa(`A noite está a aquecer: nível ${NIVEIS_MIX[estado.jogo.nivelAtual].nome.toLowerCase()} 🔥`, true);
@@ -422,6 +492,41 @@ const acoes = {
   entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
+  duelo(el) {
+    const [a, b] = estado.jogo.carta.duo;
+    const perdeu = a.id === el.dataset.id ? b : a;
+    avisa(`${perdeu.nome} perdeu: bebe 2 golos`, true);
+    atira('direita');
+  },
+  votaComeca() {
+    Object.assign(estado.jogo.carta, { fase: 'passa', i: 0, votos: {}, ordem: baralha(estado.jogadores) });
+    avanca();
+  },
+  votaPronto() { estado.jogo.carta.fase = 'voto'; avanca(); },
+  votaEm(el) {
+    const c = estado.jogo.carta;
+    c.votos[el.dataset.id] = (c.votos[el.dataset.id] ?? 0) + 1;
+    c.fase = ++c.i < c.ordem.length ? 'passa' : 'resultado';
+    if (c.fase === 'resultado') { som.resultado(); navigator.vibrate?.(80); }
+    avanca();
+  },
+  poder(el) {
+    const p = estado.jogo.poderes[+el.dataset.i];
+    folha.innerHTML = `
+      ${retrato(p.dono, 'enorme')}
+      <h2 id="folha-titulo">${p.nome}</h2>
+      <p>Poder ${artigo(p.dono, 'da', 'do')} ${limpa(p.dono.nome)}: ${p.descricao}.</p>
+      <button class="botao quente" data-acao="usarPoder" data-i="${el.dataset.i}">Usar agora</button>
+      <button class="botao simples" data-acao="fecha">Guardar para depois</button>`;
+    folha.showModal();
+  },
+  usarPoder(el) {
+    const [p] = estado.jogo.poderes.splice(+el.dataset.i, 1);
+    folha.close();
+    avisa(`${p.dono.nome} usou o poder: ${p.nome}`, true);
+    if (p.efeito === 'passa') atira('direita');
+    else mostra('jogo');
+  },
   aquece(el) {
     estado.aquece = !estado.aquece;
     el.setAttribute('aria-checked', estado.aquece);

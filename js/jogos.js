@@ -31,6 +31,14 @@ class JogoDeCartas {
 }
 
 /* Fábricas de cartas, usadas pelos modos e pelo Mix. */
+/* Tira de um monte uma carta [texto, nível] que não passe do nível atual. */
+const tiraNivel = (j, nome, nivel) => {
+  j.montes[nome] ??= new Monte(CARTAS[nome]);
+  let carta = j.montes[nome].tira();
+  for (let i = 0; i < 60 && (carta[1] ?? 1) > nivel; i++) carta = j.montes[nome].tira();
+  return carta;
+};
+
 const fabrica = {
   nunca: (j) => ({ figura: 'drinking', cor: 'roxo', texto: j.monte('nunca') }),
   beber: (j) => ({ titulo: 'Quem bebe', figura: 'drinking', cor: 'rosa', texto: j.monte('beber') }),
@@ -60,6 +68,34 @@ const fabrica = {
     const todos = j.jogadores.length <= 3 || Math.random() < 0.25;
     const equipa = todos ? [...j.jogadores] : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
     return { tipo: 'minijogo', titulo: 'Mini-jogo', figura: 'mix', texto, tempo, equipa, fase: 'pronto' };
+  },
+  /* Cartas especiais do Mix */
+  duelo(j, nivel) {
+    const [texto] = tiraNivel(j, 'duelos', nivel);
+    const [a, b] = baralha(j.jogadores);
+    return { tipo: 'duelo', titulo: 'Duelo', figura: 'challenges', texto, duo: [a, b] };
+  },
+  regra(j, nivel, quem) {
+    const [texto] = tiraNivel(j, 'regras', nivel);
+    return { tipo: 'regra', titulo: 'Nova regra', figura: 'redflags', texto: texto.replaceAll('{eu}', () => quem.nome) };
+  },
+  votacao(j, nivel) {
+    const [texto] = tiraNivel(j, 'votacoes', nivel);
+    return { tipo: 'votacao', titulo: 'Votação secreta', figura: 'matchme', texto, fase: 'pronto' };
+  },
+  poder(j, dono) {
+    const [nome, descricao, efeito] = j.monte('poderes');
+    return { tipo: 'poder', titulo: 'Poder', figura: 'ranking', dono, nome, descricao, efeito };
+  },
+  dourada(j, nivel, quem) {
+    const [texto] = tiraNivel(j, 'douradas', nivel);
+    return { titulo: 'Carta dourada', figura: 'mix', cor: 'ouro', dourada: true, quem, texto: texto.replaceAll('{eu}', () => quem.nome) };
+  },
+  ronda(j, nivel) {
+    j.montes.rondas ??= new Monte(CARTAS.rondas);
+    let ronda = j.montes.rondas.tira();
+    for (let i = 0; i < 40 && ronda.nivel > nivel; i++) ronda = j.montes.rondas.tira();
+    return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
   roleta: (j) => ({ tipo: 'roleta', titulo: 'Roleta', figura: 'mix', texto: j.monte('roleta'), volta: 0, escolhido: null }),
   ranking(j, quem = aoAcaso(j.jogadores)) {
@@ -106,14 +142,37 @@ class Mix extends JogoDeCartas {
       if (n.picante) pesos.picante = n.picante;
       if (n.ranking) pesos.ranking = n.ranking;
     }
-    // Roleta: rara, e nunca antes de passarem 8 cartas desde a última
-    const recentes = [this.carta, ...this.historico.slice(-7)];
-    if (!recentes.some((c) => c?.tipo === 'roleta')) pesos.roleta = 0.5;
-    if (!recentes.slice(0, 4).some((c) => c?.tipo === 'minijogo')) pesos.minijogo = 0.8;
+    // Ronda temática em curso: as 5 cartas seguintes são todas do tema
+    if (this.ronda) {
+      const r = this.ronda;
+      r.feitas++;
+      r.monte ??= new Monte(r.cartas);
+      if (r.feitas >= 5) this.ronda = null;
+      return { titulo: `${r.nome.replace(/^Ronda (d[aeo]s? )?/, '').replace(/^./, (l) => l.toUpperCase())} ${r.feitas}/5`, figura: 'challenges', cor: r.feitas % 2 ? 'indigo' : 'roxo', quem: this.proximoJogador(), texto: r.monte.tira() };
+    }
+    // Cartas especiais, cada uma com o seu intervalo mínimo (em cartas) desde a última
+    const recentes = [this.carta, ...this.historico.slice(-30).reverse()];
+    const saiu = (teste, k) => recentes.slice(0, k).some((c) => c && teste(c));
+    const tipoE = (t) => (c) => c.tipo === t;
+    if (!saiu(tipoE('roleta'), 8)) pesos.roleta = 0.5;
+    if (!saiu(tipoE('minijogo'), 4)) pesos.minijogo = 0.7;
+    if (!saiu(tipoE('duelo'), 3)) pesos.duelo = 0.5;
+    if (!this.regra && !saiu(tipoE('regra'), 12)) pesos.regra = 0.35;
+    if (!saiu(tipoE('votacao'), 12)) pesos.votacao = 0.25;
+    if ((this.poderes?.length ?? 0) < 4 && !saiu(tipoE('poder'), 8)) pesos.poder = 0.3;
+    if (!saiu((c) => c.dourada, 30)) pesos.dourada = 0.07;
+    if (this.contadas > 6 && !saiu(tipoE('ronda'), 20)) pesos.ronda = 0.2;
     const tipo = comPeso(pesos);
+    const nivel = this.nivelAtual;
     if (tipo === 'roleta') return fabrica.roleta(this);
-    if (tipo === 'minijogo') return fabrica.minijogo(this, this.nivelAtual);
+    if (tipo === 'minijogo') return fabrica.minijogo(this, nivel);
+    if (tipo === 'duelo') return fabrica.duelo(this, nivel);
+    if (tipo === 'votacao') return fabrica.votacao(this, nivel);
+    if (tipo === 'ronda') return fabrica.ronda(this, nivel);
     const quem = this.proximoJogador();
+    if (tipo === 'regra') return fabrica.regra(this, nivel, quem);
+    if (tipo === 'poder') return fabrica.poder(this, quem);
+    if (tipo === 'dourada') return fabrica.dourada(this, nivel, quem);
     const carta = {
       provavel: () => fabrica.provavel(this, n.provavel),
       prefere: () => fabrica.prefere(this, n.pessoal, quem),
@@ -122,6 +181,15 @@ class Mix extends JogoDeCartas {
       ranking: () => fabrica.ranking(this, quem),
     }[tipo]?.() ?? fabrica[tipo](this);
     return carta.quem ? carta : { ...carta, quem };
+  }
+  /* Ao passar uma carta: ativa regras, guarda poderes e começa rondas. */
+  segue(direcao) {
+    const c = this.carta;
+    if (c?.tipo === 'regra' && !c.aplicada) { c.aplicada = true; this.regra = { texto: c.texto, faltam: 10 }; }
+    else if (this.regra && --this.regra.faltam <= 0) { this.regraAcabou = this.regra.texto; this.regra = null; }
+    if (c?.tipo === 'poder' && !c.guardado) { c.guardado = true; (this.poderes ??= []).push(c); }
+    if (c?.tipo === 'ronda' && !c.comecada) { c.comecada = true; this.ronda = { ...c.ronda, feitas: 0 }; }
+    super.segue(direcao);
   }
 }
 

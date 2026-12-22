@@ -1072,6 +1072,150 @@ window.CARTAS = {
     ["Digam 6 palavras para o órgão sexual feminino", 35, 3],
   ],
 
+  // ---------- Cartas especiais do Mix. O número é o nível a partir do qual saem (1 leve, 2 atrevido, 3 picante) ----------
+
+  // Duelos: dois jogadores frente a frente; a mesa decide quem ganhou e quem perde bebe
+  duelos: [
+    ["Quem aguenta mais tempo a olhar nos olhos do outro sem rir", 1],
+    ["Pedra, papel e tesoura, à melhor de 3", 1],
+    ["Quem diz primeiro 3 países começados por A", 1],
+    ["Braço de ferro", 1],
+    ["Quem faz mais flexões em 20 segundos", 1],
+    ["Quem aguenta mais tempo numa perna só, de olhos fechados", 1],
+    ["Quem imita melhor um animal à escolha da mesa", 1],
+    ["Quem diz o abecedário ao contrário mais longe sem errar", 1],
+    ["Quem diz 'três tristes tigres' 3 vezes seguidas mais depressa", 1],
+    ["Concurso de caretas: a mesa escolhe a melhor", 1],
+    ["Quem faz o melhor elogio ao outro", 1],
+    ["Quem fica mais tempo sem pestanejar", 1],
+    ["Dança de 15 segundos: a mesa decide quem dançou melhor", 1],
+    ["Quem conta a melhor mentira sobre si próprio", 1],
+    ["Quem bebe um copo de água mais depressa", 1],
+    ["Luta de polegares, à melhor de 3", 1],
+    ["Quem diz mais marcas de carros, à vez, sem repetir", 1],
+    ["Quem acerta mais perto da hora certa sem ver o telemóvel", 1],
+    ["Quem dá o beijo na mão mais romântico", 2],
+    ["Quem faz a cara mais sensual", 2],
+    ["Quem faz a melhor declaração de amor a alguém da mesa", 2],
+    ["Quem faz a melhor imitação de um gemido", 3],
+    ["Quem faz a dança mais sensual em 15 segundos", 3],
+  ],
+
+  // Regras da mesa: duram 10 cartas. {eu} é o jogador da vez
+  regras: [
+    ["Ninguém pode dizer 'não'. Quem disser, bebe", 1],
+    ["Só se bebe com a mão esquerda. Quem se esquecer, bebe outra vez", 1],
+    ["Ninguém pode dizer nomes. Quem disser um nome, bebe", 1],
+    ["{eu} tem de rimar tudo o que diz", 1],
+    ["Antes de beber, é preciso brindar com alguém", 1],
+    ["Quem olhar para o telemóvel, bebe", 1],
+    ["{eu} é quem manda: quando {eu} beber, bebem todos", 1],
+    ["Ninguém pode apontar. Quem apontar, bebe", 1],
+    ["{eu} só pode falar com sotaque do Norte", 1],
+    ["Proibido dizer palavrões. Quem disser, bebe", 1],
+    ["Quem disser 'beber' ou 'bebe', bebe", 1],
+    ["{eu} escolhe uma palavra proibida. Quem a disser, bebe", 1],
+    ["Toda a gente tem de falar de si na terceira pessoa", 1],
+    ["Quem tocar na cara, bebe", 1],
+    ["{eu} tem de fazer um elogio atrevido a quem beber", 2],
+    ["Quem beber tem de dar um beijo na bochecha a quem está à sua esquerda", 2],
+    ["Quem disser 'sexo' bebe, e quem rir disso também", 3],
+  ],
+
+  // Votação secreta: o telemóvel passa por todos e no fim aparece o mais votado
+  votacoes: [
+    ["Quem nesta mesa seria o pior colega de casa?", 1],
+    ["Quem é o mais provável de ficar rico?", 1],
+    ["Quem tem o melhor estilo?", 1],
+    ["Quem seria o primeiro a morrer num filme de terror?", 1],
+    ["Quem conta as piores piadas?", 1],
+    ["Quem é o mais dramático?", 1],
+    ["Quem tem o riso mais contagiante?", 1],
+    ["Quem é o mais provável de chegar atrasado ao próprio casamento?", 1],
+    ["Quem sobrevivia mais tempo numa ilha deserta?", 1],
+    ["Quem nesta mesa beija melhor?", 2],
+    ["Quem é o mais atiradiço?", 2],
+    ["Quem tem mais ex?", 2],
+    ["Quem é o mais ciumento?", 2],
+    ["Quem levavas a um encontro?", 2],
+    ["Quem é o melhor na cama?", 3],
+    ["Com quem desta mesa tinhas uma noite?", 3],
+    ["Quem é o mais safado?", 3],
+    ["Quem tem mais experiência?", 3],
+  ],
+
+  // Poderes: [nome, o que faz, efeito no jogo]. Ficam guardados no topo do ecrã até serem usados
+  poderes: [
+    ["Passa a vez", "Salta uma carta quando quiseres", "passa"],
+    ["Escudo", "Quando te mandarem beber, escolhes outra pessoa para beber por ti"],
+    ["Troca", "Trocas de lugar com quem quiseres"],
+    ["Juiz", "Decides um empate ou uma discussão e ninguém pode contestar"],
+    ["Espelho", "Uma pergunta que te façam volta para quem a fez"],
+    ["Imunidade", "Não tens de fazer um desafio nem de responder a uma pergunta"],
+    ["Rei por 3 cartas", "Durante 3 cartas, sempre que bebes, bebem todos"],
+    ["Castigo", "Escolhes alguém para beber 3 golos"],
+  ],
+
+  // Carta dourada: muito rara e sempre especial. {eu} é o jogador da vez
+  douradas: [
+    ["Toda a gente troca de copo com a pessoa à sua direita", 1],
+    ["Brinde geral! Todos bebem 2 golos", 1],
+    ["O próximo desafio vale a dobrar", 1],
+    ["{eu} escolhe duas pessoas para darem um abraço de 10 segundos", 1],
+    ["Todos mudam de lugar e ninguém pode ficar ao lado de quem estava", 1],
+    ["{eu} fica imune: não bebe por castigo até à próxima carta dourada", 1],
+    ["Fotografia de grupo! Todos juntos, com a pior cara possível", 1],
+    ["Cada um diz o que mais gosta na pessoa à sua esquerda", 1],
+    ["{eu} escolhe duas pessoas para darem um beijo na bochecha", 2],
+    ["{eu} escolhe duas pessoas para darem um beijo. Se não quiserem, bebem 3 golos cada", 3],
+  ],
+
+  // Rondas temáticas: 5 cartas seguidas do mesmo tema, à vez de cada jogador
+  rondas: [
+    { nome: "Ronda da infância", nivel: 1, cartas: [
+      "Qual era o teu desenho animado preferido?", "Qual foi a maior asneira que fizeste em criança?",
+      "O que querias ser quando fosses grande?", "Qual era a tua alcunha na escola primária?",
+      "Qual foi o castigo mais injusto que levaste?", "Qual era o teu brinquedo preferido?",
+      "Já partiste alguma coisa e culpaste outra pessoa?", "Quem foi a tua primeira paixoneta?",
+    ] },
+    { nome: "Ronda da escola", nivel: 1, cartas: [
+      "Qual era a disciplina que mais odiavas?", "Já copiaste num teste? Foste apanhado?",
+      "Qual foi o professor de quem mais gostavas?", "Já foste expulso de uma aula? Porquê?",
+      "Quem era a tua paixão na escola?", "Qual foi a maior asneira que fizeste numa visita de estudo?",
+      "Já faltaste às aulas para fazer o quê?", "Qual era a tua alcunha no secundário?",
+    ] },
+    { nome: "Ronda das bebedeiras", nivel: 1, cartas: [
+      "Qual foi a tua pior ressaca?", "O que é que fazes sempre quando bebes de mais?",
+      "Qual foi a mensagem mais vergonhosa que mandaste bêbado?", "Onde é que já acordaste sem saber como lá chegaste?",
+      "Qual é a bebida em que nunca mais tocas?", "Qual foi a coisa mais estúpida que compraste bêbado?",
+      "Já choraste bêbado? Porquê?", "Qual é a tua melhor história de uma noite de copos?",
+    ] },
+    { nome: "Ronda das primeiras vezes", nivel: 2, cartas: [
+      "Como foi o teu primeiro beijo?", "Qual foi a primeira vez que ficaste bêbado?",
+      "Como foi o teu primeiro encontro?", "Qual foi o primeiro concerto a que foste?",
+      "Lembras-te da primeira vez que disseste 'amo-te'?", "Qual foi a primeira mentira aos teus pais que correu mal?",
+      "Qual foi o teu primeiro emprego?", "O que disseste na primeira mensagem à tua primeira paixão?",
+    ] },
+    { nome: "Ronda dos ex", nivel: 2, cartas: [
+      "Qual foi a pior coisa que um ex te fez?", "O que é que ainda tens de um ex?",
+      "Voltavas para algum ex?", "Qual foi o fim de relação mais estranho que tiveste?",
+      "Ainda segues algum ex nas redes sociais?", "Qual é o ex de quem a tua família mais gostava?",
+      "Já voltaste a ficar com um ex depois de acabar?", "Descreve o teu último ex em três palavras",
+    ] },
+    { nome: "Ronda dos segredos", nivel: 2, cartas: [
+      "Conta um segredo que ninguém nesta mesa sabe", "O que é que fazes quando estás sozinho e ninguém sabe?",
+      "Qual foi a última mentira que disseste?", "De quem é que tens inveja?",
+      "Qual é a coisa de que mais te envergonhas?", "Quem foi a última pessoa que procuraste nas redes sociais?",
+      "Já leste as mensagens de alguém às escondidas?", "Qual é a opinião que nunca dirias em voz alta?",
+    ] },
+    { nome: "Ronda picante", nivel: 3, cartas: [
+      "Qual é o sítio mais estranho onde já tiveste relações?", "Qual é a tua maior fantasia?",
+      "O que é que te excita logo?", "Qual foi a tua melhor noite de sempre?",
+      "Preferes por cima ou por baixo?", "Qual é a coisa mais ousada que já fizeste na cama?",
+      "Já tiveste um caso de uma noite de que te arrependeste?", "Com quem desta mesa tinhas uma noite?",
+    ] },
+  ],
+
   // Roleta (só no Mix): a frase diz o que faz quem a roleta escolher
   roleta: [
     "Quem sair bebe 2 golos",
