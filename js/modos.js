@@ -5,8 +5,8 @@ const homemEMulher = (jogadores) =>
     ? null : 'Precisa de pelo menos uma mulher e um homem';
 
 const MODOS = [
-  { id: 'mix', nome: 'Mix', calor: 2, frase: 'Um bocado de tudo',
-    regras: 'Cartas de quase todos os modos, à vez de cada jogador. Pelo meio há duelos, mini-jogos contra o relógio, votações secretas, regras da mesa, poderes, rondas temáticas, a roleta e, muito de vez em quando, a carta dourada. Escolhe o nível de picante e começa.' },
+  { id: 'mix', nome: 'Swipy', calor: 2, frase: 'Uma carta muda tudo.',
+    regras: 'Escolham o nível e joguem à vez. Entre perguntas, duelos e votações secretas, quem vai tirar a carta dourada?' },
   { id: 'drinking', nome: 'Eu nunca', calor: 1, frase: 'Para começar a noite',
     regras: 'Lê a carta em voz alta. Quem já fez, bebe. Pelo meio saem cartas que dizem logo quem bebe.' },
   { id: 'challenges', nome: 'Perguntas & desafios', calor: 2, frase: 'Ou respondes, ou fazes',

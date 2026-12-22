@@ -11,7 +11,7 @@ const estado = {
 const ecra = $('#ecra');
 const folha = $('#folha');
 
-const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nome}.webp?v=7" alt="${texto}" draggable="false">`;
+const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nome}.webp?v=${nome === 'mix' ? 28 : 7}" alt="${texto}" draggable="false">`;
 const logotipo = `<span class="logo">${img('logo', 'letras', 'Swipy')}</span>`;
 const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'aceso' : ''}">${icone('chama')}</i>`).join('')}</span>`;
 const retrato = (j, classe = '') => `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp?v=7" alt="" draggable="false">`;
