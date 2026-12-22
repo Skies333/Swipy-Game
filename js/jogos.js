@@ -66,7 +66,7 @@ const fabrica = {
     for (let i = 0; i < 40 && carta[2] > nivel; i++) carta = j.montes.mini.tira();
     const [texto, tempo] = carta;
     const todos = j.jogadores.length <= 3 || Math.random() < 0.25;
-    const equipa = todos ? [...j.jogadores] : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
+    const equipa = todos ? baralha(j.jogadores) : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
     return { tipo: 'minijogo', titulo: 'Mini-jogo', figura: 'mix', texto, tempo, equipa, fase: 'pronto' };
   },
   /* Cartas especiais do Mix */

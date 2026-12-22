@@ -28,6 +28,8 @@ const ICONE_FMK = {
   Beijava: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-6 8-4.5L12 9l2-1.5c2-1.5 5-.5 8 4.5-3 4.5-6.5 6-10 6s-7-1.5-10-6zm4.5 0c2.5 1 8.5 1 11 0-2.5-.4-8.5-.4-11 0z"/></svg>',
 };
 const nomes = (lista) => limpa(lista.length > 1 ? `${lista.slice(0, -1).map((j) => j.nome).join(', ')} e ${lista.at(-1).nome}` : lista[0].nome);
+/* Quem começa num mini-jogo ou num duelo */
+const comeca = (j) => `<p class="vez com-retrato comeca">${retrato(j)}Começa ${artigo(j, 'a', 'o')} ${limpa(j.nome)}</p>`;
 const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
 
 /* ---------- Ecrãs ---------- */
@@ -170,6 +172,7 @@ const cartas = {
   duelo: (c) => `
       <p class="duelo">${retrato(c.duo[0])}<i>VS</i>${retrato(c.duo[1])}</p>
       <p class="mini-quem">${limpa(c.duo[0].nome)} contra ${limpa(c.duo[1].nome)}</p>
+      ${comeca(c.duo[0])}
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
       <p class="mini-regra">A mesa é o árbitro. Quem perder, bebe 2 golos.</p>`,
 
@@ -219,6 +222,7 @@ const cartas = {
   minijogo: (c) => `
       <p class="dupla grande">${c.equipa.map((j) => retrato(j)).join('')}</p>
       <p class="mini-quem">${c.equipa.length === estado.jogadores.length ? 'Joga a mesa toda' : nomes(c.equipa)}</p>
+      ${comeca(c.equipa[0])}
       <p class="texto mini-texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
       <div class="mini-tempo" data-fase="${c.fase}" style="--p:${c.fase === 'a contar' ? (c.restante / c.tempo) * 100 : c.fase === 'pronto' ? 100 : 0}">
         <b id="tempo">${c.fase === 'tempo' ? 'Tempo!' : c.fase === 'a contar' ? c.restante : c.tempo}</b>${c.fase === 'pronto' ? '<small>segundos</small>' : ''}</div>
