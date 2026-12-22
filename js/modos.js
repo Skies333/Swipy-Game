@@ -14,7 +14,7 @@ const MODOS = [
   { id: 'mostlikely', nome: 'Quem é mais provável', calor: 1, frase: 'Apontem todos ao mesmo tempo',
     regras: 'Lê a carta, contem até três e apontem. Quem tiver mais dedos apontados, bebe. Quanto mais rosa a carta, mais ousada.' },
   { id: 'redflags', nome: 'Red flags', calor: 1, frase: 'Na boa ou nem pensar?',
-    regras: 'Decidam em grupo. Arrasta para a esquerda se é para fugir e para a direita se é na boa. Quem discordar, defende-se.' },
+    regras: 'Lê em voz alta e decidam em grupo se é red flag ou não. Quem discordar, defende-se. Depois passa à próxima.' },
   { id: 'prefere', nome: 'O que preferes?', calor: 3, frase: 'Duas opções, sem fugir',
     regras: 'Respondam todos ao mesmo tempo. Às vezes sai uma carta pessoal, só para um jogador.' },
   { id: 'mines', nome: 'Minas', calor: 1, frase: '25 casas, 10 bombas',
