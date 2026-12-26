@@ -174,7 +174,9 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
 .duelo .retrato { width: min(104px, 26vw); height: min(104px, 26vw); box-shadow: 0 0 0 4px #ffffff40; }
 .duelo i { font: 800 30px/1 var(--titulo); font-style: normal; color: var(--rosa); }
 .votacao .lista { width: 100%; }
-.painel.centrada .miolo { justify-content: center; }
+/* Cartas centradas: o conteúdo fica a meio da carta, sem a cara empurrada para baixo */
+.painel.centrada .miolo { justify-content: safe center; }
+.painel.centrada .miolo > .retrato.enorme { margin: 0 auto 22px; flex: none; }
 
 .marca { display: flex; border-radius: 12px; }
 .marca .logo { width: 112px; }
@@ -574,7 +576,7 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
   .mesa::before { content: ''; position: absolute; background: var(--fundo-indigo); transform: rotate(3deg); opacity: .8; }
   .carta { padding: 20px 24px 24px; }
   .carta.solta { border-radius: 44px; }
-  #aviso { bottom: calc((100dvh - min(100dvh - 56px, 920px)) / 2 + 96px); }
+  #aviso { top: calc((100dvh - min(100dvh - 56px, 920px)) / 2 + 150px); }
 }
 
 /* Telemóvel deitado: personagem de um lado, texto do outro */
@@ -588,10 +590,11 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 
 /* ---------- Aviso ---------- */
 
-#aviso { position: fixed; inset: auto 0 calc(104px + env(safe-area-inset-bottom)); z-index: 5; display: grid; justify-items: center; padding: 0 20px; pointer-events: none; }
-#aviso p { padding: 13px 20px; border-radius: 18px; border-bottom-left-radius: 4px; background: #fff; color: #000; font-weight: 700; text-align: center; rotate: -2deg; animation: salta .3s cubic-bezier(.2,1.7,.4,1); }
+/* Avisos em cima, logo por baixo do título e da faixa do ranking */
+#aviso { position: fixed; inset: calc(128px + env(safe-area-inset-top)) 0 auto; z-index: 5; display: grid; justify-items: center; padding: 0 20px; pointer-events: none; }
+#aviso p { padding: 13px 20px; border-radius: 18px; border-top-left-radius: 4px; background: #fff; color: #000; font-weight: 700; text-align: center; rotate: -2deg; animation: salta .3s cubic-bezier(.2,1.7,.4,1); }
 #aviso .forte { background: var(--claro); color: var(--escuro); font: 800 25px/1.15 var(--titulo); }
-@keyframes salta { from { transform: scale(.6); } }
+@keyframes salta { from { transform: translateY(-14px) scale(.6); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
