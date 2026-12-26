@@ -600,7 +600,7 @@ function folhaRanking() {
       </div>`;
   };
   return `
-    <h2 id="folha-titulo" class="ranking-titulo">${TROFEU}Ranking</h2>
+    <h2 id="folha-titulo" class="escondido">Ranking</h2>
     <div class="podio">${degrau(top[1], 1)}${degrau(top[0], 0)}${degrau(top[2], 2)}</div>
     ${resto.length ? `<ol class="ranking">${resto.map((j, i) => {
       const n = pontosDe(j);

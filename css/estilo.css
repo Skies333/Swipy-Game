@@ -879,7 +879,7 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 /* ---------- Ranking: pódio ---------- */
 .ranking-titulo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 30px; margin: 4px 0 18px; }
 .ranking-titulo .trofeu { width: 34px; height: 34px; filter: drop-shadow(0 4px 10px #ffb40066); }
-.podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin: 34px 0 14px; }
+.podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin: 40px 0 14px; }
 .degrau { display: grid; justify-items: center; gap: 4px; min-width: 0; }
 .podio-cara { position: relative; display: block; }
 .podio-cara .retrato { width: 64px; height: 64px; box-shadow: 0 0 0 3px #ffffff40; }
