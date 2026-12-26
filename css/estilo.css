@@ -841,8 +841,6 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .centro-equipa .retrato { width: 44%; height: auto; aspect-ratio: 1; animation: entrada-logo .5s ease-out; box-shadow: 0 0 0 2px #200738; }
 .centro-equipa .retrato + .retrato { margin-left: -14%; }
 .balao-equipa.ganhou { background: linear-gradient(90deg, #ffc8432e, #ffffff0a); box-shadow: inset 0 0 0 1.5px #ffc84380; }
-.balao-posicao { margin: 6px auto 12px; padding: 8px 16px; border-radius: 18px; background: #00000059; }
-.balao-posicao b { color: #ffe07a; }
 .balao-contador { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 18px 0; }
 .balao-contador output { min-width: 96px; font: 800 72px/1 var(--titulo); }
 .balao-contador .redondo { width: 64px; height: 64px; font: 700 34px/1 var(--titulo); background: #ffffff1f; }

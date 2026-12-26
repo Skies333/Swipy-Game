@@ -301,7 +301,7 @@ const cartas = {
       ${img('balao', 'figura especial')}
       <p class="etiqueta-carta">Jogo de equipas</p>
       <h2 class="balao-titulo">É hora do jogo do balão!</h2>
-      <p>Equipas de 2, sorteadas. Cada equipa tem 1 minuto para rebentar o máximo de balões na posição que lhe calhar, sem usar as mãos.</p>
+      <p>Equipas de 2, sorteadas. Cada equipa tem 1 minuto para rebentar o máximo de balões, sem usar as mãos.</p>
       <p class="mini-regra">Preparem os balões! A equipa que rebentar mais ganha ${estado.pontosBalao} pontos para cada um.</p>`;
       case 'equipas': return `
       <h2>${c.equipas.some((e) => e.baloes != null) ? 'Resultados até agora' : 'As equipas'}</h2>
@@ -324,10 +324,9 @@ const cartas = {
       case 'escolhida': case 'a contar': return `
       <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
       <h2>Joga ${nomes(atual.membros)}</h2>
-      <p class="balao-posicao">Posição: <b>${atual.posicao}</b></p>
       <div class="mini-tempo" data-fase="${c.fase === 'a contar' ? 'a contar' : 'pronto'}" style="--p:${c.fase === 'a contar' ? (c.restante / 60) * 100 : 100}">
         <b id="tempo">${c.fase === 'a contar' ? c.restante : 60}</b>${c.fase === 'a contar' ? '' : '<small>segundos</small>'}</div>
-      <p class="mini-regra">Sem mãos! Só vale rebentar na posição.</p>`;
+      <p class="mini-regra">Sem mãos!</p>`;
       case 'registo': return `
       <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
       <h2>Quantos balões rebentaram?</h2>
@@ -750,8 +749,10 @@ function depoisDeDesenhar() {
   if (c.tipo === 'balao' && c.fase === 'sorteio') animaSorteio(c);
   if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar') {
     const fim = c.fim + (party.ativa?.desvio ?? 0);
+    let antes = null;
     const conta = () => {
       const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+      if (r !== antes) { if (antes !== null) som.tique(r); antes = r; }
       const t = $('#tempo'), anel = $('.mini-tempo');
       if (t) t.textContent = r;
       anel?.style.setProperty('--p', (r / c.tempo) * 100);
@@ -1126,12 +1127,12 @@ const acoes = {
     if (c.fase !== 'pronto') return;
     Object.assign(c, { fase: 'a contar', fim: Date.now() + c.tempo * 1000, restante: c.tempo });
     mostra('jogo');
-    som.gira();
     const relogio = setInterval(() => {
       if (atual !== 'jogo' || estado.jogo?.carta !== c || c.fase !== 'a contar') return clearInterval(relogio);
       const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
       if (r !== c.restante) {
         c.restante = r;
+        som.tique(r);
         const t = $('#tempo'), anel = $('.mini-tempo');
         if (t) t.textContent = r;
         anel?.style.setProperty('--p', (r / c.tempo) * 100);
@@ -1288,7 +1289,6 @@ const acoes = {
       if (c.sorteio.desempate) { c.vencedora = escolhida; terminaBalao(c); }
       else {
         c.atual = escolhida;
-        c.equipas[escolhida].posicao = aoAcaso(CARTAS.posicoesBalao);
         c.fase = 'escolhida';
       }
       if (atual === 'jogo') mostra('jogo'); else party.difunde();
@@ -1299,12 +1299,12 @@ const acoes = {
     if (c.fase !== 'escolhida') return;
     Object.assign(c, { fase: 'a contar', tempo: 60, fim: Date.now() + 60000, restante: 60 });
     mostra('jogo');
-    som.gira();
     const relogio = setInterval(() => {
       if (estado.jogo?.carta !== c || c.fase !== 'a contar') return clearInterval(relogio);
       const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
       if (r !== c.restante) {
         c.restante = r;
+        som.tique(r);
         if (atual === 'jogo') {
           const t = $('#tempo'), anel = $('.mini-tempo');
           if (t) t.textContent = r;

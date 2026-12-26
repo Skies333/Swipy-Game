@@ -48,6 +48,12 @@ const som = (() => {
     },
     mina: bomba => toca(bomba ? ['triangle', [164, 110, 65], .095] : ['sine', [784, 988], .045]),
     gira: () => toca(['triangle', [392, 494, 587, 784], .05]),
+    /* Tique dos últimos 5 segundos do temporizador: mais agudo nos 3 finais. O fim tem o seu próprio som. */
+    tique(r) {
+      if (r < 1 || r > 5) return;
+      toca(['square', [r <= 3 ? 1175 : 880], .05], r <= 3 ? .05 : .035);
+      navigator.vibrate?.(r <= 3 ? 40 : 20);
+    },
     resultado: () => toca(['sine', [523, 659, 784, 1047], .075]),
   };
 })();
