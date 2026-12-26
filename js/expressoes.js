@@ -3,6 +3,13 @@
    Na boca, os dois últimos pontos de controlo definem o lábio inferior e o sorriso. */
 (() => {
   const rostos = {
+    batata: {
+      olhos: [
+        ['M86 141 Q117 150 132 149 C135 179 82 193 81 156 Q81 146 86 141',81,155,132,157,'#e99e44'],
+        ['M145 144 Q153 143 173 123 C194 132 189 165 166 165 Q148 165 145 144',145,149,186,141,'#e59a42'],
+      ],
+      boca: [0,0,164,171],
+    },
     regra: {
       olhos: [
         ['M91 159 Q129 168 135 167 C137 210 72 200 91 159',86,175,135,177,'#e8c1fc'],

@@ -360,14 +360,14 @@ const cartas = {
     const com = c.ordem[c.com];
     const letra = `<div class="batata-letra"><small>com a letra</small><b>${c.letra}</b></div>`;
     if (c.fase === 'pronto') return `
-      <span class="batata-icone" aria-hidden="true">🥔</span>
+      ${img('batata', 'figura especial')}
       <p class="etiqueta-carta">Batata quente</p>
       <p class="batata-tema">${limpa(c.tema)}</p>
       ${letra}
       <p class="mini-regra">À vez, cada um diz uma resposta e passa a batata. Quando rebentar, quem a tiver na mão bebe 2 golos. Não vale repetir!</p>
       ${comeca(com)}`;
     if (c.fase === 'a arder') return `
-      <span class="batata-icone arde" aria-hidden="true">🥔</span>
+      ${img('batata', 'figura especial arde')}
       <p class="batata-tema pequeno">${limpa(c.tema)}</p>
       ${letra}
       <p class="vez com-retrato batata-com">${retrato(com)}Está com ${artigo(com, 'a', 'o')} ${limpa(com.nome)}</p>`;

@@ -955,7 +955,7 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 /* ---------- Batata quente ---------- */
 .carta.batata { background: var(--grao), radial-gradient(60% 34% at 50% 26%, #ff7a1a55, transparent 70%), radial-gradient(60% 34% at 104% 102%, #f72585, transparent), linear-gradient(#4a0a5e, #1a0228); }
 .batata-icone { display: block; font-size: 96px; line-height: 1; filter: drop-shadow(0 12px 22px #0008); margin-bottom: 10px; }
-.batata-icone.arde { font-size: 120px; margin-bottom: 24px; animation: treme .18s ease-in-out infinite alternate; filter: drop-shadow(0 0 30px #ff7a1acc) drop-shadow(0 12px 22px #0008); }
+.batata .miolo > .figura.arde { padding-block: 14px; animation: treme .18s ease-in-out infinite alternate; filter: drop-shadow(0 0 30px #ff7a1acc) drop-shadow(0 12px 22px #0008); }
 .batata-icone.rebentou { font-size: 110px; animation: salta-cara .4s cubic-bezier(.2,1.6,.4,1); }
 @keyframes treme { from { transform: rotate(-7deg) scale(1); } to { transform: rotate(7deg) scale(1.06); } }
 .batata-tema { font: 800 clamp(26px, 7.5vw, 36px)/1.12 var(--titulo); color: #fff !important; text-wrap: balance; margin: 2px 0 12px !important; }
@@ -964,4 +964,4 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 .batata-letra small { color: #d3c2e0; font-size: 13px; font-weight: 600; }
 .batata-letra b { font: 800 56px/1 var(--titulo); background: linear-gradient(#ffd75a, #ff7a1a); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .batata-com { font-size: 18px; margin: 0 auto; }
-@media (prefers-reduced-motion: reduce) { .batata-icone.arde { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .batata .miolo > .figura.arde { animation: none; } }
