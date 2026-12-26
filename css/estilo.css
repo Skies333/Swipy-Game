@@ -367,7 +367,7 @@ button.candidato[aria-pressed="false"] .icone { filter: grayscale(1); opacity: .
   50% { translate: 0 -4px; rotate: 1deg; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .modo:not([data-fechado]) .figura, dialog .figura, .especial, .centro-roleta .figura, .carta[data-arrasta] .miolo > .figura {
+  .modo:not([data-fechado]) .figura, dialog .figura, .especial, .carta[data-arrasta] .miolo > .figura {
     animation: flutua 4.4s ease-in-out infinite;
   }
   .modos li:nth-child(even) .figura { animation-delay: -2.2s; }
