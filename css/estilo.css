@@ -875,3 +875,51 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 @media (prefers-reduced-motion: reduce) { .voto-vencedor .coroa { animation: none; } }
 
 .rei-ordem { font-size: 17px; font-weight: 600; color: #fff !important; max-width: 30ch; line-height: 1.4; }
+
+/* ---------- Ranking: pódio ---------- */
+.ranking-titulo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 30px; margin: 4px 0 18px; }
+.ranking-titulo .trofeu { width: 34px; height: 34px; filter: drop-shadow(0 4px 10px #ffb40066); }
+.podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin: 34px 0 14px; }
+.degrau { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.podio-cara { position: relative; display: block; }
+.podio-cara .retrato { width: 64px; height: 64px; box-shadow: 0 0 0 3px #ffffff40; }
+.d1 .podio-cara .retrato { width: 84px; height: 84px; box-shadow: 0 0 0 4px #ffc843, 0 0 30px #ffc84366; }
+.d2 .podio-cara .retrato { box-shadow: 0 0 0 3px #d9d9e6; }
+.d3 .podio-cara .retrato { box-shadow: 0 0 0 3px #e0975a; }
+.podio-cara .coroa { position: absolute; left: 50%; top: -30px; width: 48px; height: 48px; transform: translateX(-50%) rotate(-10deg); filter: drop-shadow(0 4px 8px #0009); }
+.podio-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; margin-top: 4px; }
+.podio-pontos { font-size: 13px; color: #d3c2e0; }
+.podio-pontos b { font: 800 20px/1 var(--titulo); color: #fff; }
+.d1 .podio-pontos b { color: #ffe07a; font-size: 24px; }
+.pedestal {
+  display: grid; place-items: start center; width: 100%; padding-top: 10px; margin-top: 6px; border-radius: 18px 18px 6px 6px;
+  font: 800 28px/1 var(--titulo); box-shadow: inset 0 2px 0 #ffffff40, inset 0 -6px 12px #0000004d; transform-origin: bottom;
+}
+.d1 .pedestal { height: 110px; background: linear-gradient(#ffd75a, #e09a00); color: #5a3900; }
+.d2 .pedestal { height: 82px; background: linear-gradient(#ececf5, #a4a4b8); color: #30303e; }
+.d3 .pedestal { height: 62px; background: linear-gradient(#f2ad74, #b0662c); color: #3a1a00; }
+.pedestal i { font-style: normal; }
+.degrau.subiu .podio-pontos b, .ranking li.subiu .ranking-pontos b { animation: mexeu .45s cubic-bezier(.2,1.6,.4,1); }
+.ranking-pontos b { font: 800 20px/1 var(--titulo); }
+.ranking li { padding: 8px 14px 8px 10px; }
+.penalizacao { background: #ffffff0d; box-shadow: inset 0 0 0 1.5px #ffffff14; margin-top: 4px; }
+
+/* Entrada: os degraus sobem, as caras saltam, a coroa cai e as barras enchem */
+@media (prefers-reduced-motion: no-preference) {
+  .ranking-entrada .pedestal { animation: sobe .55s cubic-bezier(.2,1.1,.3,1) var(--atraso) both; }
+  .ranking-entrada .degrau .podio-cara, .ranking-entrada .degrau .podio-nome, .ranking-entrada .degrau .podio-pontos { animation: salta-cara .5s cubic-bezier(.2,1.6,.4,1) calc(var(--atraso) + .25s) both; }
+  .ranking-entrada .d1 .coroa { animation: coroa .8s cubic-bezier(.2,1.6,.4,1) .75s both; }
+  .ranking-entrada .ranking li { animation: entra-linha .45s cubic-bezier(.2,.9,.3,1) var(--atraso) both; }
+  .ranking-entrada .ranking .barra i { animation: enche .9s cubic-bezier(.2,.9,.3,1) calc(var(--atraso) + .15s) both; }
+  .ranking-entrada .ranking-titulo .trofeu { animation: brilha 3.2s ease-in-out infinite; }
+}
+@keyframes sobe { from { transform: scaleY(0); } }
+@keyframes salta-cara { from { transform: translateY(18px) scale(.6); opacity: 0; } }
+@keyframes entra-linha { from { transform: translateX(-24px); opacity: 0; } }
+@keyframes enche { from { width: 0; } }
+.balao-modos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 6px; }
+.balao-modos p { display: grid; gap: 4px; margin: 0; padding: 12px; border-radius: 18px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff1a; font-size: 14px; line-height: 1.35; text-align: left; }
+.balao-modos b { color: #fff; font-size: 16px; }
+.balao-posicao-grande { font: 800 clamp(28px, 8vw, 40px)/1.1 var(--titulo); color: #fff !important; text-wrap: balance; margin: 4px 0 0; animation: salta-cara .35s cubic-bezier(.2,1.6,.4,1); }
+.balao-n small { font: 600 12px/1 var(--corpo); color: #d3c2e0; margin-left: 4px; }
+.balao .mini-tempo { margin: 6px auto 14px; }

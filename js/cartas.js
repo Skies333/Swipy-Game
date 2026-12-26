@@ -1025,6 +1025,26 @@ window.CARTAS = {
   ],
   // Mini-jogos do Mix: [o que têm de fazer, segundos, nível a partir do qual sai (1 leve, 2 atrevido, 3 picante)]
   // Joga-se à vez entre os chamados, sem repetir. Se falharem, bebem.
+  // Jogo do balão sem balões: posições que a equipa tem de fazer, uma atrás da outra
+  posicoesBalao: [
+    "Costas com costas, sentados no chão",
+    "Um às cavalitas do outro",
+    "Façam um coração com os braços",
+    "Testa com testa, de olhos fechados",
+    "Um ao colo do outro",
+    "Abraço de urso durante 3 segundos",
+    "Os dois num pé só, de mãos dadas",
+    "Façam juntos a letra T com o corpo",
+    "Barriga com barriga, braços no ar",
+    "Um deitado e o outro sentado em cima",
+    "Façam uma ponte com as mãos dadas",
+    "Dancem um slow de 3 segundos",
+    "Nariz com nariz sem se rirem",
+    "Façam uma pirâmide humana",
+    "Rabo com rabo, de braços cruzados",
+    "Um em cima dos pés do outro, a andar 3 passos",
+  ],
+
   // true no fim: sai com uma letra obrigatória (e pedem-se só 3)
   minijogos: [
     ["Digam 5 marcas de cerveja", 25, 1],
