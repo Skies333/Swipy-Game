@@ -50,7 +50,7 @@ function preenche(texto, eu, par) {
 
 /* Foto de um jogador: quadrada, pequena e em JPEG, para caber no telemóvel e passar pela party. */
 const fotoValida = (f) => typeof f === 'string' && f.startsWith('data:image/jpeg;base64,') && f.length < 150000;
-async function fotoDe(ficheiro, lado = 200, espelho = false) {
+async function fotoDe(ficheiro, lado = 200) {
   const url = URL.createObjectURL(ficheiro);
   try {
     const img = new Image();
@@ -62,8 +62,6 @@ async function fotoDe(ficheiro, lado = 200, espelho = false) {
     tela.width = tela.height = lado;
     const g = tela.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    // A câmara da frente mostra-nos ao espelho mas guarda a foto ao contrário; aqui fica como no ecrã
-    if (espelho) { g.translate(lado, 0); g.scale(-1, 1); }
     g.drawImage(img, sx, sy, s, s, 0, 0, lado, lado);
     return tela.toDataURL('image/jpeg', 0.8);
   } finally { URL.revokeObjectURL(url); }

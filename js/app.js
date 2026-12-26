@@ -1593,8 +1593,7 @@ document.addEventListener('change', async (e) => {
   const ficheiro = input?.files?.[0];
   if (!ficheiro) return;
   let foto;
-  // A foto fica sempre invertida, como se vê no ecrã ao tirá-la com a câmara da frente
-  try { foto = await fotoDe(ficheiro, 200, true); } catch { return avisa('Não foi possível usar esta foto'); }
+  try { foto = await fotoDe(ficheiro); } catch { return avisa('Não foi possível usar esta foto'); }
   const id = input.dataset.foto;
   if (id === 'novo' || id === 'euform') {
     alvoAvatar(id).foto = foto;
