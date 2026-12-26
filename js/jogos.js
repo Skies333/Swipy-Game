@@ -71,7 +71,12 @@ const fabrica = {
     const letra = comLetra ? aoAcaso([...'ABCDFGLMPRST']) : null;
     if (letra) texto = `${texto.replace(/^Digam \d+/, 'Digam 3')} a começar pela letra ${letra}`;
     const todos = j.jogadores.length <= 3 || Math.random() < 0.25;
-    const equipa = todos ? baralha(j.jogadores) : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
+    let equipa = todos ? baralha(j.jogadores) : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
+    // Com match no Swipy, às vezes a equipa é um par (com mais alguém ou não)
+    if (!todos && j.casais?.length && Math.random() < 0.3) {
+      const { ela, ele } = aoAcaso(j.casais);
+      equipa = baralha([ela, ele, ...baralha(j.jogadores.filter((x) => x !== ela && x !== ele)).slice(0, Math.floor(Math.random() * 2))]);
+    }
     return { tipo: 'minijogo', titulo: 'Mini-jogo', figura: 'mix', texto, tempo, equipa, letra, fase: 'pronto' };
   },
   /* Cartas especiais do Mix */
@@ -117,7 +122,10 @@ const fabrica = {
   balao: () => ({ tipo: 'balao', titulo: 'Jogo do balão', figura: 'mix', fase: 'anuncio', equipas: [], atual: null, contagem: 0 }),
   roleta: (j) => ({ tipo: 'roleta', titulo: 'Roleta', figura: 'mix', texto: j.monte('roleta'), volta: 0, escolhido: null }),
   ranking(j, quem = aoAcaso(j.jogadores)) {
-    const candidatos = baralha(j.jogadores.filter((x) => x.genero !== quem.genero)).slice(0, 3);
+    let candidatos = baralha(j.jogadores.filter((x) => x.genero !== quem.genero)).slice(0, 3);
+    // Com match no Swipy, o par entra muitas vezes nas escolhas (mas não sempre)
+    const par = j.parDe?.(quem);
+    if (par && !candidatos.includes(par) && Math.random() < 0.6) candidatos = baralha([par, ...candidatos.slice(0, 2)]);
     return { tipo: 'ranking', figura: 'ranking', cor: 'noite', quem, candidatos, escolhas: {} };
   },
 };
@@ -198,8 +206,13 @@ class Mix extends JogoDeCartas {
     if (tipo === 'batata') return fabrica.batata(this, nivel);
     if (tipo === 'match') return fabrica.matchRonda(this);
     if (tipo === 'casal') {
-      const { ela, ele } = aoAcaso(this.casais);
-      return { titulo: 'Par do match', figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto: this.monte('match').replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome) };
+      // Às vezes sai um par que não deu match, com cartas mais leves: assim ninguém percebe quem deu
+      const elas = this.jogadores.filter((x) => x.genero === 'M'), eles = this.jogadores.filter((x) => x.genero === 'H');
+      const semMatch = elas.flatMap((ela) => eles.filter((ele) => !this.casais.some((p) => p.ela === ela && p.ele === ele)).map((ele) => ({ ela, ele })));
+      const disfarce = semMatch.length && Math.random() < 0.35;
+      const { ela, ele } = aoAcaso(disfarce ? semMatch : this.casais);
+      const texto = (disfarce || Math.random() < 0.25 ? this.monte('matchBasico') : this.monte('match')).replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome);
+      return { titulo: 'Match me', figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto };
     }
     if (tipo === 'anonimo') return fabrica.anonimo(this);
     if (tipo === 'minijogo') return fabrica.minijogo(this, nivel);
@@ -445,6 +458,7 @@ const JOGOS = {
   espiga: simples(fabrica.picante),
   ranking: simples(fabrica.ranking),
   mines: Minas,
+  balao: simples(() => fabrica.balao()),
   matchme: MatchMe,
   desafioverdade: Anonimo,
 };

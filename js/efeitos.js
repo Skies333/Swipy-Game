@@ -8,6 +8,7 @@ const som = (() => {
     redflags:       ['triangle', [440, 349, 220], .075],
     prefere:        ['sine', [494, 740, 494, 880], .07],
     mines:          ['triangle', [196, 147, 98], .11],
+    balao:          ['sine', [523, 659, 880, 1047], .07],
     desafioverdade: ['sine', [330, 392, 494, 370], .08],
     espiga:         ['triangle', [370, 466, 554, 740], .06],
     ranking:        ['triangle', [523, 659, 784, 1047], .095],

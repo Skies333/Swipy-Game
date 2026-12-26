@@ -765,7 +765,7 @@ function controlos(c, podeRecuar) {
       'a contar': '<p class="nota">O tempo está a contar…</p>',
       registo: cheio('Guardar resultado', 'balaoGuarda'),
       desempate: cheio('Girar o desempate', 'balaoGira'),
-      fim: cheio('Voltar ao Swipy', 'direita'),
+      fim: cheio(estado.modo.id === 'mix' ? 'Voltar ao Swipy' : 'Jogar outra vez', 'direita'),
     }[c.fase];
     case 'ronda': return cheio('Começar a ronda', 'direita');
     case 'votoParty': case 'escritaParty': {
@@ -1586,8 +1586,17 @@ const acoes = {
     const c = estado.jogo.carta;
     if (c.fase !== 'anuncio') return;
     // Duplas ao acaso; com um número ímpar, o que sobra junta-se a uma equipa ao acaso (fica de 3)
-    const mesa = baralha(estado.jogadores);
+    // Com match no Swipy, cada par tem boa probabilidade de ficar na mesma equipa (o resto é ao acaso)
     const equipas = [];
+    const usados = new Set();
+    for (const { ela, ele } of baralha(estado.jogo.casais ?? [])) {
+      if (usados.has(ela.id) || usados.has(ele.id) || Math.random() > 0.6) continue;
+      const [a, b] = [estado.jogadores.find((j) => j.id === ela.id), estado.jogadores.find((j) => j.id === ele.id)];
+      if (!a || !b) continue;
+      equipas.push({ membros: [a, b], baloes: null });
+      usados.add(a.id); usados.add(b.id);
+    }
+    const mesa = baralha(estado.jogadores.filter((j) => !usados.has(j.id)));
     for (let i = 0; i + 1 < mesa.length; i += 2) equipas.push({ membros: [mesa[i], mesa[i + 1]], baloes: null });
     if (mesa.length % 2) aoAcaso(equipas).membros.push(mesa.at(-1));
     const animar = !semMovimento.matches;
