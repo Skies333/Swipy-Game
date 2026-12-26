@@ -111,6 +111,8 @@ const party = {
     const codigo = this.novoCodigo();
     await this.liga(codigo, eu, true);
     estado.jogadoresAntes ??= estado.jogadores;
+    estado.golosAntes ??= estado.golos;
+    estado.golos = {};
     estado.jogadores = [eu];
     estado.jogo = null;
     this.difunde();
@@ -119,6 +121,7 @@ const party = {
   /* Entra e espera que o anfitrião responda com o estado da mesa. */
   async entra(codigo, eu) {
     await this.liga(codigo, eu, false);
+    estado.golosAntes ??= estado.golos;
     return new Promise((ok, falha) => {
       let tentativas = 0;
       const pede = () => {
@@ -145,6 +148,8 @@ const party = {
     try { localStorage.removeItem('swipy-party'); } catch { /* sem armazenamento */ }
     estado.jogadores = estado.jogadoresAntes ?? guardado.le();
     estado.jogadoresAntes = null;
+    estado.golos = estado.golosAntes ?? estado.golos;
+    estado.golosAntes = null;
     estado.jogo = null;
   },
 
@@ -338,6 +343,7 @@ const party = {
         modo: estado.modo?.id ?? null,
         online: [...a.online],
         jogadores: estado.jogadores,
+        golos: estado.golos,
         jogo: j && {
           carta: j.carta,
           jogadores: j.jogadores,
@@ -387,8 +393,10 @@ const party = {
       return v;
     };
     estado.jogadores = msg.jogadores;
+    estado.golos = msg.golos ?? {};
     estado.modo = msg.modo ? modo(msg.modo) : null;
     estado.jogo = msg.jogo && { ...hidrata(msg.jogo), historico: [], segue() {}, recua() {} };
+    const golosMudaram = JSON.stringify(antes?.golos ?? {}) !== JSON.stringify(msg.golos ?? {});
     clearTimeout(a.espera);
     const cartaNova = antes?.cartaId !== msg.cartaId;
     // O convidado só vê o jogo se estiver no ecrã do jogo ou da party
@@ -400,6 +408,7 @@ const party = {
         if (entrou) som.inicio(estado.modo.id);
       }
     } else if (atual === 'jogo' || atual === 'party' || atual === 'jogos') mostraSemHistoria('party');
+    if (golosMudaram && folha.open && folha.querySelector('.ranking')) atualizaRanking();
   },
 
   /* Pede ao anfitrião uma jogada. */
@@ -433,7 +442,7 @@ let jogadaDe = null;
 const quemJoga = () => jogadaDe ?? party.eu?.id;
 
 /* Jogadas que um convidado pode pedir, e as que passam a carta */
-const acoesRemotas = new Set(['direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
+const acoesRemotas = new Set(['golo', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
   'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'fechaVotos', 'reinicia']);
 const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 'reinicia']);
 
@@ -452,7 +461,7 @@ function podeFazer(acao, id, dados = {}) {
     case 'girar': return true;
     case 'iniciaMini': case 'ganhou': case 'perdeu': return c.equipa?.some(e);
     case 'usarPoder': return e(j.poderes?.[+dados.i]?.dono);
-    case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': return true;
+    case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': case 'golo': return true;
     default: return false;
   }
 }

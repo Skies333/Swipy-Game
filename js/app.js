@@ -7,6 +7,8 @@ const estado = {
   aquece: (() => { try { return localStorage.getItem('swipy-aquece') !== '0'; } catch { return true; } })(),
   nivelMix: (() => { try { return +localStorage.getItem('swipy-nivel-mix') || 2; } catch { return 2; } })(),
   jogo: null,
+  /* Ranking da noite: golos bebidos por jogador (id: número) */
+  golos: (() => { try { return JSON.parse(localStorage.getItem('swipy-golos')) || {}; } catch { return {}; } })(),
 };
 const ecra = $('#ecra');
 const folha = $('#folha');
@@ -390,6 +392,89 @@ const CLASSES = {
 /* No Mix, o título diz de que modo é a carta que saiu. */
 const tituloDa = (c) => (estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).nome : estado.modo.nome);
 
+/* ---------- Ranking da noite ---------- */
+const TROFEU = '<svg class="trofeu" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 01-10 0z" fill="#ffc843" stroke="#c98a00" stroke-width="1.2"/><path d="M7 5H4v1.5A3.5 3.5 0 007.4 10M17 5h3v1.5a3.5 3.5 0 01-3.4 3.5" fill="none" stroke="#ffc843" stroke-width="1.8"/><path d="M10.5 13h3l.5 4h-4z" fill="#ffc843"/><rect x="7.5" y="17" width="9" height="3.5" rx="1" fill="#ffc843" stroke="#c98a00" stroke-width="1.2"/></svg>';
+const golosDe = (j) => estado.golos[j.id] ?? 0;
+/* Ordem do ranking: mais golos primeiro; empates pela ordem da mesa */
+const ordemRanking = () => estado.jogadores.map((j, i) => [j, i]).sort(([a, i], [b, k]) => golosDe(b) - golosDe(a) || i - k).map(([j]) => j);
+const lugarDe = (j) => 1 + estado.jogadores.filter((x) => golosDe(x) > golosDe(j)).length;
+function guardaGolos() {
+  if (party.ativa) return;
+  try { localStorage.setItem('swipy-golos', JSON.stringify(estado.golos)); } catch { /* sem armazenamento */ }
+}
+/* Soma golos a um jogador e atualiza tudo o que mostra o ranking */
+function bebe(id, n) {
+  if (!estado.jogadores.some((j) => j.id === id)) return;
+  estado.golos[id] = Math.max(0, (estado.golos[id] ?? 0) + n);
+  guardaGolos();
+  atualizaRanking(id);
+}
+/* Faixa no topo da carta: os 3 primeiros, sempre à vista. Toca para ver o ranking todo. */
+function faixaRanking() {
+  const top = ordemRanking().slice(0, 3);
+  if (!top.length) return '';
+  return `<button class="faixa-ranking" data-acao="verRanking" aria-label="Ver o ranking da noite">${TROFEU}${top.map((j) => `
+    <span class="faixa-jogador" data-lugar="${lugarDe(j)}">${retrato(j)}<b>${golosDe(j)}</b></span>`).join('')}</button>`;
+}
+function folhaRanking() {
+  const lista = ordemRanking();
+  const max = Math.max(1, ...lista.map(golosDe));
+  const total = lista.reduce((t, j) => t + golosDe(j), 0);
+  return `
+    <div class="ranking-icone" aria-hidden="true">${TROFEU}</div>
+    <h2 id="folha-titulo">Ranking da noite</h2>
+    <p class="ranking-nota">Toca em +1 sempre que alguém bebe. Bombas, duelos, mini-jogos e votações contam sozinhos.</p>
+    <ol class="ranking">${lista.map((j) => {
+      const lugar = lugarDe(j), g = golosDe(j);
+      return `
+      <li data-id="${j.id}" data-lugar="${lugar}" style="--p:${(g / max) * 100}%">
+        <span class="lugar">${lugar}</span>${retrato(j)}
+        <span class="ranking-meio"><b>${limpa(j.nome)}</b><span class="barra"><i></i></span></span>
+        <span class="ranking-golos"><b>${g}</b><small>${g === 1 ? 'golo' : 'golos'}</small></span>
+        <button class="golo-menos" data-acao="golo" data-id="${j.id}" data-n="-1" aria-label="Tirar um golo a ${limpa(j.nome)}" ${g ? '' : 'disabled'}>−</button>
+        <button class="golo-mais" data-acao="golo" data-id="${j.id}" data-n="1" aria-label="${limpa(j.nome)} bebeu um golo">+1</button>
+      </li>`;
+    }).join('')}</ol>
+    <p class="ranking-total">${total} ${total === 1 ? 'golo' : 'golos'} esta noite</p>
+    <button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>
+    ${party.convidado ? '' : '<button class="botao simples" data-acao="zeraRanking">Recomeçar o ranking</button>'}`;
+}
+/* Redesenha o ranking. Com a folha aberta, as linhas deslizam para o novo lugar e as barras crescem. */
+function atualizaRanking(quem) {
+  if (party.anfitriao) party.difunde();
+  const faixa = $('.carta .faixa-ranking');
+  if (faixa) {
+    faixa.outerHTML = faixaRanking();
+    if (quem) $('.carta .faixa-ranking')?.classList.add('mexeu');
+  }
+  if (!folha.open || !folha.querySelector('.ranking')) return;
+  const antes = Object.fromEntries([...folha.querySelectorAll('.ranking li')].map((li) => [li.dataset.id, [li.getBoundingClientRect().top, li.querySelector('.barra i').getBoundingClientRect().width]]));
+  const foco = document.activeElement?.closest?.('#folha [data-acao]');
+  const alvoFoco = foco && `[data-acao="${foco.dataset.acao}"]${foco.dataset.id ? `[data-id="${foco.dataset.id}"]` : ''}${foco.dataset.n ? `[data-n="${foco.dataset.n}"]` : ''}`;
+  const rolagem = folha.scrollTop;
+  folha.innerHTML = folhaRanking();
+  folha.scrollTop = rolagem;
+  if (alvoFoco) $(alvoFoco, folha)?.focus({ preventScroll: true });
+  if (semMovimento.matches) return;
+  for (const li of folha.querySelectorAll('.ranking li')) {
+    const [topo, largura] = antes[li.dataset.id] ?? [];
+    if (topo == null) continue;
+    const dy = topo - li.getBoundingClientRect().top;
+    if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    const barra = li.querySelector('.barra i');
+    const nova = barra.getBoundingClientRect().width;
+    if (Math.abs(nova - largura) > 1) barra.animate([{ width: largura + 'px' }, { width: nova + 'px' }], { duration: 500, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    if (li.dataset.id === quem) li.classList.add('subiu');
+  }
+}
+/* Votação: os mais votados bebem 2 golos (conta uma vez só) */
+function contaVotacao(c) {
+  if (c.contada || !Object.keys(c.votos ?? {}).length) return;
+  c.contada = true;
+  const max = Math.max(...Object.values(c.votos));
+  for (const j of estado.jogadores) if (c.votos[j.id] === max) bebe(j.id, 2);
+}
+
 /* Mix: regra em vigor e poderes guardados, por baixo da barra de cima */
 function barraMix() {
   const j = estado.jogo;
@@ -409,6 +494,7 @@ function desenhaCarta(c) {
         <button class="redondo" data-acao="vai" data-para="${party.convidado ? 'party' : 'jogos'}" aria-label="Sair do jogo">${icone('fechar')}</button>
         <h1>${tituloDa(c)}</h1>
         <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
+        ${faixaRanking()}
         ${barraMix()}
       </header>
       <div class="miolo">${cartas[tipo](c)}</div>
@@ -779,6 +865,7 @@ const acoes = {
   duelo(el) {
     const [a, b] = estado.jogo.carta.duo;
     const perdeu = a.id === el.dataset.id ? b : a;
+    bebe(perdeu.id, 2);
     avisa(`${perdeu.nome} perdeu: bebe 2 golos`, true);
     atira('direita');
   },
@@ -792,7 +879,7 @@ const acoes = {
     const c = estado.jogo.carta;
     c.votos[el.dataset.id] = (c.votos[el.dataset.id] ?? 0) + 1;
     c.fase = ++c.i < c.ordem.length ? 'passa' : 'resultado';
-    if (c.fase === 'resultado') { som.resultado(); navigator.vibrate?.(80); }
+    if (c.fase === 'resultado') { contaVotacao(c); som.resultado(); navigator.vibrate?.(80); }
     avanca();
   },
   poder(el) {
@@ -854,6 +941,7 @@ const acoes = {
   perdeu() {
     const c = estado.jogo.carta;
     c.fase = 'feito';
+    for (const j of c.equipa) bebe(j.id, 2);
     avisa(`Falharam! ${c.equipa.length === estado.jogadores.length ? 'Todos' : c.equipa.map((j) => j.nome).join(', ')}: 2 golos cada`, true);
     atira('direita');
   },
@@ -876,6 +964,8 @@ const acoes = {
   limpaMesa() {
     estado.jogadores = [];
     estado.jogo = null;
+    estado.golos = {};
+    guardaGolos();
     Object.assign(novo, { genero: null, avatar: null });
     folha.close();
     mudaJogadores();
@@ -935,6 +1025,7 @@ const acoes = {
     som.mina(r.bomba);
     refrescaEm(el);
     if (r.bomba) {
+      bebe(r.quem.id, 3);
       avisa(`Bomba! ${r.quem.nome} bebe 3 golos`, true);
       navigator.vibrate?.(180);
     }
@@ -945,6 +1036,26 @@ const acoes = {
     if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
     estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
     avanca();
+  },
+
+  /* ---------- Ranking ---------- */
+  verRanking() {
+    folha.innerHTML = folhaRanking();
+    abreModal();
+  },
+  golo(el) {
+    bebe(el.dataset.id, +el.dataset.n === -1 ? -1 : 1);
+    if (+el.dataset.n > 0) navigator.vibrate?.(25);
+  },
+  zeraRanking(el) {
+    if (!el.dataset.certo) {
+      el.dataset.certo = '1';
+      el.textContent = 'Toca outra vez para pôr tudo a zero';
+      return;
+    }
+    estado.golos = {};
+    guardaGolos();
+    atualizaRanking();
   },
 
   /* ---------- Party ---------- */
@@ -1086,6 +1197,7 @@ const acoes = {
     else if (c.tipo === 'votacao' && c.fase === 'votoParty') {
       if (!c.votaram.length) return;
       c.fase = 'resultado';
+      contaVotacao(c);
     } else return;
     som.resultado();
     navigator.vibrate?.(80);

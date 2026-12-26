@@ -724,3 +724,52 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .escondido { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .tirar-foto:focus-within { outline: 3px solid var(--claro); outline-offset: 3px; }
 .foto-ou { margin: 14px 0 -6px; }
+
+/* ---------- Ranking da noite ---------- */
+.faixa-ranking {
+  order: 3; display: flex; align-items: center; gap: 4px; margin: 2px auto 0; padding: 3px 10px 3px 6px; min-height: 36px;
+  border-radius: 20px; background: #00000047; box-shadow: inset 0 0 0 1.5px #ffffff26; transition: transform .12s;
+}
+.faixa-ranking:active { transform: scale(.95); }
+.faixa-ranking + .barra-mix { margin-top: 2px; }
+.faixa-ranking .trofeu { width: 22px; height: 22px; margin-right: 2px; }
+.faixa-jogador { display: flex; align-items: center; gap: 3px; padding-right: 4px; }
+.faixa-jogador .retrato { width: 26px; height: 26px; padding: 1.5px; }
+.faixa-jogador b { font: 800 14px/1 var(--titulo); min-width: 10px; }
+.faixa-jogador[data-lugar="1"] .retrato { box-shadow: 0 0 0 2px #ffc843; }
+.faixa-ranking.mexeu { animation: mexeu .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes mexeu { 40% { transform: scale(1.12); } }
+.carta[data-cor="claro"] .faixa-ranking { background: #ffffff8c; color: #000; }
+
+.ranking-icone { display: grid; place-items: center; width: 96px; height: 96px; margin: -48px auto 12px; border-radius: 50%; background: var(--quente); box-shadow: 0 0 0 6px #1d1227; }
+.ranking-icone .trofeu { width: 56px; height: 56px; filter: drop-shadow(0 3px 6px #0006); }
+.ranking-nota { color: #d3c2e0; font-size: 14px; }
+.ranking { display: grid; gap: 8px; margin: 16px 0 10px; text-align: left; max-height: max(200px, 100dvh - 420px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.ranking li {
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 24px;
+  background: #ffffff0f; box-shadow: inset 0 0 0 1.5px #ffffff14;
+}
+.ranking li[data-lugar="1"] { background: linear-gradient(90deg, #ffc8432e, #ffffff0a); box-shadow: inset 0 0 0 1.5px #ffc84366; }
+.ranking .lugar {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: #ffffff1f; font: 800 15px/1 var(--titulo);
+}
+.ranking [data-lugar="1"] .lugar { background: linear-gradient(#ffe07a, #f0a800); color: #3b2500; }
+.ranking [data-lugar="2"] .lugar { background: linear-gradient(#f1f1f6, #a9a9b8); color: #24242e; }
+.ranking [data-lugar="3"] .lugar { background: linear-gradient(#f3b27a, #b0662c); color: #2e1400; }
+.ranking .retrato { width: 42px; height: 42px; }
+.ranking-meio { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.ranking-meio b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.barra { display: block; height: 10px; border-radius: 5px; background: #ffffff1a; overflow: hidden; }
+.barra i { display: block; width: var(--p); min-width: 0; height: 100%; border-radius: 5px; background: var(--quente); }
+.ranking [data-lugar="1"] .barra i { background: linear-gradient(90deg, #ffb400, #ffe07a); }
+.ranking-golos { flex: none; display: grid; justify-items: center; min-width: 34px; line-height: 1; }
+.ranking-golos b { font: 800 20px/1 var(--titulo); }
+.ranking-golos small { color: #d3c2e0; font-size: 11px; margin-top: 2px; }
+.golo-menos, .golo-mais { flex: none; display: grid; place-items: center; height: 40px; border-radius: 20px; font: 800 16px/1 var(--titulo); transition: transform .12s; }
+.golo-menos { width: 32px; color: #d3c2e0; font-size: 22px; }
+.golo-menos:disabled { opacity: .3; }
+.golo-mais { width: 48px; background: #fff; color: #000; }
+.golo-mais:active, .golo-menos:active { transform: scale(.9); }
+.ranking li.subiu .ranking-golos b { animation: mexeu .45s cubic-bezier(.2,1.6,.4,1); }
+.ranking-total { color: #d3c2e0; font-size: 14px; margin-bottom: 12px; }
