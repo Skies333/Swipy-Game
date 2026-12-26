@@ -363,6 +363,29 @@ const cartas = {
     }
     return '';
   },
+  euro(c) {
+    const ganhos = c.abertas.length * PONTOS_EURO;
+    const fim = c.fase !== 'jogar';
+    const titulo = c.fase === 'rebentou' ? `Boom! ${limpa(c.quem.nome)} encontrou a mina`
+      : c.fase === 'ganhou' ? `${limpa(c.quem.nome)} leva ${ganhos} pontos!`
+      : c.abertas.length ? `${ganhos} pontos em jogo` : 'Ganhaste o Euro Milhões!!';
+    return `
+      ${c.fase === 'jogar' ? vez(c.quem) : ''}
+      <h2 class="euro-titulo">${titulo}</h2>
+      <div class="euro-tabuleiro" data-fase="${c.fase}">${Array.from({ length: 9 }, (_, i) => {
+        const aberta = c.abertas.includes(i), mina = i === c.mina;
+        const mostra = aberta || (c.fase === 'rebentou' && mina) || (fim && mina);
+        const estadoCasa = mostra ? (mina ? 'mina' : 'premio') : '';
+        return `<button data-acao="euroAbre" data-i="${i}" ${estadoCasa ? `data-aberta="${estadoCasa}"` : ''} ${fim || aberta ? 'disabled' : ''} aria-label="Casa ${i + 1}${estadoCasa === 'mina' ? ', mina' : estadoCasa ? ', 100 pontos' : ''}">${
+          estadoCasa === 'mina' ? img('mines', '') : estadoCasa ? '<b>+100</b>' : '<span>?</span>'}</button>`;
+      }).join('')}</div>
+      ${c.fase === 'jogar'
+        ? `<p class="mini-regra">${c.abertas.length ? `Paras e ficas com ${ganhos}, ou arriscas mais uma?` : 'Há 1 mina e 8 prémios de 100 pontos. Escolhe até 3 casas, uma de cada vez. Se apanhares a mina, perdes tudo.'}</p>`
+        : c.fase === 'rebentou'
+          ? `<div class="euro-castigo"><small>Castigo</small><p>${limpa(c.castigo)}</p></div>`
+          : `<p class="mini-regra">Os pontos já estão no ranking.</p>`}`;
+  },
+
   batata(c) {
     const com = c.ordem[c.com];
     const letra = `<div class="batata-letra"><small>com a letra</small><b>${c.letra}</b></div>`;
@@ -575,6 +598,15 @@ function meteCartaDoRei() {
   som.resultado();
   navigator.vibrate?.([60, 40, 60, 40, 160]);
 }
+/* Euro Milhões: 100 pontos por casa sem mina, dados uma só vez quando o jogador para */
+const PONTOS_EURO = 100;
+function acaoEuroGanha(c) {
+  if (c.pago) return;
+  c.pago = true;
+  c.fase = 'ganhou';
+  daPontos([c.quem], c.abertas.length * PONTOS_EURO);
+  som.resultado?.();
+}
 const custoPasso = () => estado.penalizacao * PONTOS_POR_GOLO;
 /* Cartas que dão pontos a quem as cumpre: Perguntas & desafios e Picante.
    Quem as recebe pode cumprir ou passar (a pagar). Devolve quem decide, ou null. */
@@ -755,6 +787,9 @@ function controlos(c, podeRecuar) {
     case 'rei': return cheio('A mesa cumpriu', 'direita');
     case 'anonimoAnuncio': return cheio('Começar a escrever', 'direita');
     case 'matchAnuncio': return cheio('Começar a votar', 'direita');
+    case 'euro': return c.fase === 'jogar'
+      ? (c.abertas.length ? cheio(`Parar e ficar com ${c.abertas.length * PONTOS_EURO}`, 'euroPara') : '<p class="nota">Escolhe uma casa</p>')
+      : cheio('Voltar ao Swipy', 'direita');
     case 'batata': return { pronto: cheio('Acender a batata', 'batataComeca'), 'a arder': cheio('Disse! Passar a batata', 'batataPassa'), rebentou: cheio('Próxima', 'direita') }[c.fase];
     case 'balao': return {
       anuncio: `<button class="botao escuro" data-acao="balaoEquipas" data-modo="posicoes">Sem balões</button>${`<button class="botao cheio" data-acao="balaoEquipas" data-modo="baloes">Com balões</button>`}`,
@@ -857,6 +892,9 @@ function rodapeConvidado(c) {
     case 'roleta': return c.escolhido ? doAnfitriao() : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
+    case 'euro':
+      if (c.fase === 'jogar') return pode('euroAbre') ? controlos(c) : espera(`${c.quem.nome} está a jogar ao Euro Milhões`);
+      return doAnfitriao();
     case 'batata':
       if (c.fase === 'a arder') return pode('batataPassa') ? controlos(c) : espera(`A batata está com ${c.ordem[c.com].nome}`);
       return doAnfitriao(c.fase === 'pronto' ? `${nomeAnfitriao} acende a batata` : undefined);
@@ -1539,6 +1577,31 @@ const acoes = {
     t.value = el.dataset.texto;
     t.dispatchEvent(new Event('input', { bubbles: true }));
     t.focus();
+  },
+
+  /* ---------- Euro Milhões ---------- */
+  euroAbre(el) {
+    const c = estado.jogo.carta, i = +el?.dataset.i;
+    if (c?.tipo !== 'euro' || c.fase !== 'jogar' || !(i >= 0 && i < 9) || c.abertas.includes(i)) return;
+    if (i === c.mina) {
+      // Mina: perde tudo o que ganhou nesta ronda e o sistema escolhe um castigo
+      c.abertas.push(i);
+      c.fase = 'rebentou';
+      c.castigo = preenche(aoAcaso(CARTAS.castigosEuro), c.quem, c.par);
+      som.resultado?.();
+      navigator.vibrate?.([200, 60, 200]);
+    } else {
+      c.abertas.push(i);
+      navigator.vibrate?.(30);
+      if (c.abertas.length >= 3) acaoEuroGanha(c);
+    }
+    mostra('jogo');
+  },
+  euroPara() {
+    const c = estado.jogo.carta;
+    if (c?.tipo !== 'euro' || c.fase !== 'jogar' || !c.abertas.length) return;
+    acaoEuroGanha(c);
+    mostra('jogo');
   },
 
   /* ---------- Batata quente ---------- */

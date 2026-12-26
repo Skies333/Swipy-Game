@@ -566,6 +566,22 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 @keyframes vira { from { transform: scaleX(.2); } }
 .campo-minas [data-aberta]:not(:focus) { animation: none; }
 
+/* Euro Milhões */
+.euro-titulo, .euro-tabuleiro ~ .mini-regra { text-align: center; }
+.euro-tabuleiro { width: 100%; max-width: min(100%, 44dvh); align-self: center; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: auto 0; }
+.euro-tabuleiro button { aspect-ratio: 1; border-radius: 20px; display: grid; place-items: center; background: linear-gradient(160deg, #3a1d5c, #22103a); box-shadow: inset 0 0 0 2px #ffffff1a; font: 700 clamp(22px, 6dvh, 40px)/1 var(--titulo, inherit); color: #ffffff66; transition: transform .12s; }
+.euro-tabuleiro button:not([disabled]):active { transform: scale(.92); }
+.euro-tabuleiro [data-aberta] { animation: vira .3s ease-out; }
+.euro-tabuleiro [data-aberta="premio"] { background: linear-gradient(160deg, #ffd34e, #f2a900); color: #3a2300; box-shadow: 0 6px 18px #f2a90055; }
+.euro-tabuleiro [data-aberta="premio"] b { font-size: .7em; }
+.euro-tabuleiro [data-aberta="mina"] { background: var(--rosa); }
+.euro-tabuleiro [data-aberta="mina"] img { width: 80%; }
+.euro-tabuleiro[data-fase="rebentou"] [data-aberta="mina"] { animation: vira .3s ease-out, treme .4s .3s; }
+@keyframes treme { 25% { transform: translateX(-6px) rotate(-4deg); } 75% { transform: translateX(6px) rotate(4deg); } }
+.euro-castigo { background: #ff2e8a26; border: 2px solid var(--rosa); border-radius: 20px; padding: 12px 16px; text-align: center; }
+.euro-castigo small { display: block; text-transform: none; opacity: .75; margin-bottom: 4px; }
+.euro-castigo p { margin: 0; font-weight: 700; }
+
 /* Computador e tablet: a mesma disposição do telemóvel, ao centro.
    A carta fica com cantos redondos e outra por trás. */
 @media (min-width: 700px) and (min-height: 561px) {

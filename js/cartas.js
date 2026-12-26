@@ -1024,6 +1024,28 @@ window.CARTAS = {
     "Masturba-se sozinho tendo namorada",
   ],
 
+  // Euro Milhões: castigos extremamente picantes para quem encontra a mina ({a|o} adapta ao género do par)
+  castigosEuro: [
+    "{eu}, faz uma lap dance de 30 segundos {à|ao} {par}",
+    "{eu}, tira uma peça de roupa à escolha {da|do} {par} e fica sem ela até ao fim do jogo",
+    "{eu}, beija o pescoço {da|do} {par} durante 10 segundos",
+    "{eu}, vai com {a|o} {par} para a casa de banho e fiquem lá fechados 5 minutos",
+    "{eu}, senta-te ao colo {da|do} {par} até à próxima ronda do Euro Milhões",
+    "{eu}, dá um beijo na boca {à|ao} {par} (ou bebe 5 golos)",
+    "{eu}, deixa {a|o} {par} escrever o que quiser no teu corpo com um batom ou caneta",
+    "{eu}, sussurra ao ouvido {da|do} {par} a coisa mais atrevida que lhe farias",
+    "{eu}, tira a camisola e fica assim durante 3 rondas",
+    "{eu}, deixa {a|o} {par} tirar-te uma peça de roupa só com os dentes",
+    "{eu}, faz um striptease de 20 segundos para a mesa (podes parar na roupa interior)",
+    "{eu}, deixa {a|o} {par} fazer-te um chupão onde escolher",
+    "{eu}, morde o lábio {da|do} {par} devagar",
+    "{eu}, deita-te no chão e {a|o} {par} bebe um shot do teu umbigo",
+    "{eu}, mostra à mesa a última fotografia atrevida que tens no telemóvel (ou bebe 6 golos)",
+    "{eu}, conta com todos os pormenores a tua noite mais quente",
+    "{eu}, passa um cubo de gelo pelo corpo {da|do} {par} só com a boca",
+    "{eu}, deixa {a|o} {par} vendar-te e adivinha 3 partes do corpo dele só pelo toque",
+  ],
+
   // Cartas de casal mais leves: no Swipy também saem para pares que não deram match, para ninguém perceber quem deu
   matchBasico: [
     "{ela} e {ele}, façam um brinde a olhar nos olhos",
