@@ -69,21 +69,6 @@ async function fotoDe(ficheiro, lado = 200, espelho = false) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/* Vira uma foto já guardada da esquerda para a direita */
-async function viraFoto(foto) {
-  const img = new Image();
-  img.src = foto;
-  await img.decode();
-  const tela = document.createElement('canvas');
-  tela.width = img.naturalWidth;
-  tela.height = img.naturalHeight;
-  const g = tela.getContext('2d');
-  g.translate(tela.width, 0);
-  g.scale(-1, 1);
-  g.drawImage(img, 0, 0);
-  return tela.toDataURL('image/jpeg', 0.85);
-}
-
 /* Os identificadores mantêm as escolhas já guardadas. */
 const AVATARES = {
   M: Array.from({ length: 12 }, (_, i) => `m${i + 1}`),
