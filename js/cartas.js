@@ -316,6 +316,7 @@ window.CARTAS = {
 
   // Picante, quando responde um homem. {eu} responde, {par} é a outra pessoa
   picanteParaEle: [
+    "{eu}, tu e a {par} vão para a casa de banho e ficam lá fechados durante 5 minutos",
     "{eu}, a {par} parece ser do tipo que gosta de puxar o cabelo?",
     "{eu}, diz 'beija-me, {par}'",
     "{eu}, já percebeste se a {par} olha para ti?",
@@ -411,6 +412,7 @@ window.CARTAS = {
 
   // Picante, quando responde uma mulher
   picanteParaEla: [
+    "{eu}, tu e o {par} vão para a casa de banho e ficam lá fechados durante 5 minutos",
     "{eu}, o {par} parece ser do tipo que gosta de puxar o cabelo?",
     "{eu}, diz 'beija-me, {par}'",
     "{eu}, já percebeste se o {par} olha para ti?",
@@ -793,6 +795,7 @@ window.CARTAS = {
 
   // Match Me. {ela} e {ele} são o casal
   match: [
+    "{ela} e {ele}, vão para a casa de banho e fiquem lá fechados durante 5 minutos",
     "{ela}, beija o pescoço do {ele}",
     "{ele}, beija o pescoço da {ela}",
     "{ela}, senta-te no colo do {ele}",
