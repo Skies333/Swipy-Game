@@ -300,6 +300,16 @@ const cartas = {
         <p><b>Sem balões</b>Fazer o máximo de posições que o jogo mostrar.</p>
         <p><b>Com balões</b>Rebentar o máximo de balões, sem usar as mãos.</p>
       </div>`;
+      case 'formacao': return `
+      <div class="balao-pares">
+        <h2>A formar equipas</h2>
+        <div class="par-anel" aria-hidden="true">
+          ${c.equipas.flatMap(e => e.membros).map(j => `<span class="par-voo" hidden>${retrato(j)}</span>`).join('')}
+        </div>
+        <div class="par-legendas" aria-live="polite">
+          ${c.equipas.map((e, i) => `<div class="par-nomes" hidden><small>Equipa ${i + 1} de ${c.equipas.length}</small><strong>${nomes(e.membros)}</strong></div>`).join('')}
+        </div>
+      </div>`;
       case 'equipas': return `
       <h2>${c.equipas.some((e) => e.baloes != null) ? 'Resultados até agora' : 'As equipas'}</h2>
       <ul class="balao-lista">${c.equipas.map((e, i) => equipa(e, i)).join('')}</ul>
@@ -741,6 +751,7 @@ function controlos(c, podeRecuar) {
     case 'batata': return { pronto: cheio('Acender a batata', 'batataComeca'), 'a arder': cheio('Disse! Passar a batata', 'batataPassa'), rebentou: cheio('Próxima', 'direita') }[c.fase];
     case 'balao': return {
       anuncio: `<button class="botao escuro" data-acao="balaoEquipas" data-modo="posicoes">Sem balões</button>${`<button class="botao cheio" data-acao="balaoEquipas" data-modo="baloes">Com balões</button>`}`,
+      formacao: '<p class="nota">A sortear os pares…</p>',
       equipas: cheio(c.equipas.some((e) => e.baloes != null) ? 'Girar para a próxima equipa' : 'Girar a roleta', 'balaoGira'),
       sorteio: '<p class="nota">A sortear…</p>',
       escolhida: cheio('Começar 1 minuto', 'balaoComeca'),
@@ -846,7 +857,7 @@ function rodapeConvidado(c) {
       return doAnfitriao(c.fase === 'pronto' ? `${nomeAnfitriao} acende a batata` : undefined);
     case 'balao': {
       const acao = { anuncio: 'balaoEquipas', equipas: 'balaoGira', escolhida: 'balaoComeca', 'a contar': 'balaoAcaba', registo: 'balaoGuarda', desempate: 'balaoGira', fim: 'direita' }[c.fase];
-      if (c.fase === 'sorteio') return controlos(c);
+      if (c.fase === 'sorteio' || c.fase === 'formacao') return controlos(c);
       return acao && pode(acao) ? controlos(c) : espera(c.fase === 'a contar' ? 'Força, equipa!' : ['escolhida', 'registo'].includes(c.fase) ? 'A equipa continua o jogo' : `${nomeAnfitriao} continua o jogo`);
     }
     case undefined: case null: {
@@ -903,6 +914,51 @@ function depoisDeDesenhar() {
 /* ---------- Jogo do balão ---------- */
 const BALAO = '<svg class="balao-icone" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 2C6.5 2 3 6.4 3 11.5 3 17.6 8 22 12 23c4-1 9-5.4 9-11.5C21 6.4 17.5 2 12 2z" fill="currentColor"/><path d="M10.5 23h3l-1.5 2.2z" fill="currentColor"/><path d="M12 25.5c-1.5 2 1.5 3-.5 5.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="8.5" cy="8" rx="1.8" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 8.5 8)"/></svg>';
 /* A roda das equipas gira como a da Roleta e para na equipa escolhida */
+/* A ordem do anel é só visual. Os destinos são as equipas já sorteadas pelo anfitrião. */
+function animaPares(c) {
+  const palco = $('.balao-pares');
+  if (!palco) return;
+  const { inicio, lugares, intervalo } = c.formacao;
+  const desde = inicio + (party.ativa?.desvio ?? 0);
+  const caras = [...palco.querySelectorAll('.par-voo')];
+  const legendas = [...palco.querySelectorAll('.par-nomes')];
+  const reduzir = semMovimento.matches;
+  const limite = x => Math.max(0, Math.min(1, x));
+  const tamanho = Math.min(.195, 2.45 / caras.length);
+  const destinos = c.equipas.flatMap((e, i) => e.membros.map((_, k) => ({
+    equipa: i, lugar: k, total: e.membros.length
+  })));
+  function quadro() {
+    if (!palco.isConnected) return;
+    const tempo = Math.max(0, Date.now() - desde);
+    const ronda = (tempo - 850) / intervalo;
+    const indice = Math.min(c.equipas.length - 1, Math.floor(ronda));
+    const fase = limite(ronda - indice);
+    const giro = .8 * (1 - Math.pow(1 - limite(tempo / 850), 2)) + tempo / 5400;
+    for (let i = 0; i < caras.length; i++) {
+      const el = caras[i], d = destinos[i];
+      el.hidden = d.equipa < indice || (reduzir && d.equipa !== indice);
+      if (el.hidden) continue;
+      const angulo = 2 * Math.PI * (lugares[i] / caras.length + giro);
+      const chegada = reduzir ? 1 : limite((ronda - d.equipa - d.lugar * .065) / .32);
+      const p = 1 - (1 - chegada) ** 3;
+      const largura = d.total === 3 ? .205 : .275;
+      const destino = (d.lugar - (d.total - 1) / 2) * largura * .89;
+      const x = .395 * Math.cos(angulo) * (1 - p) + destino * p;
+      const y = .395 * Math.sin(angulo) * (1 - p);
+      const saida = reduzir || d.equipa === destinos.at(-1).equipa ? 0 : limite((ronda - d.equipa - .86) / .14);
+      const escala = (tamanho + (largura - tamanho) * p + .024 * Math.sin(Math.PI * chegada)) * (1 - saida);
+      el.style.transform = `translate(${x * 100}%,${y * 100}%) scale(${escala})`;
+      el.style.zIndex = p > 0 ? 2 + d.lugar : 1;
+    }
+    legendas.forEach((el, i) => {
+      el.hidden = i !== indice || (!reduzir && fase < .28);
+    });
+    if (ronda < c.equipas.length) requestAnimationFrame(quadro);
+  }
+  quadro();
+}
+
 let ultimoSorteio;
 function animaSorteio(c) {
   const s = c.sorteio, disco = $('.carta .disco');
@@ -964,6 +1020,7 @@ function mostra(nome, entrada) {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
     if (carta.hasAttribute('data-arrasta') && (!party.ativa || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
+    if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'formacao') animaPares(estado.jogo.carta);
     if (party.convidado) depoisDeDesenhar();
     else if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'sorteio') animaSorteio(estado.jogo.carta);
   }
@@ -1485,8 +1542,19 @@ const acoes = {
     const equipas = [];
     for (let i = 0; i + 1 < mesa.length; i += 2) equipas.push({ membros: [mesa[i], mesa[i + 1]], baloes: null });
     if (mesa.length % 2) aoAcaso(equipas).membros.push(mesa.at(-1));
-    Object.assign(c, { equipas, fase: 'equipas', modo: el?.dataset.modo === 'posicoes' ? 'posicoes' : 'baloes' });
+    const animar = !semMovimento.matches;
+    Object.assign(c, { equipas, fase: animar ? 'formacao' : 'equipas', modo: el?.dataset.modo === 'posicoes' ? 'posicoes' : 'baloes' });
+    if (!animar) return avanca();
+    const intervalo = Math.max(850, Math.min(1450, 6200 / equipas.length));
+    c.formacao = { inicio: Date.now(), lugares: baralha(mesa.map((_, i) => i)), intervalo };
     avanca();
+    setTimeout(() => {
+      if (estado.jogo?.carta !== c || c.fase !== 'formacao') return;
+      delete c.formacao;
+      c.fase = 'equipas';
+      if (atual === 'jogo') { mostra('jogo'); som.resultado(); }
+      else party.difunde();
+    }, 850 + equipas.length * intervalo);
   },
   balaoGira() {
     const c = estado.jogo.carta;

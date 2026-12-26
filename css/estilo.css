@@ -965,3 +965,20 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 .batata-letra b { font: 800 56px/1 var(--titulo); background: linear-gradient(#ffd75a, #ff7a1a); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .batata-com { font-size: 18px; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { .batata .miolo > .figura.arde { animation: none; } }
+
+/* Formação dos pares no jogo do balão */
+.balao-pares { width: 100%; text-align: center; }
+.balao-pares .par-anel {
+  position: relative; width: min(100%, 42dvh, 390px); aspect-ratio: 1; margin: 12px auto;
+  background: radial-gradient(circle, #f725854d, transparent 62%);
+}
+.par-anel::before {
+  content: ''; position: absolute; inset: 10.5%; border-radius: 50%;
+  border: 2px dashed #ffffff47; box-shadow: 0 0 28px #ff12b42e;
+}
+.par-voo { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+.par-voo .retrato { display: block; width: 100%; height: 100%; padding: 4%; box-shadow: 0 0 0 3px #fff, 0 8px 26px #15012799; }
+.par-voo .retrato.foto { padding: 0; }
+.par-legendas { min-height: 88px; }
+.par-nomes small { display: block; color: #ffc843; font-weight: 800; margin-bottom: 5px; }
+.par-nomes strong { font: 800 clamp(22px, 6vw, 32px)/1.1 var(--titulo); overflow-wrap: anywhere; }
