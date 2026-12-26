@@ -226,6 +226,7 @@ const party = {
     }
     if (msg.tipo === 'estado') return a.expulso || !msg.jogadores.some((j) => j.id === a.eu.id) && !a.ultimo ? undefined : this.aplica(msg);
     if (msg.tipo === 'aviso') return avisa(msg.texto, msg.forte, true);
+    if (msg.tipo === 'bebe') return mostraBebe(msg.ids.map((id) => estado.jogadores.find((j) => j.id === id)).filter(Boolean), msg.golos, msg.motivo);
     if (msg.tipo === 'expulso' && msg.id === a.eu.id) {
       if (!a.ultimo) { a.expulso = true; return; }
       this.sai(true);

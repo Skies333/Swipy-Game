@@ -856,7 +856,7 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .miolo > .figura.dourada { scale: 1.06; }
 
 /* Resultado da votação secreta */
-.voto-pergunta { font: 700 clamp(22px, 6.4vw, 30px)/1.15 var(--titulo); text-wrap: balance; margin: 0 0 50px; }
+.centrada .voto-pergunta { font: 700 clamp(22px, 6.4vw, 30px)/1.15 var(--titulo); text-wrap: balance; margin: 0 0 52px; color: #fff; }
 .voto-vencedor { position: relative; width: fit-content; margin: 0 auto 14px; }
 .voto-vencedor .coroa { position: absolute; left: 50%; top: -34px; width: 64px; height: 64px; transform: translateX(-50%) rotate(-8deg); z-index: 1; filter: drop-shadow(0 6px 10px #0009); animation: coroa .9s cubic-bezier(.2,1.6,.4,1) both; }
 .voto-caras { display: flex; justify-content: center; }
@@ -1015,3 +1015,34 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
   .batata .mini-tempo.batata-fogo { width: 104px; height: 104px; margin: 16px auto 20px; }
   .batata-fogo .faisca { width: 42px; }
 }
+/* ---------- Quem bebe ---------- */
+#bebe { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: #0d0118b3; backdrop-filter: blur(3px); animation: aparece-fundo .2s ease-out; }
+#bebe.sai { animation: some .25s ease-in forwards; }
+@keyframes aparece-fundo { from { opacity: 0; } }
+@keyframes some { to { opacity: 0; transform: scale(.96); } }
+.bebe-carta {
+  width: min(100%, 340px); padding: 30px 22px 24px; border-radius: 34px; text-align: center;
+  background: var(--grao), radial-gradient(70% 45% at 50% 20%, #ffc84340, transparent 70%), linear-gradient(160deg, #b80466, #4b0788);
+  box-shadow: 0 30px 80px #000a, inset 0 0 0 2px #ffffff26; animation: carta-bebe .45s cubic-bezier(.2,1.5,.4,1);
+}
+@keyframes carta-bebe { from { transform: scale(.5) rotate(-8deg); opacity: 0; } }
+.bebe-caras { position: relative; display: flex; justify-content: center; width: fit-content; margin: 0 auto 14px; }
+.bebe-caras .retrato { width: 150px; height: 150px; box-shadow: 0 0 0 4px #fff, 0 10px 30px #0008; }
+.bebe-caras.varios .retrato { width: 86px; height: 86px; }
+.bebe-caras.varios .retrato + .retrato { margin-left: -18px; }
+/* O copo: o líquido vai descendo, como quem bebe */
+.copo { position: absolute; right: -26px; bottom: -10px; width: 58px; height: 76px; border-radius: 6px 6px 16px 16px; background: #ffffff40; box-shadow: inset 0 0 0 3px #fff, 0 8px 18px #0008; overflow: hidden; transform: rotate(14deg); animation: inclina 1.6s ease-in-out .3s both; }
+.bebe-caras.varios .copo { right: -34px; }
+.copo .liquido { position: absolute; inset: 22% 3px 3px; border-radius: 0 0 13px 13px; background: linear-gradient(#ffd75a, #ff9f1a); animation: esvazia 1.6s ease-in .3s forwards; }
+.copo .espuma { position: absolute; left: 3px; right: 3px; top: 12%; height: 16%; border-radius: 8px; background: #fffbe8; animation: esvazia-espuma 1.6s ease-in .3s forwards; }
+.copo .bolha { position: absolute; bottom: 10%; left: 30%; width: 6px; height: 6px; border-radius: 50%; background: #fff9; animation: bolha 1s ease-in infinite; }
+.copo .bolha + .bolha { left: 60%; animation-delay: .45s; }
+@keyframes inclina { 0% { transform: rotate(14deg); } 30%, 80% { transform: rotate(-38deg) translate(-8px, -10px); } 100% { transform: rotate(14deg); } }
+@keyframes esvazia { to { top: 92%; } }
+@keyframes esvazia-espuma { to { top: 86%; opacity: 0; } }
+@keyframes bolha { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
+.bebe-nome { font: 800 clamp(26px, 8vw, 34px)/1.1 var(--titulo); text-wrap: balance; margin-top: 8px; }
+.bebe-golos { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 6px 0 4px; font: 700 22px/1 var(--titulo); color: #ffe07a; }
+.bebe-golos b { font-size: 76px; line-height: 1; background: linear-gradient(#fff, #ffd75a); -webkit-background-clip: text; background-clip: text; color: transparent; animation: carta-bebe .5s cubic-bezier(.2,1.6,.4,1) .15s both; }
+.bebe-motivo { color: #ffe0f0; font-size: 15px; font-weight: 600; margin-top: 6px; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .bebe-carta, .copo, .copo i, .bebe-golos b { animation: none !important; } }

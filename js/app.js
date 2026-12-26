@@ -596,7 +596,7 @@ function pontuaCarta(c, direcao) {
   const nome = quem[0].nome;
   if (direcao === 'esquerda') {
     daPontos(quem, -custoPasso());
-    return avisa(`${nome} passou: −${custoPasso()} pontos e bebe ${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'}`, true);
+    return bebe(quem, estado.penalizacao, `Passou o desafio: −${custoPasso()} pontos`);
   }
   daPontos(quem, pontosDaCarta(c));
   avisa(`+${pontosDaCarta(c)} pontos para ${nome}`);
@@ -977,6 +977,37 @@ function terminaBalao(c) {
   navigator.vibrate?.([80, 40, 80]);
 }
 
+/* ---------- Quem bebe: carta com a cara, um copo a esvaziar e os golos ---------- */
+let bebeRelogio;
+function bebe(jogadores, golos, motivo = '') {
+  jogadores = jogadores.filter(Boolean);
+  if (!jogadores.length) return;
+  if (party.anfitriao) party.ativa.ligacao.envia({ tipo: 'bebe', ids: jogadores.map((j) => j.id), golos, motivo });
+  mostraBebe(jogadores, golos, motivo);
+}
+function mostraBebe(jogadores, golos, motivo) {
+  $('#bebe')?.remove();
+  clearTimeout(bebeRelogio);
+  const varios = jogadores.length > 1;
+  const el = document.createElement('div');
+  el.id = 'bebe';
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `
+    <div class="bebe-carta">
+      <div class="bebe-caras${varios ? ' varios' : ''}">${jogadores.slice(0, 5).map((j) => retrato(j)).join('')}
+        <span class="copo" aria-hidden="true"><i class="liquido"></i><i class="espuma"></i><i class="bolha"></i><i class="bolha"></i></span>
+      </div>
+      <p class="bebe-nome">${limpa(nomes(jogadores))} ${varios ? 'bebem' : 'bebe'}</p>
+      <p class="bebe-golos"><b>${golos}</b>${golos === 1 ? 'golo' : 'golos'}${varios ? ' cada' : ''}</p>
+      ${motivo ? `<p class="bebe-motivo">${limpa(motivo)}</p>` : ''}
+    </div>`;
+  const fecha = () => { el.classList.add('sai'); setTimeout(() => el.remove(), 250); };
+  el.addEventListener('click', fecha);
+  document.body.append(el);
+  navigator.vibrate?.([80, 50, 80]);
+  bebeRelogio = setTimeout(fecha, 3400);
+}
+
 /* ---------- Navegação ---------- */
 
 let atual = null;
@@ -1309,7 +1340,7 @@ const acoes = {
     const ganhou = perdeu === a ? b : a;
     const c = estado.jogo.carta;
     if (!c.pontuada) { c.pontuada = true; daPontos([ganhou], PONTOS.duelo); }
-    avisa(`${perdeu.nome} perdeu: bebe 2 golos. ${ganhou.nome} ganha ${PONTOS.duelo} pontos`, true);
+    bebe([perdeu], 2, `Perdeu o duelo. ${ganhou.nome} ganha ${PONTOS.duelo} pontos`);
     atira('direita');
   },
   votaComeca() {
@@ -1386,7 +1417,7 @@ const acoes = {
   perdeu() {
     const c = estado.jogo.carta;
     c.fase = 'feito';
-    avisa(`Falharam! ${c.equipa.length === estado.jogadores.length ? 'Todos' : c.equipa.map((j) => j.nome).join(', ')}: 2 golos cada`, true);
+    bebe(c.equipa, 2, 'Falharam o mini-jogo');
     atira('direita');
   },
   nivel(el) {
@@ -1470,7 +1501,7 @@ const acoes = {
     som.mina(r.bomba);
     refrescaEm(el);
     if (r.bomba) {
-      avisa(`Bomba! ${r.quem.nome} bebe 3 golos`, true);
+      bebe([r.quem], 3, 'Bomba!');
       navigator.vibrate?.(180);
     }
   },
