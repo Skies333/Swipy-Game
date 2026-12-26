@@ -1134,6 +1134,7 @@ window.CARTAS = {
   // Votação secreta: o telemóvel passa por todos e no fim aparece o mais votado.
   // "oposto": pergunta de atração, cada um só pode votar em pessoas do outro sexo
   votacoes: [
+    ["Concurso de gemidos: cada um faz o seu melhor gemido, à vez. Quem fez o melhor?", 2],
     ["Quem nesta mesa seria o pior colega de casa?", 1],
     ["Quem é o mais provável de ficar rico?", 1],
     ["Quem tem o melhor estilo?", 1],
