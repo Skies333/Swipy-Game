@@ -189,7 +189,6 @@ class Mix extends JogoDeCartas {
     const c = this.carta;
     if (c?.tipo === 'regra' && !c.aplicada) { c.aplicada = true; this.regra = { texto: c.texto, faltam: 10 }; }
     else if (this.regra && --this.regra.faltam <= 0) { this.regraAcabou = this.regra.texto; this.regra = null; }
-    if (c?.tipo === 'poder' && !c.guardado) { c.guardado = true; (this.poderes ??= []).push(c); }
     if (c?.tipo === 'ronda' && !c.comecada) { c.comecada = true; this.ronda = { ...c.ronda, feitas: 0 }; }
     super.segue(direcao);
   }

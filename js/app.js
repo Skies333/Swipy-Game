@@ -287,7 +287,7 @@ const cartas = {
       <p class="etiqueta-carta">${limpa(c.dono.nome)} ganhou um poder</p>
       <h2 class="poder-nome">${c.nome}</h2>
       <p>${c.descricao}.</p>
-      <p class="mini-regra">Fica guardado no topo do ecrã. Toca nele para o usar quando quiseres.</p>`,
+      <p class="mini-regra">Usa-se já, antes de passar à próxima carta.</p>`,
 
   ronda: (c) => `
       ${img(c.figura, 'figura')}
@@ -533,7 +533,7 @@ function controlos(c, podeRecuar) {
     }
     case 'duelo': return c.duo.map((j) => `<button class="botao cheio" data-acao="duelo" data-id="${j.id}">Ganhou ${limpa(j.nome)}</button>`).join('');
     case 'regra': return cheio('Aceitar a regra', 'direita');
-    case 'poder': return cheio('Guardar o poder', 'direita');
+    case 'poder': return cheio('Poder usado', 'direita');
     case 'ronda': return cheio('Começar a ronda', 'direita');
     case 'votoParty': case 'escritaParty': {
       const eu = euJogador(), jogo = estado.jogo.jogadores;
@@ -577,6 +577,7 @@ function rodapeConvidado(c) {
     case 'ranking': return pode('ranking') ? controlos(c) : espera(`${c.quem.nome} está a escolher`);
     case 'minijogo': return pode('iniciaMini') ? controlos(c) : espera(c.fase === 'pronto' ? 'A equipa começa o tempo' : 'A equipa está a jogar');
     case 'roleta': return c.escolhido ? passa : controlos(c);
+    case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case undefined: case null:
       return pode('direita') ? controlos(c, false)
         : espera(c.quem ? `Quem passa a carta é ${artigo(c.quem, 'a', 'o')} ${c.quem.nome}` : `${anfitriao?.nome ?? 'O anfitrião'} passa a carta`);

@@ -1132,14 +1132,14 @@ window.CARTAS = {
 
   // Poderes: [nome, o que faz, efeito no jogo]. Ficam guardados no topo do ecrã até serem usados
   poderes: [
-    ["Passa a vez", "Salta uma carta quando quiseres", "passa"],
-    ["Escudo", "Quando te mandarem beber, escolhes outra pessoa para beber por ti"],
-    ["Troca", "Trocas de lugar com quem quiseres"],
-    ["Juiz", "Decides um empate ou uma discussão e ninguém pode contestar"],
-    ["Espelho", "Uma pergunta que te façam volta para quem a fez"],
-    ["Imunidade", "Não tens de fazer um desafio nem de responder a uma pergunta"],
-    ["Rei por 3 cartas", "Durante 3 cartas, sempre que bebes, bebem todos"],
-    ["Castigo", "Escolhes alguém para beber 3 golos"],
+    // Usam-se logo, na carta em que saem
+    ["Castigo", "Escolhe alguém para beber 3 golos"],
+    ["Troca", "Troca de lugar com quem quiseres"],
+    ["Interrogatório", "Faz uma pergunta a quem quiseres. Responde com verdade ou bebe 2 golos"],
+    ["Ordem", "Dá uma ordem a alguém, dentro do razoável, e essa pessoa tem de a cumprir"],
+    ["Rei por 3 cartas", "Durante as próximas 3 cartas, sempre que bebes, bebem todos"],
+    ["Silêncio", "Escolhe alguém que fica calado até à próxima carta. Se falar, bebe 2 golos"],
+    ["Brinde", "Escolhe duas pessoas para brindarem e beberem juntas"],
   ],
 
   // Carta dourada: muito rara e sempre especial. {eu} é o jogador da vez

@@ -459,6 +459,7 @@ function podeFazer(acao, id, dados = {}) {
   switch (acao) {
     case 'direita': case 'esquerda':
       if (c.tipo === 'ranking') return e(c.quem);
+      if (c.tipo === 'poder') return e(c.dono);
       return !c.tipo && (e(c.quem) || c.dupla?.some(e));
     case 'ranking': return e(c.quem);
     case 'mina': return e(j.quem);
