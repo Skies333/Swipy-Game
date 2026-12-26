@@ -4,7 +4,7 @@ const estado = {
   jogadores: guardado.le(),
   maior: false,
   modo: null,
-  aquece: (() => { try { return localStorage.getItem('swipy-aquece') !== '0'; } catch { return true; } })(),
+  aquece: true, // a noite aquece sempre: sobe um nível a cada 15 cartas
   nivelMix: (() => { try { return +localStorage.getItem('swipy-nivel-mix') || 2; } catch { return 2; } })(),
   jogo: null,
   /* Quem lidera sozinho o ranking: quando muda, sai a carta "O rei manda" */
@@ -356,6 +356,27 @@ const cartas = {
     }
     return '';
   },
+  batata(c) {
+    const com = c.ordem[c.com];
+    const letra = `<div class="batata-letra"><small>com a letra</small><b>${c.letra}</b></div>`;
+    if (c.fase === 'pronto') return `
+      <span class="batata-icone" aria-hidden="true">🥔</span>
+      <p class="etiqueta-carta">Batata quente</p>
+      <p class="batata-tema">${limpa(c.tema)}</p>
+      ${letra}
+      <p class="mini-regra">À vez, cada um diz uma resposta e passa a batata. Quando rebentar, quem a tiver na mão bebe 2 golos. Não vale repetir!</p>
+      ${comeca(com)}`;
+    if (c.fase === 'a arder') return `
+      <span class="batata-icone arde" aria-hidden="true">🥔</span>
+      <p class="batata-tema pequeno">${limpa(c.tema)}</p>
+      ${letra}
+      <p class="vez com-retrato batata-com">${retrato(com)}Está com ${artigo(com, 'a', 'o')} ${limpa(com.nome)}</p>`;
+    return `
+      <span class="batata-icone rebentou" aria-hidden="true">💥</span>
+      ${retrato(c.perdeu, 'enorme')}
+      <h2>Rebentou na mão ${artigo(c.perdeu, 'da', 'do')} ${limpa(c.perdeu.nome)}!</h2>
+      <p>Bebe 2 golos.</p>`;
+  },
   anonimoAnuncio: (c) => `
       ${img('desafioverdade', 'figura especial')}
       <p class="etiqueta-carta">Ronda anónima</p>
@@ -477,7 +498,7 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -710,6 +731,7 @@ function controlos(c, podeRecuar) {
     case 'poder': return cheio('Poder usado', 'direita');
     case 'rei': return cheio('A mesa cumpriu', 'direita');
     case 'anonimoAnuncio': return cheio('Começar a escrever', 'direita');
+    case 'batata': return { pronto: cheio('Acender a batata', 'batataComeca'), 'a arder': cheio('Disse! Passar a batata', 'batataPassa'), rebentou: cheio('Próxima', 'direita') }[c.fase];
     case 'balao': return {
       anuncio: `<button class="botao escuro" data-acao="balaoEquipas" data-modo="posicoes">Sem balões</button>${`<button class="botao cheio" data-acao="balaoEquipas" data-modo="baloes">Com balões</button>`}`,
       equipas: cheio(c.equipas.some((e) => e.baloes != null) ? 'Girar para a próxima equipa' : 'Girar a roleta', 'balaoGira'),
@@ -812,6 +834,9 @@ function rodapeConvidado(c) {
     case 'roleta': return c.escolhido ? doAnfitriao() : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
+    case 'batata':
+      if (c.fase === 'a arder') return pode('batataPassa') ? controlos(c) : espera(`A batata está com ${c.ordem[c.com].nome}`);
+      return doAnfitriao(c.fase === 'pronto' ? `${nomeAnfitriao} acende a batata` : undefined);
     case 'balao': {
       const acao = { anuncio: 'balaoEquipas', equipas: 'balaoGira', escolhida: 'balaoComeca', 'a contar': 'balaoAcaba', registo: 'balaoGuarda', desempate: 'balaoGira', fim: 'direita' }[c.fase];
       if (c.fase === 'sorteio') return controlos(c);
@@ -827,12 +852,19 @@ function rodapeConvidado(c) {
 }
 
 /* Party: depois de desenhar a carta num convidado, a contagem do mini-jogo e a roleta a girar */
-let relogioConvidado, ultimaRoleta, inicioTocado;
+let relogioConvidado, ultimaRoleta, inicioTocado, batataOuvida;
+/* Som e vibração da batata a rebentar */
+function rebentaBatata() {
+  som.mina(true);
+  navigator.vibrate?.([250, 80, 250]);
+}
 function depoisDeDesenhar() {
   clearInterval(relogioConvidado);
   const c = estado.jogo?.carta;
   if (!c) return;
   if (c.tipo === 'balao' && c.fase === 'sorteio') animaSorteio(c);
+  if (c.tipo === 'batata' && c.fase === 'a arder') relogioConvidado = setInterval(() => som.tic(), 1000);
+  if (c.tipo === 'batata' && c.fase === 'rebentou' && batataOuvida !== c.fim) { batataOuvida = c.fim; rebentaBatata(); }
   if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar') {
     const fim = c.fim + (party.ativa?.desvio ?? 0);
     // Som de partida, uma vez por temporizador, também nos outros telemóveis
@@ -968,8 +1000,7 @@ const escolheNivel = () => `
   <div class="niveis" role="radiogroup" aria-label="Nível de picante">${Object.entries(NIVEIS_MIX).map(([n, v]) => `
     <button type="button" role="radio" data-acao="nivel" data-nivel="${n}" aria-checked="${+n === estado.nivelMix}">${calor(+n)}<b>${v.nome}</b></button>`).join('')}</div>
   <p class="nivel-texto" aria-live="polite">${NIVEIS_MIX[estado.nivelMix].texto}</p>
-  <button type="button" class="interruptor" role="switch" data-acao="aquece" aria-checked="${estado.aquece}">
-    <span><b>A noite aquece</b><small>Sobe um nível a cada 15 cartas</small></span><i aria-hidden="true"></i></button>`;
+`;
 
 /* Abre a folha com o foco no título: assim o telemóvel não desenha o contorno de foco no primeiro botão. */
 folha.addEventListener('close', () => folha.classList.remove('ranking-entrada'));
@@ -1407,6 +1438,35 @@ const acoes = {
     t.value = el.dataset.texto;
     t.dispatchEvent(new Event('input', { bubbles: true }));
     t.focus();
+  },
+
+  /* ---------- Batata quente ---------- */
+  batataComeca() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'pronto') return;
+    // Rebenta numa altura que ninguém sabe: entre 15 e 40 segundos
+    Object.assign(c, { fase: 'a arder', fim: Date.now() + 15000 + Math.random() * 25000, com: 0 });
+    mostra('jogo');
+    som.comeca();
+    let ultimo = 0;
+    const relogio = setInterval(() => {
+      if (estado.jogo?.carta !== c || c.fase !== 'a arder') return clearInterval(relogio);
+      if (Date.now() - ultimo >= 1000) { ultimo = Date.now(); if (atual === 'jogo') som.tic(); }
+      if (Date.now() >= c.fim) {
+        clearInterval(relogio);
+        Object.assign(c, { fase: 'rebentou', perdeu: c.ordem[c.com] });
+        batataOuvida = c.fim;
+        if (atual === 'jogo') mostra('jogo'); else party.difunde();
+        rebentaBatata();
+      }
+    }, 100);
+  },
+  batataPassa() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'a arder') return;
+    c.com = (c.com + 1) % c.ordem.length;
+    navigator.vibrate?.(30);
+    mostra('jogo');
   },
 
   /* ---------- Jogo do balão ---------- */

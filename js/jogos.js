@@ -104,6 +104,11 @@ const fabrica = {
     return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
   /* Jogo do balão: equipas de 2, uma roleta decide a ordem, 1 minuto cada, ganha quem rebentar mais */
+  /* Batata quente: um tema e uma letra; a batata passa de mão em mão até rebentar */
+  batata(j, nivel) {
+    const [tema] = tiraNivel(j, 'batatas', nivel);
+    return { tipo: 'batata', titulo: 'Batata quente', figura: 'mix', tema, letra: aoAcaso([...'ABCDFGLMPRST']), ordem: baralha(j.jogadores), com: 0, fase: 'pronto' };
+  },
   /* Ronda anónima no Swipy: todos escrevem e as cartas aparecem misturadas no jogo */
   anonimo: () => ({ tipo: 'anonimoAnuncio', titulo: 'Ronda anónima', figura: 'desafioverdade' }),
   balao: () => ({ tipo: 'balao', titulo: 'Jogo do balão', figura: 'mix', fase: 'anuncio', equipas: [], atual: null, contagem: 0 }),
@@ -174,6 +179,7 @@ class Mix extends JogoDeCartas {
     if (this.contadas > 6 && !saiu(tipoE('ronda'), 20)) pesos.ronda = 0.2;
     // Jogo do balão: só com 4 ou mais jogadores, para haver pelo menos 2 equipas
     if (this.jogadores.length >= 4 && this.contadas > 5 && !saiu(tipoE('balao'), 25)) pesos.balao = 0.12;
+    if (this.jogadores.length >= 3 && !saiu(tipoE('batata'), 10)) pesos.batata = 0.3;
     if (this.jogadores.length >= 3 && this.contadas > 8 && !this.anonimas?.length && !saiu(tipoE('anonimoAnuncio'), 40)) pesos.anonimo = 0.12;
     // Cartas que a mesa escreveu na ronda anónima: vão saindo pelo meio, ao acaso
     if (this.anonimas?.length && !saiu((c) => c.anonima, 1) && Math.random() < 0.45) {
@@ -183,6 +189,7 @@ class Mix extends JogoDeCartas {
     const nivel = this.nivelAtual;
     if (tipo === 'roleta') return fabrica.roleta(this);
     if (tipo === 'balao') return fabrica.balao(this);
+    if (tipo === 'batata') return fabrica.batata(this, nivel);
     if (tipo === 'anonimo') return fabrica.anonimo(this);
     if (tipo === 'minijogo') return fabrica.minijogo(this, nivel);
     if (tipo === 'duelo') return fabrica.duelo(this, nivel);

@@ -48,6 +48,8 @@ const som = (() => {
     },
     mina: bomba => toca(bomba ? ['triangle', [164, 110, 65], .095] : ['sine', [784, 988], .045]),
     gira: () => toca(['triangle', [392, 494, 587, 784], .05]),
+    /* Batata quente: tique-taque seco enquanto arde */
+    tic: () => toca(['square', [Math.random() < .5 ? 220 : 247], .03], .03),
     /* Partida do temporizador: três notas a subir */
     comeca() {
       toca(['square', [523, 659, 1047], .09], .045);

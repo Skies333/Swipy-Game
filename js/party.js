@@ -451,7 +451,7 @@ let jogadaDe = null;
 const quemJoga = () => jogadaDe ?? party.eu?.id;
 
 /* Jogadas que um convidado pode pedir, e as que passam a carta */
-const acoesRemotas = new Set(['balaoPosicao', 'balaoEquipas', 'balaoGira', 'balaoComeca', 'balaoAcaba', 'balaoConta', 'balaoGuarda', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
+const acoesRemotas = new Set(['batataComeca', 'batataPassa', 'balaoPosicao', 'balaoEquipas', 'balaoGira', 'balaoComeca', 'balaoAcaba', 'balaoConta', 'balaoGuarda', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
   'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'fechaVotos', 'reinicia']);
 const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 'reinicia']);
 
@@ -482,6 +482,7 @@ function donosDa(acao, c, j, dados) {
     case 'ranking': return [c.quem];
     case 'mina': return [j.quem];
     case 'girar': return 'todos';
+    case 'batataPassa': return c.tipo === 'batata' ? [c.ordem[c.com]] : null;
     case 'iniciaMini': case 'ganhou': case 'perdeu': return c.equipa ?? null;
     case 'usarPoder': return [j.poderes?.[+dados.i]?.dono];
     case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': return 'todos';
