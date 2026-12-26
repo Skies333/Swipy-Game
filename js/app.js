@@ -30,7 +30,11 @@ const ICONE_FMK = {
 const nomes = (lista) => limpa(lista.length > 1 ? `${lista.slice(0, -1).map((j) => j.nome).join(', ')} e ${lista.at(-1).nome}` : lista[0].nome);
 /* Quem começa num mini-jogo ou num duelo */
 const comeca = (j) => `<p class="vez com-retrato comeca">${retrato(j)}Começa ${artigo(j, 'a', 'o')} ${limpa(j.nome)}</p>`;
-const vez = (j) => `<p class="vez com-retrato">${retrato(j)}${limpa(j.nome)}</p>`;
+const vez = (j, minha = party.ativa && j.id === party.eu.id) => `<p class="vez com-retrato${minha ? ' minha' : ''}">${retrato(j)}${limpa(j.nome)}${minha ? '<small>a tua vez</small>' : ''}</p>`;
+/* Party: quem é este telemóvel, e os dados do formulário para criar ou entrar */
+const euJogador = () => estado.jogadores.find((j) => j.id === party.eu?.id) ?? party.eu;
+const euForm = party.guardado() ?? { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: '', genero: null, avatar: null };
+let codigoPendente = null;
 
 /* ---------- Ecrãs ---------- */
 
@@ -62,6 +66,9 @@ const ecras = {
       <header class="topo entre"><button class="redondo" data-acao="vai" data-para="inicio" aria-label="Voltar ao início">${icone('voltar')}</button>
         ${lista.length ? '<button class="nova-mesa" data-acao="novaMesa"><span aria-hidden="true">+</span>Nova mesa</button>' : ''}</header>
       <h1>Quem está<br><em>na mesa?</em></h1>
+      <button class="party-entrada" data-acao="vai" data-para="party">
+        <span class="party-telemoveis" aria-hidden="true"><i></i><i></i></span>
+        <span><b>Cada um no seu telemóvel</b><small>Cria uma party ou entra com um código</small></span></button>
       <form class="novo" id="novo" autocomplete="off">
         <div class="novo-linha">
           ${previa()}
@@ -86,7 +93,7 @@ const ecras = {
     <section class="pagina">
       <header class="topo entre">
         <button class="marca" data-acao="vai" data-para="inicio" aria-label="Swipy, ir para o início">${logotipo}</button>
-        <button class="grupo" data-acao="vai" data-para="jogadores" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
+        <button class="grupo" data-acao="vai" data-para="${party.ativa ? 'party' : 'jogadores'}" aria-label="Mudar jogadores, ${estado.jogadores.length} na mesa">${estado.jogadores.slice(0, 4).map((j) => retrato(j)).join('')}${estado.jogadores.length > 4 ? `<span class="mais">+${estado.jogadores.length - 4}</span>` : ''}</button>
       </header>
       <h1>O que vai ser<br><em>esta noite?</em></h1>
       <ul class="modos">${MODOS.map((m) => {
@@ -98,7 +105,78 @@ const ecras = {
     </section>`,
 
   jogo: () => `<section class="mesa">${desenhaCarta(estado.jogo.carta)}</section>`,
+
+  party() {
+    const a = party.ativa;
+    if (!a) {
+      const e = euForm;
+      return `
+    <section class="pagina estreita party">
+      <header class="topo entre"><button class="redondo" data-acao="vai" data-para="jogadores" aria-label="Voltar">${icone('voltar')}</button></header>
+      <h1>Cada um no<br><em>seu telemóvel</em></h1>
+      <p class="party-lead">Todos veem a mesma carta ao mesmo tempo. Votos e segredos ficam no telemóvel de cada um.</p>
+      <form class="novo" id="eu-form" autocomplete="off">
+        <div class="novo-linha">
+          ${e.genero ? `<button type="button" class="previa" data-acao="ciclaEu" aria-label="Trocar o teu avatar">${retrato(e)}</button>` : '<span class="previa vazia" aria-hidden="true">?</span>'}
+          <div class="campo"><input id="eu-nome" maxlength="16" placeholder="${e.genero ? 'O teu nome' : 'Escolhe o género'}" aria-label="O teu nome" value="${limpa(e.nome ?? '')}" enterkeyhint="done"></div>
+        </div>
+        <div class="generos" role="radiogroup" aria-label="Género">${[['M', 'Mulher', 'm3'], ['H', 'Homem', 'h1']].map(([g, nome, av]) => `
+          <button type="button" role="radio" data-acao="generoEu" data-genero="${g}" aria-checked="${e.genero === g}">
+            ${retrato({ genero: g, avatar: av })}${nome}</button>`).join('')}</div>
+      </form>
+      <button class="botao cheio" data-acao="criaParty">Criar party</button>
+      <p class="party-ou"><span>ou entra numa que já existe</span></p>
+      <form class="party-entrar" id="entrar-form" autocomplete="off">
+        <div class="campo codigo"><input id="codigo" maxlength="4" placeholder="Código" aria-label="Código da party" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="${limpa(codigoPendente ?? party.ultimoCodigo())}"></div>
+        <button type="submit" class="botao escuro" data-acao="entraParty">Entrar</button>
+      </form>
+    </section>`;
+    }
+    const lista = estado.jogadores;
+    const emJogo = a.anfitriao ? !!estado.jogo : a.ultimo?.ecra === 'jogo';
+    return `
+    <section class="pagina estreita party">
+      <header class="topo entre">
+        <button class="redondo" data-acao="saiParty" aria-label="Sair da party">${icone('fechar')}</button>
+        <span class="party-etiqueta">${a.anfitriao ? 'És o anfitrião' : 'Estás na party'}</span>
+      </header>
+      <div class="party-cartao">
+        <p>Código da party</p>
+        <button class="party-codigo" data-acao="partilhaParty" aria-label="Partilhar o código ${a.codigo}">${a.codigo.split('').map((l) => `<span>${l}</span>`).join('')}</button>
+        <div class="party-qr" aria-hidden="true">${qrDaParty()}</div>
+        <button class="botao simples" data-acao="partilhaParty">Partilhar o convite</button>
+      </div>
+      <h2 class="party-titulo">Na mesa <small>${lista.length}</small></h2>
+      <ul class="jogadores">${lista.map((j) => {
+        const ligado = a.online.has(j.id);
+        return `
+        <li${ligado ? '' : ' class="desligado"'}>${retrato(j)}<b>${limpa(j.nome)}${j.id === a.eu.id ? ' <small>(tu)</small>' : ''}</b>
+          <span class="party-estado">${j.id === a.anfitriaoId ? 'Anfitrião' : ligado ? '' : 'Desligado'}</span>
+          ${a.anfitriao && !ligado && !estado.jogo ? `<button class="redondo pequeno" data-acao="tiraParty" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button>` : ''}</li>`;
+      }).join('')}</ul>
+      <footer class="rodape">${a.anfitriao
+        ? `${estado.jogo ? '<button class="botao escuro" data-acao="vai" data-para="jogo">Voltar ao jogo</button>' : ''}
+           <button class="botao cheio" data-acao="vai" data-para="jogos" ${lista.length < 2 ? 'disabled' : ''}>${lista.length < 2 ? 'À espera de mais jogadores' : estado.jogo ? 'Mudar de modo' : 'Escolher o modo'}</button>`
+        : emJogo ? '<button class="botao cheio" data-acao="voltaJogo">Voltar ao jogo</button>'
+        : '<p class="nota centro party-espera">À espera que o anfitrião escolha o modo…</p>'}</footer>
+    </section>`;
+  },
 };
+
+/* Código QR do convite: a biblioteca só carrega quando é precisa */
+function linkDaParty() {
+  return `${location.origin}${location.pathname}${new URLSearchParams(location.search).has('local') ? '?local' : ''}#entrar-${party.ativa.codigo}`;
+}
+function qrDaParty() {
+  if (!window.qrcode) {
+    carregaScript('js/vendor/qrcode.js?v=1').then(() => { if (atual === 'party' && party.ativa) mostra('party'); }).catch(() => {});
+    return '';
+  }
+  const qr = qrcode(0, 'M');
+  qr.addData(linkDaParty());
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
 
 /* ---------- Cartas ---------- */
 
@@ -200,6 +278,20 @@ const cartas = {
       <p class="etiqueta-carta">Votação secreta</p>
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
       <p class="mini-regra">O telemóvel passa por todos e toda a gente tem de votar. No fim, o mais votado bebe 2 golos.</p>`;
+    if (c.fase === 'votoParty') {
+      const eu = euJogador();
+      const faltam = party.faltam(c.votaram);
+      if (c.votaram.includes(eu.id)) return `
+      ${retrato(eu, 'enorme')}
+      <h2>Voto guardado</h2>
+      <p>${faltam.length ? `À espera de ${nomes(faltam)}.` : 'A contar os votos…'}</p>`;
+      return `
+      ${vez(eu, false)}
+      <h2>${limpa(c.texto)}</h2>
+      <p class="mini-regra">${c.oposto ? `Só podes votar ${eu.genero === 'H' ? 'numa mulher' : 'num homem'}. ` : ''}O voto é secreto e obrigatório.</p>
+      <ul class="lista">${estado.jogadores.filter((j) => j.id !== eu.id && (!c.oposto || j.genero !== eu.genero)).map((j) => `
+        <li><button class="candidato linha" data-acao="votaPartyEm" data-id="${j.id}">${retrato(j)}<b>${limpa(j.nome)}</b></button></li>`).join('')}</ul>`;
+    }
     const quem = c.ordem?.[c.i];
     if (c.fase === 'passa') return `
       ${retrato(quem, 'enorme')}
@@ -229,6 +321,41 @@ const cartas = {
         <b id="tempo">${c.fase === 'tempo' ? 'Tempo!' : c.fase === 'a contar' ? c.restante : c.tempo}</b>${c.fase === 'pronto' ? '<small>segundos</small>' : ''}</div>
       <p class="mini-regra">À vez, sem repetir. Se falharem, bebem 2 golos cada.</p>`,
 
+  /* Party: Match me com cada um a votar no seu telemóvel */
+  votoParty(c) {
+    const eu = euJogador(), jogo = estado.jogo.jogadores;
+    if (!jogo.some((j) => j.id === eu.id)) return `${img(c.figura, 'figura')}<h2>Votação a decorrer</h2><p>Entraste depois de começar. Jogas a partir da próxima ronda.</p>`;
+    const faltam = party.faltam(c.feitos, jogo);
+    if (c.feitos.includes(eu.id)) return `
+      ${retrato(eu, 'enorme')}
+      <h2>Voto guardado</h2>
+      <p>${faltam.length ? `À espera de ${nomes(faltam)}.` : 'A contar os votos…'}</p>`;
+    return `
+      ${vez(eu, false)}
+      <h2>Com quem fazias par?</h2>
+      <ul class="lista">${jogo.filter((j) => j.genero !== eu.genero).map((j) => `
+        <li><button class="candidato linha" data-acao="votoParty" data-id="${j.id}" aria-pressed="${!!c.votos[eu.id]?.has(j.id)}">${retrato(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>
+      <p class="mini-regra">O voto é secreto: só tu vês isto.</p>`;
+  },
+
+  /* Party: Anónimo com cada um a escrever no seu telemóvel */
+  escritaParty(c) {
+    const eu = euJogador(), jogo = estado.jogo.jogadores;
+    const faltam = party.faltam(c.feitos, jogo);
+    if (!jogo.some((j) => j.id === eu.id)) return `${img(c.figura, 'figura')}<h2>A escrever</h2><p>Entraste depois de começar. Espera pelas cartas.</p>`;
+    if (c.feitos.includes(eu.id)) return `
+      ${retrato(eu, 'enorme')}
+      <h2>Enviado em segredo</h2>
+      <p>${faltam.length ? `À espera de ${nomes(faltam)}.` : 'A baralhar as cartas…'}</p>`;
+    return `
+      ${vez(eu, false)}
+      <label for="desafio">Um desafio ou uma pergunta</label>
+      <textarea id="desafio" maxlength="200" placeholder="Ex.: mostra a última foto que tiraste"></textarea>
+      <label for="verdade">Uma verdade sobre alguém</label>
+      <textarea id="verdade" maxlength="200" placeholder="Ex.: alguém aqui ainda fala com o ex"></textarea>
+      <p class="nota">${c.feitos.length} de ${jogo.length} já escreveram. Ninguém vai saber o que escreveste.</p>`;
+  },
+
   fim: (c) => `
       ${img(c.figura, 'figura')}
       <h2>Acabaram as cartas</h2>
@@ -237,6 +364,7 @@ const cartas = {
 
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
+  votoParty: 'painel', escritaParty: 'painel',
   passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
@@ -259,13 +387,13 @@ function desenhaCarta(c) {
   return `
     <article class="carta ${CLASSES[tipo]}" ${c.tipo ? '' : `data-cor="${c.cor}" data-fundo="${c.figura}" data-arrasta`} tabindex="-1">
       <header class="topo entre">
-        <button class="redondo" data-acao="vai" data-para="jogos" aria-label="Sair do jogo">${icone('fechar')}</button>
+        <button class="redondo" data-acao="vai" data-para="${party.convidado ? 'party' : 'jogos'}" aria-label="Sair do jogo">${icone('fechar')}</button>
         <h1>${tituloDa(c)}</h1>
         <button class="redondo" data-acao="regras" aria-label="Regras">${icone('regras')}</button>
         ${barraMix()}
       </header>
       <div class="miolo">${cartas[tipo](c)}</div>
-      <footer class="controlos">${controlos(c, estado.jogo.historico?.length)}</footer>
+      <footer class="controlos">${party.convidado ? rodapeConvidado(c) : controlos(c, estado.jogo.historico?.length)}</footer>
     </article>`;
 }
 
@@ -286,7 +414,20 @@ function controlos(c, podeRecuar) {
     case 'regra': return cheio('Aceitar a regra', 'direita');
     case 'poder': return cheio('Guardar o poder', 'direita');
     case 'ronda': return cheio('Começar a ronda', 'direita');
-    case 'votacao': return { pronto: cheio('Começar a votar', 'votaComeca'), passa: cheio(`Sou ${artigo(c.ordem?.[c.i] ?? {}, 'a', 'o')} ${limpa(c.ordem?.[c.i]?.nome ?? '')}`, 'votaPronto'), voto: '<p class="nota">Toca em quem escolhes</p>', resultado: cheio('Próxima', 'direita') }[c.fase];
+    case 'votoParty': case 'escritaParty': {
+      const eu = euJogador(), jogo = estado.jogo.jogadores;
+      const feitos = c.feitos, faltam = party.faltam(feitos, jogo);
+      if (!feitos.includes(eu.id) && jogo.some((j) => j.id === eu.id)) return c.tipo === 'votoParty' ? cheio('Confirmar voto', 'confirmaParty') : cheio('Enviar em segredo', 'enviaParty');
+      return party.anfitriao && faltam.length && feitos.length
+        ? `<button class="botao escuro" data-acao="fechaVotos">Continuar sem ${faltam.length === 1 ? limpa(faltam[0].nome) : `${faltam.length} pessoas`}</button>` : '<p class="nota">Espera pelos outros</p>';
+    }
+    case 'votacao': if (c.fase === 'votoParty') {
+      const faltam = party.faltam(c.votaram);
+      return party.anfitriao && c.votaram.length && faltam.length && c.votaram.includes(euJogador().id)
+        ? `<button class="botao escuro" data-acao="fechaVotos">Continuar sem ${faltam.length === 1 ? limpa(faltam[0].nome) : `${faltam.length} pessoas`}</button>`
+        : '<p class="nota">Toca em quem escolhes</p>';
+    }
+      return { pronto: cheio('Começar a votar', 'votaComeca'), passa: cheio(`Sou ${artigo(c.ordem?.[c.i] ?? {}, 'a', 'o')} ${limpa(c.ordem?.[c.i]?.nome ?? '')}`, 'votaPronto'), voto: '<p class="nota">Toca em quem escolhes</p>', resultado: cheio('Próxima', 'direita') }[c.fase];
     case 'minijogo': return c.fase === 'pronto' ? cheio('Começar o tempo', 'iniciaMini')
       : c.fase === 'a contar' ? cheio('Conseguimos!', 'ganhou')
       : `<button class="botao escuro" data-acao="perdeu">Falhámos</button>${cheio('Conseguimos', 'ganhou')}`;
@@ -300,6 +441,58 @@ function controlos(c, podeRecuar) {
     : recuar + cheio('Próxima', 'direita');
 }
 
+/* Party: o que um convidado vê em baixo. Só mostra os botões que pode usar. */
+function rodapeConvidado(c) {
+  const eu = party.eu.id;
+  const pode = (acao) => podeFazer(acao, eu);
+  const anfitriao = estado.jogadores.find((j) => j.id === party.ativa.anfitriaoId);
+  const espera = (texto) => `<p class="nota espera-vez">${limpa(texto)}</p>`;
+  const passa = espera(`${anfitriao?.nome ?? 'O anfitrião'} passa à próxima`);
+  switch (c.tipo) {
+    case 'votoParty': case 'escritaParty': case 'minas': return controlos(c);
+    case 'votacao':
+      if (c.fase === 'votoParty') return controlos(c);
+      return c.fase === 'pronto' ? espera(`${anfitriao?.nome ?? 'O anfitrião'} começa a votação`) : passa;
+    case 'ranking': return pode('ranking') ? controlos(c) : espera(`${c.quem.nome} está a escolher`);
+    case 'minijogo': return pode('iniciaMini') ? controlos(c) : espera(c.fase === 'pronto' ? 'A equipa começa o tempo' : 'A equipa está a jogar');
+    case 'roleta': return c.escolhido ? passa : controlos(c);
+    case undefined: case null:
+      return pode('direita') ? controlos(c, false)
+        : espera(c.quem ? `Quem passa a carta é ${artigo(c.quem, 'a', 'o')} ${c.quem.nome}` : `${anfitriao?.nome ?? 'O anfitrião'} passa a carta`);
+    default: return passa;
+  }
+}
+
+/* Party: depois de desenhar a carta num convidado, a contagem do mini-jogo e a roleta a girar */
+let relogioConvidado, ultimaRoleta;
+function depoisDeDesenhar() {
+  clearInterval(relogioConvidado);
+  const c = estado.jogo?.carta;
+  if (!c) return;
+  if (c.tipo === 'minijogo' && c.fase === 'a contar') {
+    const fim = c.fim + (party.ativa?.desvio ?? 0);
+    const conta = () => {
+      const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+      const t = $('#tempo'), anel = $('.mini-tempo');
+      if (t) t.textContent = r;
+      anel?.style.setProperty('--p', (r / c.tempo) * 100);
+      if (r <= 5 && r > 0) anel?.classList.add('urgente');
+      if (!r) clearInterval(relogioConvidado);
+    };
+    conta();
+    relogioConvidado = setInterval(conta, 200);
+  }
+  if (c.tipo === 'roleta' && c.aGirar && c.alvo != null) {
+    const disco = $('.disco'), chave = c.texto + c.alvo;
+    if (!disco) return;
+    if (chave === ultimaRoleta || semMovimento.matches || !disco.animate) { disco.style.transform = `rotate(${c.alvo}deg)`; return; }
+    ultimaRoleta = chave;
+    som.gira();
+    disco.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${c.alvo}deg)` }],
+      { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)', fill: 'forwards' });
+  }
+}
+
 /* ---------- Navegação ---------- */
 
 let atual = null;
@@ -310,13 +503,22 @@ const TOPO = { indigo: '#1b0cb8', roxo: '#5a0c9c', rosa: '#c40a6e', claro: '#ffa
 
 function mostra(nome, entrada) {
   if (nome !== 'inicio' && !estado.maior) nome = 'inicio';
-  if (nome === 'jogos' && estado.jogadores.length < 2) nome = 'jogadores';
-  if (nome === 'jogo' && !estado.jogo) nome = 'jogos';
+  if (party.ativa && (nome === 'jogadores' || party.convidado && nome === 'jogos')) nome = 'party';
+  if (nome === 'jogo' && !estado.jogo) nome = party.convidado ? 'party' : 'jogos';
+  if (nome === 'jogos' && estado.jogadores.length < 2) nome = party.ativa ? 'party' : 'jogadores';
   const anterior = atual;
   const mudou = anterior !== nome;
   atual = nome;
   document.body.dataset.ecra = nome;
+  // Redesenhar a mesma carta não apaga o que se está a escrever
+  const campos = !mudou && nome === 'jogo' ? [...ecra.querySelectorAll('textarea')].map((t) => [t.id, t.value, t === document.activeElement]) : [];
   ecra.innerHTML = ecras[nome]();
+  for (const [id, valor, focado] of campos) {
+    const t = document.getElementById(id);
+    if (!t) continue;
+    t.value = valor;
+    if (focado) t.focus({ preventScroll: true });
+  }
   if (mudou && nome === 'jogo') $('.mesa').classList.add('abrir-modo');
   if (anterior === 'jogo' && nome === 'jogos') $('.modos').classList.add('voltar-modos');
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
@@ -326,8 +528,16 @@ function mostra(nome, entrada) {
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
-    if (carta.hasAttribute('data-arrasta')) ligaArrastar(carta);
+    if (carta.hasAttribute('data-arrasta') && (!party.convidado || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
+    if (party.convidado) depoisDeDesenhar();
   }
+  if (party.anfitriao) party.difunde();
+}
+
+/* Party: mudar de ecrã sem criar um passo no botão "voltar" */
+function mostraSemHistoria(nome, entrada) {
+  if (location.hash !== '#' + nome) history.replaceState(null, '', '#' + nome);
+  mostra(nome, entrada);
 }
 
 /* O botão "voltar" do telemóvel anda entre ecrãs em vez de fechar o jogo. */
@@ -335,10 +545,21 @@ function vai(nome) {
   if (location.hash === '#' + nome) mostra(nome);
   else location.hash = nome;
 }
-addEventListener('hashchange', () => { folha.close(); mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'); });
+addEventListener('hashchange', () => {
+  folha.close();
+  if (lerConvite()) return vai(estado.maior ? 'party' : 'inicio');
+  mostra(ecras[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio');
+});
+/* Link de convite: #entrar-KXPA */
+function lerConvite() {
+  const m = location.hash.match(/^#entrar-([A-Za-z]{4})$/);
+  if (m) codigoPendente = m[1].toUpperCase();
+  return !!m;
+}
 
 let relogio;
-function avisa(texto, forte) {
+function avisa(texto, forte, remoto) {
+  if (party.anfitriao && !remoto && atual === 'jogo') party.ativa.ligacao.envia({ tipo: 'aviso', texto, forte });
   const el = $('#aviso');
   clearTimeout(relogio);
   el.innerHTML = `<p class="${forte ? 'forte' : ''}">${limpa(texto)}</p>`;
@@ -405,9 +626,11 @@ function atira(direcao, desde = 'none') {
   som.carta(estado.modo.id);
   const carta = $('.carta');
   const lado = direcao === 'esquerda' ? -1 : 1;
+  if (party.convidado && !podeFazer(direcao, party.eu.id)) return;
   const segue = () => {
     ocupado = false;
     if (atual !== 'jogo') return;
+    if (party.convidado) return party.pede(direcao);
     estado.jogo.segue(direcao);
     mostra('jogo', 'entra');
     if (estado.jogo.regraAcabou) {
@@ -507,7 +730,7 @@ function refrescaEm(alvo) {
 
 const acoes = {
   girar: () => roleta.gira(),
-  entra() { estado.maior = true; vai(estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
+  entra() { estado.maior = true; vai(codigoPendente || party.ativa ? 'party' : estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
   duelo(el) {
@@ -517,7 +740,8 @@ const acoes = {
     atira('direita');
   },
   votaComeca() {
-    Object.assign(estado.jogo.carta, { fase: 'passa', i: 0, votos: {}, ordem: baralha(estado.jogadores) });
+    if (party.ativa) Object.assign(estado.jogo.carta, { fase: 'votoParty', votos: {}, votaram: [] });
+    else Object.assign(estado.jogo.carta, { fase: 'passa', i: 0, votos: {}, ordem: baralha(estado.jogadores) });
     avanca();
   },
   votaPronto() { estado.jogo.carta.fase = 'voto'; avanca(); },
@@ -530,16 +754,19 @@ const acoes = {
   },
   poder(el) {
     const p = estado.jogo.poderes[+el.dataset.i];
+    const meu = !party.convidado || p.dono.id === party.eu.id;
     folha.innerHTML = `
       ${retrato(p.dono, 'enorme')}
       <h2 id="folha-titulo">${p.nome}</h2>
       <p>Poder ${artigo(p.dono, 'da', 'do')} ${limpa(p.dono.nome)}: ${p.descricao}.</p>
-      <button class="botao quente" data-acao="usarPoder" data-i="${el.dataset.i}">Usar agora</button>
-      <button class="botao simples" data-acao="fecha">Guardar para depois</button>`;
+      ${meu ? `<button class="botao quente" data-acao="usarPoder" data-i="${el.dataset.i}">Usar agora</button>
+      <button class="botao simples" data-acao="fecha">Guardar para depois</button>`
+      : `<p class="nota">Só ${artigo(p.dono, 'a', 'o')} ${limpa(p.dono.nome)} pode usar este poder.</p><button class="botao cheio" data-acao="fecha">Fechar</button>`}`;
     abreModal();
   },
   usarPoder(el) {
     const [p] = estado.jogo.poderes.splice(+el.dataset.i, 1);
+    if (!p) return;
     folha.close();
     avisa(`${p.dono.nome} usou o poder: ${p.nome}`, true);
     if (p.efeito === 'passa') atira('direita');
@@ -639,7 +866,7 @@ const acoes = {
   comeca(el) {
     estado.modo = modo(el.dataset.modo);
     som.inicio(estado.modo.id);
-    estado.jogo = new JOGOS[estado.modo.id](estado.jogadores);
+    estado.jogo = new JOGOS[estado.modo.id](estado.jogadores, !!party.ativa);
     folha.close();
     vai('jogo');
   },
@@ -675,14 +902,146 @@ const acoes = {
     estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
     avanca();
   },
+
+  /* ---------- Party ---------- */
+  generoEu(el) {
+    euForm.nome = $('#eu-nome').value;
+    euForm.genero = el.dataset.genero;
+    euForm.avatar = avatarLivre(euForm.genero, []);
+    mostra('party');
+    $('#eu-nome').focus();
+  },
+  ciclaEu() {
+    euForm.nome = $('#eu-nome').value;
+    const lista = AVATARES[euForm.genero];
+    euForm.avatar = lista[(lista.indexOf(euForm.avatar) + 1) % lista.length];
+    mostra('party');
+    $('[data-acao="ciclaEu"]').focus();
+  },
+  async criaParty(el) { await ligaParty(el, null); },
+  async entraParty(el) {
+    const codigo = $('#codigo').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(codigo)) { avisa('O código tem 4 letras'); return $('#codigo').focus(); }
+    await ligaParty(el, codigo);
+  },
+  saiParty() {
+    const anfitriao = party.anfitriao;
+    folha.innerHTML = `
+      <div class="mesa-nova-icone" aria-hidden="true">×</div>
+      <h2 id="folha-titulo">Sair da party?</h2>
+      <p>${anfitriao ? 'És o anfitrião: se saíres, a party acaba para todos.' : 'Podes voltar a entrar com o mesmo código.'}</p>
+      <button class="botao quente" data-acao="confirmaSaiParty">${anfitriao ? 'Acabar a party' : 'Sair da party'}</button>
+      <button class="botao simples" data-acao="fecha">Ficar</button>`;
+    abreModal();
+  },
+  confirmaSaiParty() {
+    party.sai();
+    folha.close();
+    vai('jogadores');
+    mostra('jogadores');
+  },
+  async partilhaParty() {
+    const url = linkDaParty(), codigo = party.ativa.codigo;
+    try {
+      if (navigator.share) return await navigator.share({ title: 'Swipy', text: `Entra na minha party do Swipy com o código ${codigo}`, url });
+      await navigator.clipboard.writeText(url);
+      avisa('Link do convite copiado');
+    } catch { /* partilha cancelada */ }
+  },
+  tiraParty(el) { party.tira(el.dataset.id); },
+  voltaJogo() { if (party.ativa?.ultimo?.ecra === 'jogo') mostraSemHistoria('jogo', 'entra'); },
+  votoParty(el) {
+    const c = estado.jogo.carta, de = quemJoga();
+    if (c.feitos.includes(de)) return;
+    const meus = (c.votos[de] ??= new Set());
+    meus.has(el.dataset.id) ? meus.delete(el.dataset.id) : meus.add(el.dataset.id);
+    refresca();
+  },
+  confirmaParty() {
+    const c = estado.jogo.carta, de = quemJoga();
+    if (c.tipo !== 'votoParty' || c.feitos.includes(de)) return;
+    c.feitos.push(de);
+    refresca();
+    party.verificaVotos();
+  },
+  enviaParty(el) {
+    const c = estado.jogo.carta, de = quemJoga();
+    const { desafio, verdade } = el.dataset;
+    if (c.tipo !== 'escritaParty' || [desafio, verdade].some((t) => String(t ?? '').trim().length < 5)) return;
+    estado.jogo.enviaParty(de, String(desafio).trim().slice(0, 200), String(verdade).trim().slice(0, 200));
+    refresca();
+    party.verificaVotos();
+  },
+  votaPartyEm(el) {
+    const c = estado.jogo.carta, de = quemJoga();
+    if (c.fase !== 'votoParty' || c.votaram.includes(de) || !estado.jogadores.some((j) => j.id === el.dataset.id)) return;
+    c.votos[el.dataset.id] = (c.votos[el.dataset.id] ?? 0) + 1;
+    c.votaram.push(de);
+    refresca();
+    party.verificaVotos();
+  },
+  fechaVotos() {
+    const c = estado.jogo.carta;
+    if (c.tipo === 'votoParty' || c.tipo === 'escritaParty') estado.jogo.fechaParty();
+    else if (c.tipo === 'votacao' && c.fase === 'votoParty') {
+      if (!c.votaram.length) return;
+      c.fase = 'resultado';
+    } else return;
+    som.resultado();
+    navigator.vibrate?.(80);
+    avanca();
+  },
 };
+
+/* Criar (codigo null) ou entrar numa party com o nome e o género deste telemóvel */
+async function ligaParty(botao, codigo) {
+  const nome = $('#eu-nome').value.trim().replace(/\s+/g, ' ');
+  if (!euForm.genero) return avisa('Escolhe primeiro Mulher ou Homem');
+  if (!nome) { avisa('Escreve o teu nome'); return $('#eu-nome').focus(); }
+  euForm.nome = nome;
+  const eu = { id: euForm.id, nome, genero: euForm.genero, avatar: euForm.avatar };
+  party.grava(eu);
+  for (const b of ecra.querySelectorAll('[data-acao="criaParty"], [data-acao="entraParty"]')) b.disabled = true;
+  botao.textContent = codigo ? 'A entrar…' : 'A criar…';
+  try {
+    if (codigo) await party.entra(codigo, eu);
+    else await party.cria(eu);
+    codigoPendente = null;
+    if (atual !== 'jogo') mostraSemHistoria(party.ativa?.ultimo?.ecra === 'jogo' ? 'jogo' : 'party');
+  } catch (erro) {
+    mostra('party');
+    avisa(erro.message === 'sem anfitrião' ? `Não encontrámos a party ${codigo}. Confirma o código.` : 'Não foi possível ligar. Confirma a internet e tenta outra vez.', true);
+  }
+}
 
 document.addEventListener('click', (e) => {
   if (e.target === folha) return folha.close();
   const el = e.target.closest('[data-acao]');
-  if (el && !el.disabled) acoes[el.dataset.acao](el);
+  if (!el || el.disabled) return;
+  const acao = el.dataset.acao;
+  if (acao === 'enviaParty') {
+    const [d, v] = [$('#desafio'), $('#verdade')];
+    const curto = [d, v].find((c) => c.value.trim().length < 5);
+    if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
+    el.dataset.desafio = d.value.trim();
+    el.dataset.verdade = v.value.trim();
+  }
+  // Convidado: as jogadas vão para o telemóvel do anfitrião
+  if (party.convidado && acoesRemotas.has(acao)) {
+    if (!podeFazer(acao, party.eu.id, el.dataset)) return;
+    if (acao === 'direita' || acao === 'esquerda') return atira(acao);
+    const dados = { ...el.dataset };
+    delete dados.acao;
+    return party.pede(acao, dados);
+  }
+  acoes[acao](el);
 });
-document.addEventListener('submit', (e) => { e.preventDefault(); junta(); });
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (e.target.id === 'novo') junta();
+  if (e.target.id === 'entrar-form') acoes.entraParty($('[data-acao="entraParty"]'));
+});
 
+lerConvite();
 mostra('inicio');
 abertura();

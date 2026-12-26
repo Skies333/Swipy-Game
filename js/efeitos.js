@@ -71,14 +71,15 @@ const roleta = {
     if (c.aGirar || c.escolhido) return;
     const lista = estado.jogadores, i = Math.floor(Math.random() * lista.length);
     const alvo = 4 * 360 - i * 360 / lista.length;
-    c.aGirar = true;
+    Object.assign(c, { aGirar: true, alvo, iAlvo: i });
     mostra('jogo');
     som.gira();
     const disco = $('.disco');
     if (!semMovimento.matches && disco.animate) {
       const a = disco.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${alvo}deg)` }],
         { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)', fill: 'forwards' });
-      try { await a.finished; } catch { return; }
+      // Com o ecrã em segundo plano a animação para; o tempo é que decide (na party o anfitrião pode estar noutra app)
+      await Promise.race([a.finished.catch(() => {}), new Promise((ok) => setTimeout(ok, 2750))]);
     }
     if (estado.jogo.carta !== c) return;
     Object.assign(c, { aGirar: false, escolhido: lista[i], volta: alvo % 360 });

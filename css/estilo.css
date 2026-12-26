@@ -629,3 +629,54 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
   dialog:has(.niveis) p { font-size: 14px; line-height: 1.3; margin: 6px auto 10px; }
   dialog:has(.niveis) .interruptor { margin-bottom: 10px; padding: 8px 12px; }
 }
+
+/* ---------- Party: vários telemóveis ---------- */
+.party-entrada {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: -6px 0 16px; padding: 12px 18px 12px 12px; border-radius: 26px;
+  text-align: left; background: #ffffff14; box-shadow: inset 0 0 0 1.5px #ffffff26; transition: transform .12s;
+}
+.party-entrada:active { transform: scale(.98); }
+.party-entrada b { display: block; font-size: 17px; }
+.party-entrada small { display: block; color: #d3c2e0; font-size: 14px; }
+.party-telemoveis { position: relative; flex: none; width: 52px; height: 52px; border-radius: 18px; background: var(--quente); }
+.party-telemoveis i { position: absolute; top: 12px; width: 15px; height: 26px; border-radius: 4px; border: 2.5px solid #fff; }
+.party-telemoveis i:first-child { left: 12px; transform: rotate(-10deg); }
+.party-telemoveis i:last-child { right: 12px; top: 14px; transform: rotate(10deg); background: #ffffff55; }
+.party-entrada::after { content: '›'; margin-left: auto; font: 700 28px/1 var(--titulo); color: #ffffffb3; }
+
+.party .party-lead { margin: -8px 0 20px; color: #d3c2e0; text-wrap: pretty; }
+.party-ou { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; color: #d3c2e0; font-size: 14px; }
+.party-ou::before, .party-ou::after { content: ''; flex: 1; height: 1.5px; background: #ffffff26; }
+.party-entrar { display: flex; gap: 10px; padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+.party-entrar .botao { width: auto; flex: none; }
+.campo.codigo input { text-transform: uppercase; letter-spacing: .3em; font: 700 22px/1 var(--titulo); text-align: center; }
+.campo.codigo input::placeholder { letter-spacing: normal; font: 600 18px/1 var(--corpo); text-transform: none; }
+
+.party-etiqueta { padding: 8px 14px; border-radius: 20px; background: #ffffff1f; font-weight: 700; font-size: 14px; }
+.party-cartao {
+  display: grid; justify-items: center; gap: 6px; margin: 18px 0 22px; padding: 18px 18px 8px; border-radius: 30px;
+  background: #12041fcc; box-shadow: inset 0 0 0 1.5px #ffffff1a, 0 18px 40px #0d011c66; text-align: center;
+}
+.party-cartao > p { color: #d3c2e0; font-size: 14px; font-weight: 600; }
+.party-codigo { display: flex; gap: 8px; }
+.party-codigo span {
+  display: grid; place-items: center; width: 54px; height: 64px; border-radius: 16px;
+  background: var(--quente); font: 800 36px/1 var(--titulo); box-shadow: inset 0 -4px 0 #00000033;
+}
+.party-qr { width: 168px; height: 168px; margin-top: 10px; padding: 8px; border-radius: 20px; background: #fff; }
+.party-qr:empty { background: #ffffff14; }
+.party-qr svg { display: block; width: 100%; height: 100%; }
+.party-titulo { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 22px; }
+.party-titulo small { color: #d3c2e0; font: 600 16px/1 var(--corpo); }
+.party .jogadores b small { color: #d3c2e0; font-weight: 600; font-size: 14px; }
+.party-estado { color: var(--claro); font-size: 13px; font-weight: 700; padding-right: 12px; }
+.jogadores li.desligado { opacity: .55; }
+.jogadores li.desligado .party-estado { color: #d3c2e0; }
+.party .rodape { display: grid; gap: 10px; }
+.party-espera { padding: 16px 0; animation: pulsa-suave 1.6s ease-in-out infinite alternate; }
+@keyframes pulsa-suave { from { opacity: .55; } }
+.espera-vez { width: 100%; text-align: center; padding: 16px 0; }
+.vez.minha small {
+  margin-left: 8px; padding: 3px 9px; border-radius: 12px; background: #fff; color: #000;
+  font: 700 12px/1.3 var(--corpo); vertical-align: middle;
+}

@@ -220,8 +220,10 @@ class Minas {
 }
 
 class MatchMe {
-  constructor(jogadores) {
-    this.jogadores = jogadores;
+  /* Na party cada um vota no seu telemóvel, todos ao mesmo tempo. */
+  constructor(jogadores, party) {
+    this.jogadores = [...jogadores];
+    this.party = party;
     this.reinicia();
   }
   reinicia() {
@@ -231,7 +233,8 @@ class MatchMe {
     this.casais = [];
     this.volta = 0;
     this.ordem = null;
-    this.passa();
+    if (this.party) this.carta = { tipo: 'votoParty', figura: 'matchme', votos: this.votos, feitos: [] };
+    else this.passa();
   }
   passa() { this.carta = { tipo: 'passa', figura: 'matchme', quem: this.jogadores[this.indice], nota: 'O voto é secreto. Só tu podes ver.' }; }
   pronto() {
@@ -244,6 +247,9 @@ class MatchMe {
   }
   confirma() {
     if (++this.indice < this.jogadores.length) return this.passa();
+    this.fechaParty();
+  }
+  fechaParty() {
     const [elas, eles] = ['M', 'H'].map((g) => this.jogadores.filter((j) => j.genero === g));
     this.casais = elas.flatMap((ela) =>
       eles.filter((ele) => this.votos[ela.id].has(ele.id) && this.votos[ele.id].has(ela.id)).map((ele) => ({ ela, ele })));
@@ -270,14 +276,26 @@ class MatchMe {
 }
 
 class Anonimo {
-  constructor(jogadores) {
-    this.jogadores = jogadores;
+  constructor(jogadores, party) {
+    this.jogadores = [...jogadores];
+    this.party = party;
     this.reinicia();
   }
   reinicia() {
     this.indice = 0;
     this.escritas = [];
-    this.passa();
+    if (this.party) this.carta = { tipo: 'escritaParty', figura: 'desafioverdade', feitos: [] };
+    else this.passa();
+  }
+  /* Na party: cada um escreve no seu telemóvel; as escritas ficam só no anfitrião. */
+  enviaParty(de, desafio, verdade) {
+    if (this.carta.feitos.includes(de)) return;
+    this.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio }, { nome: 'Verdade', cor: 'indigo', texto: verdade });
+    this.carta.feitos.push(de);
+  }
+  fechaParty() {
+    this.escritas = baralha(this.escritas);
+    this.segue();
   }
   passa() { this.carta = { tipo: 'passa', figura: 'desafioverdade', quem: this.jogadores[this.indice], nota: 'Ninguém vai saber o que escreveste.' }; }
   pronto() { this.carta = { tipo: 'escrita', quem: this.carta.quem, feitos: this.indice, total: this.jogadores.length }; }

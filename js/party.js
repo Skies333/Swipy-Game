@@ -1,0 +1,368 @@
+/*
+ * Party: vários telemóveis na mesma mesa.
+ * Um telemóvel é o anfitrião: corre o jogo e manda o estado aos outros.
+ * Os convidados desenham o que recebem e pedem as jogadas ao anfitrião.
+ * A ligação passa pelo Supabase Realtime (canais e presença, sem base de dados).
+ * Com ?local no endereço usa um BroadcastChannel, para testar com vários separadores.
+ */
+
+const SUPABASE = {
+  url: 'https://ekxeswbknayegclcrkqy.supabase.co',
+  chave: 'sb_publishable_88Keu4AVX31qmuEUFxGH4w_awYj_D2O',
+};
+
+const carregaScript = (() => {
+  const feitos = {};
+  return (src) => (feitos[src] ??= new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => { delete feitos[src]; falha(new Error('sem rede')); };
+    document.head.append(s);
+  }));
+})();
+
+/* ---------- Ligações ---------- */
+
+/* Cada ligação dá: envia(msg), sai(), e chama aoReceber(msg) e aoMudarPresenca(lista). */
+async function ligaSupabase(codigo, eu, aoReceber, aoMudarPresenca) {
+  await carregaScript('js/vendor/supabase.js?v=1');
+  const cliente = (ligaSupabase.cliente ??= window.supabase.createClient(SUPABASE.url, SUPABASE.chave));
+  const canal = cliente.channel('swipy-' + codigo, { config: { broadcast: { self: false }, presence: { key: eu.id } } });
+  canal.on('broadcast', { event: 'msg' }, ({ payload }) => aoReceber(payload));
+  canal.on('presence', { event: 'sync' }, () => aoMudarPresenca(Object.values(canal.presenceState()).map((l) => l[0])));
+  await new Promise((ok, falha) => {
+    const limite = setTimeout(() => falha(new Error('sem resposta')), 12000);
+    canal.subscribe((estadoCanal) => {
+      if (estadoCanal === 'SUBSCRIBED') { clearTimeout(limite); ok(); }
+      if (estadoCanal === 'CHANNEL_ERROR' || estadoCanal === 'TIMED_OUT') { clearTimeout(limite); falha(new Error(estadoCanal)); }
+    });
+  });
+  return {
+    envia: (msg) => canal.send({ type: 'broadcast', event: 'msg', payload: msg }),
+    presenca: (dados) => canal.track(dados),
+    sai: () => cliente.removeChannel(canal),
+  };
+}
+
+async function ligaLocal(codigo, eu, aoReceber, aoMudarPresenca) {
+  const canal = new BroadcastChannel('swipy-' + codigo);
+  const vistos = new Map();
+  let meus = null;
+  const avisa = () => aoMudarPresenca([...vistos.values()].filter((v) => Date.now() - v.t < 5000).map((v) => v.dados));
+  canal.onmessage = ({ data }) => {
+    if (data.ping) { vistos.set(data.id, { t: Date.now(), dados: data.dados }); avisa(); }
+    else if (data.adeus) { vistos.delete(data.id); avisa(); }
+    else aoReceber(data);
+  };
+  const bate = () => { if (meus) { vistos.set(eu.id, { t: Date.now(), dados: meus }); canal.postMessage({ ping: 1, id: eu.id, dados: meus }); avisa(); } };
+  const relogio = setInterval(bate, 1500);
+  return {
+    envia: (msg) => canal.postMessage(msg),
+    presenca: (dados) => { meus = dados; bate(); },
+    sai: () => { clearInterval(relogio); canal.postMessage({ adeus: 1, id: eu.id }); canal.close(); },
+  };
+}
+
+/* ---------- Estado da party ---------- */
+
+const party = {
+  ativa: null, // { codigo, eu, anfitriao, anfitriaoId, ligacao, online:Set, ultimo }
+  versao: 0,
+  /* Cada carta tem um número: assim um convidado não passa uma carta que já mudou */
+  ids: new WeakMap(),
+  contador: 0,
+  idDa(carta) {
+    if (!carta) return 0;
+    if (!this.ids.has(carta)) this.ids.set(carta, ++this.contador);
+    return this.ids.get(carta);
+  },
+
+  get anfitriao() { return !!this.ativa?.anfitriao; },
+  get convidado() { return !!this.ativa && !this.ativa.anfitriao; },
+  get eu() { return this.ativa?.eu; },
+
+  /* O jogador deste telemóvel, guardado para a próxima vez */
+  guardado() {
+    try { return JSON.parse(localStorage.getItem('swipy-eu')) || null; } catch { return null; }
+  },
+  grava(eu) { try { localStorage.setItem('swipy-eu', JSON.stringify(eu)); } catch { /* sem armazenamento */ } },
+  ultimoCodigo() { try { return localStorage.getItem('swipy-party') || ''; } catch { return ''; } },
+
+  novoCodigo: () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join(''),
+
+  async liga(codigo, eu, anfitriao) {
+    const local = new URLSearchParams(location.search).has('local');
+    const ativa = { codigo, eu, anfitriao, anfitriaoId: anfitriao ? eu.id : null, online: new Set([eu.id]), presentes: [], desde: Date.now(), ultimo: null };
+    ativa.ligacao = await (local ? ligaLocal : ligaSupabase)(codigo, eu,
+      (msg) => this.recebe(msg), (lista) => this.presenca(lista));
+    this.ativa = ativa;
+    this.grava(eu);
+    try { localStorage.setItem('swipy-party', codigo); } catch { /* sem armazenamento */ }
+    await ativa.ligacao.presenca({ id: eu.id, anfitriao, desde: ativa.desde });
+    return ativa;
+  },
+
+  async cria(eu) {
+    const codigo = this.novoCodigo();
+    await this.liga(codigo, eu, true);
+    estado.jogadoresAntes ??= estado.jogadores;
+    estado.jogadores = [eu];
+    estado.jogo = null;
+    this.difunde();
+  },
+
+  /* Entra e espera que o anfitrião responda com o estado da mesa. */
+  async entra(codigo, eu) {
+    await this.liga(codigo, eu, false);
+    return new Promise((ok, falha) => {
+      let tentativas = 0;
+      const pede = () => {
+        if (this.ativa?.ultimo) { clearInterval(relogio); return ok(); }
+        if (++tentativas > 8) { clearInterval(relogio); this.sai(true); return falha(new Error('sem anfitrião')); }
+        this.ativa?.ligacao.envia({ tipo: 'entra', eu });
+      };
+      const relogio = setInterval(pede, 900);
+      pede();
+    });
+  },
+
+  sai(semAviso) {
+    const a = this.ativa;
+    if (!a) return;
+    if (!semAviso) a.ligacao.envia({ tipo: a.anfitriao ? 'acabou' : 'sai', de: a.eu.id });
+    setTimeout(() => a.ligacao.sai(), 300);
+    this.ativa = null;
+    try { localStorage.removeItem('swipy-party'); } catch { /* sem armazenamento */ }
+    estado.jogadores = estado.jogadoresAntes ?? guardado.le();
+    estado.jogadoresAntes = null;
+    estado.jogo = null;
+  },
+
+  /* ---------- Presença ---------- */
+
+  presenca(lista) {
+    const a = this.ativa;
+    if (!a) return;
+    a.presentes = lista;
+    const antes = [...a.online].sort().join();
+    a.online = new Set(lista.map((p) => p.id));
+    a.online.add(a.eu.id);
+    if (a.anfitriao) {
+      if ([...a.online].sort().join() === antes) return;
+      this.verificaVotos();
+      if (atual === 'party' || atual === 'jogo') mostra(atual);
+      this.difunde();
+      return;
+    }
+    // O anfitrião desapareceu: passa para quem está na party há mais tempo
+    const anfitriao = lista.find((p) => p.anfitriao);
+    if (anfitriao) { clearTimeout(a.semAnfitriao); a.semAnfitriao = null; }
+    else if (a.ultimo && !a.semAnfitriao) {
+      a.semAnfitriao = setTimeout(() => {
+        if (this.ativa) this.ativa.semAnfitriao = null;
+        const vivos = this.ativa?.presentes ?? [];
+        if (!this.ativa || vivos.some((p) => p.anfitriao)) return;
+        const proximo = [...vivos].sort((x, y) => x.desde - y.desde || (x.id < y.id ? -1 : 1))[0];
+        if (proximo?.id === this.ativa.eu.id) this.tornaAnfitriao();
+      }, 6000);
+    }
+    if (atual === 'party') mostra('party');
+  },
+
+  tornaAnfitriao() {
+    const a = this.ativa;
+    a.anfitriao = true;
+    a.anfitriaoId = a.eu.id;
+    estado.jogadores = (a.ultimo?.jogadores ?? [a.eu]).filter((j) => a.online.has(j.id));
+    if (!estado.jogadores.some((j) => j.id === a.eu.id)) estado.jogadores.unshift(a.eu);
+    estado.jogo = null;
+    estado.modo = null;
+    a.ligacao.presenca({ id: a.eu.id, anfitriao: true, desde: a.desde });
+    vai('party');
+    mostra('party');
+    avisa('O anfitrião saiu. Agora és tu o anfitrião', true);
+  },
+
+  /* ---------- Mensagens ---------- */
+
+  recebe(msg) {
+    const a = this.ativa;
+    if (!a) return;
+    if (a.anfitriao) {
+      if (msg.tipo === 'entra') return this.junta(msg.eu);
+      if (msg.tipo === 'sai') return this.tira(msg.de);
+      if (msg.tipo === 'acao') return this.executa(msg);
+      if (msg.tipo === 'estado' && msg.anfitriaoId !== a.eu.id && msg.desde < a.desde) {
+        // Dois anfitriões ao mesmo tempo: fica o mais antigo
+        a.anfitriao = false;
+        a.ligacao.presenca({ id: a.eu.id, anfitriao: false, desde: a.desde });
+      } else return;
+    }
+    if (msg.tipo === 'estado') return this.aplica(msg);
+    if (msg.tipo === 'aviso') return avisa(msg.texto, msg.forte, true);
+    if (msg.tipo === 'acabou') {
+      this.sai(true);
+      vai('jogadores');
+      avisa('O anfitrião acabou a party', true);
+    }
+  },
+
+  junta(eu) {
+    if (!eu?.id || !eu.nome || !AVATARES[eu.genero]) return;
+    const ja = estado.jogadores.find((j) => j.id === eu.id);
+    if (ja) Object.assign(ja, { nome: eu.nome, genero: eu.genero, avatar: eu.avatar });
+    else {
+      let nome = String(eu.nome).slice(0, 16);
+      while (estado.jogadores.some((j) => j.nome.toLowerCase() === nome.toLowerCase())) nome += ' ' + nome[0];
+      estado.jogadores.push({ id: eu.id, nome, genero: eu.genero, avatar: eu.avatar });
+    }
+    this.ativa.online.add(eu.id);
+    if (atual === 'party' || atual === 'jogos') mostra(atual);
+    this.difunde();
+  },
+
+  tira(id) {
+    if (id === this.ativa.eu.id) return;
+    // A meio de um jogo fica na mesa, só aparece desligado
+    if (!estado.jogo) estado.jogadores = estado.jogadores.filter((j) => j.id !== id);
+    this.ativa.online.delete(id);
+    if (atual === 'party' || atual === 'jogos') mostra(atual);
+    this.difunde();
+  },
+
+  /* ---------- Anfitrião: mandar o estado ---------- */
+
+  difunde() {
+    if (!this.anfitriao || this.agendado) return;
+    this.agendado = true;
+    setTimeout(() => {
+      this.agendado = false;
+      const a = this.ativa;
+      if (!a?.anfitriao) return;
+      const j = estado.jogo;
+      this.versao++;
+      a.ligacao.envia(JSON.parse(JSON.stringify({
+        tipo: 'estado',
+        anfitriaoId: a.eu.id,
+        desde: a.desde,
+        versao: this.versao,
+        cartaId: this.idDa(j?.carta),
+        agora: Date.now(),
+        ecra: atual === 'jogo' && j ? 'jogo' : 'party',
+        modo: estado.modo?.id ?? null,
+        online: [...a.online],
+        jogadores: estado.jogadores,
+        jogo: j && {
+          carta: j.carta,
+          jogadores: j.jogadores,
+          quem: j.quem ?? null,
+          bombas: j.bombas,
+          acabou: j.acabou,
+          regra: j.regra ?? null,
+          poderes: j.poderes ?? [],
+          nivelAtual: j.nivelAtual,
+        },
+      }, (k, v) => (v instanceof Set ? { __set: [...v] } : v instanceof Monte ? undefined : v))));
+    }, 20);
+  },
+
+  /* Uma jogada de um convidado, feita no telemóvel do anfitrião */
+  executa(msg) {
+    if (!acoesRemotas.has(msg.acao) || !estado.jogo && msg.acao !== 'nada') return;
+    if (avancos.has(msg.acao) && msg.cartaId !== this.idDa(estado.jogo?.carta)) return this.difunde();
+    if (!podeFazer(msg.acao, msg.de, msg.dados ?? {})) return this.difunde();
+    const el = { dataset: msg.dados ?? {}, disabled: false, setAttribute() {}, focus() {} };
+    jogadaDe = msg.de;
+    try { acoes[msg.acao](el); } finally { jogadaDe = null; }
+    this.difunde();
+  },
+
+  /* ---------- Convidado: desenhar o que chega ---------- */
+
+  aplica(msg) {
+    const a = this.ativa;
+    const antes = a.ultimo;
+    a.ultimo = msg;
+    a.anfitriaoId = msg.anfitriaoId;
+    a.online = new Set(msg.online);
+    a.desvio = Date.now() - msg.agora;
+    const mapa = Object.fromEntries(msg.jogadores.map((j) => [j.id, j]));
+    const hidrata = (v) => {
+      if (Array.isArray(v)) return v.map(hidrata);
+      if (!v || typeof v !== 'object') return v;
+      if (v.__set) return new Set(v.__set);
+      if (v.id && mapa[v.id] && 'genero' in v && 'nome' in v) return mapa[v.id];
+      for (const k in v) v[k] = hidrata(v[k]);
+      return v;
+    };
+    estado.jogadores = msg.jogadores;
+    estado.modo = msg.modo ? modo(msg.modo) : null;
+    estado.jogo = msg.jogo && { ...hidrata(msg.jogo), historico: [], segue() {}, recua() {} };
+    clearTimeout(a.espera);
+    const cartaNova = antes?.cartaId !== msg.cartaId;
+    // O convidado só vê o jogo se estiver no ecrã do jogo ou da party
+    if (msg.ecra === 'jogo' && estado.jogo) {
+      if (atual === 'jogo' || atual === 'party' && antes?.ecra !== 'jogo') {
+        const entrou = atual !== 'jogo';
+        mostraSemHistoria('jogo', cartaNova && !entrou ? 'entra' : '');
+        if (cartaNova && !entrou) som.carta(estado.modo.id);
+        if (entrou) som.inicio(estado.modo.id);
+      }
+    } else if (atual === 'jogo' || atual === 'party' || atual === 'jogos') mostraSemHistoria('party');
+  },
+
+  /* Pede ao anfitrião uma jogada. */
+  pede(acao, dados) {
+    const a = this.ativa;
+    a.ligacao.envia({ tipo: 'acao', acao, dados, de: a.eu.id, cartaId: a.ultimo?.cartaId });
+    // Se o anfitrião não responder, volta a desenhar a carta como estava
+    clearTimeout(a.espera);
+    a.espera = setTimeout(() => { if (this.ativa && atual === 'jogo') mostraSemHistoria('jogo'); }, 2500);
+  },
+
+  /* ---------- Votos em cada telemóvel ---------- */
+
+  faltam(feitos, lista = estado.jogadores) {
+    const online = this.ativa?.online ?? new Set();
+    return lista.filter((j) => online.has(j.id) && !feitos.includes(j.id));
+  },
+
+  verificaVotos() {
+    const j = estado.jogo, c = j?.carta;
+    if (!c || !this.anfitriao) return;
+    const fecha = () => { acoes.fechaVotos(); };
+    if (c.tipo === 'votoParty' && c.feitos.length && !this.faltam(c.feitos, j.jogadores).length) fecha();
+    if (c.tipo === 'escritaParty' && c.feitos.length && !this.faltam(c.feitos, j.jogadores).length) fecha();
+    if (c.tipo === 'votacao' && c.fase === 'votoParty' && c.votaram.length && !this.faltam(c.votaram).length) fecha();
+  },
+};
+
+/* Quem fez a jogada que está a correr (null: este telemóvel) */
+let jogadaDe = null;
+const quemJoga = () => jogadaDe ?? party.eu?.id;
+
+/* Jogadas que um convidado pode pedir, e as que passam a carta */
+const acoesRemotas = new Set(['direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
+  'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'fechaVotos', 'reinicia']);
+const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 'reinicia']);
+
+/* O que cada jogador pode fazer no seu telemóvel. O anfitrião pode tudo. */
+function podeFazer(acao, id, dados = {}) {
+  if (!party.ativa || id === party.ativa.anfitriaoId) return true;
+  const j = estado.jogo, c = j?.carta;
+  if (!c) return false;
+  const e = (x) => x?.id === id;
+  switch (acao) {
+    case 'direita': case 'esquerda':
+      if (c.tipo === 'ranking') return e(c.quem);
+      return !c.tipo && (e(c.quem) || c.dupla?.some(e));
+    case 'ranking': return e(c.quem);
+    case 'mina': return e(j.quem);
+    case 'girar': return true;
+    case 'iniciaMini': case 'ganhou': case 'perdeu': return c.equipa?.some(e);
+    case 'usarPoder': return e(j.poderes?.[+dados.i]?.dono);
+    case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': return true;
+    default: return false;
+  }
+}
