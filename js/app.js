@@ -28,9 +28,13 @@ const opcoesFoto = (j, id) => `
   <p class="nota centro foto-ou">ou escolhe um avatar</p>`;
 /* O jogador que se está a juntar: género escolhido e o avatar que vai receber. */
 const novo = { genero: null, avatar: null };
-const previa = () => novo.genero
-  ? `<button type="button" class="previa" data-acao="cicla" aria-label="Trocar o avatar do novo jogador">${retrato(novo)}</button>`
-  : '<span class="previa vazia" aria-hidden="true">?</span>';
+/* Cara ainda por escolher: uma silhueta, até haver género */
+const SILHUETA = '<span class="previa vazia" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.2"/><path d="M4.5 21c.6-4.3 3.6-6.8 7.5-6.8s6.9 2.5 7.5 6.8"/></svg></span>';
+/* alvo: 'novo' (quem se está a juntar) ou 'euform' (este telemóvel, antes de entrar na party) */
+const previaDe = (j, alvo) => j.genero
+  ? `<button type="button" class="previa" data-acao="folhaAvatar" data-alvo="${alvo}" aria-label="Escolher o avatar ou tirar uma foto">${retrato(j)}</button>`
+  : SILHUETA;
+const previa = () => previaDe(novo, 'novo');
 /* F*ck, marry, kiss: cada escolha com a sua cor e o seu desenho */
 const ESCOLHAS = [['Ficava'], ['Casava'], ['Beijava']];
 const ICONE_FMK = {
@@ -94,7 +98,7 @@ const ecras = {
         <li><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
           <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
         <p class="nota">Toca na cara para mudar o avatar ou tirar uma foto.</p>`
-      : `<p class="nota">Escolhe Mulher ou Homem, escreve o nome e toca em +. Depois toca na cara para trocar de avatar ou tirar uma foto.</p>`}
+      : `<p class="nota">Escolhe Mulher ou Homem, escreve o nome e toca em +. Toca na cara para escolher o avatar ou tirar uma foto.</p>`}
       <footer class="rodape"><button class="botao cheio" data-acao="vai" data-para="jogos" ${falta > 0 ? 'disabled' : ''}>${
         falta > 0 ? (falta === 2 ? 'Faltam 2 jogadores' : 'Falta 1 jogador') : `Continuar com ${lista.length}`}</button></footer>
     </section>`;
@@ -128,7 +132,7 @@ const ecras = {
       <p class="party-lead">Todos veem a mesma carta ao mesmo tempo. Votos e segredos ficam no telemóvel de cada um.</p>
       <form class="novo" id="eu-form" autocomplete="off">
         <div class="novo-linha">
-          ${e.genero ? `<button type="button" class="previa" data-acao="ciclaEu" aria-label="Trocar o teu avatar">${retrato(e)}</button>` : '<span class="previa vazia" aria-hidden="true">?</span>'}
+          ${previaDe(e, 'euform')}
           <div class="campo"><input id="eu-nome" maxlength="16" placeholder="${e.genero ? 'O teu nome' : 'Escolhe o género'}" aria-label="O teu nome" value="${limpa(e.nome ?? '')}" enterkeyhint="done"></div>
         </div>
         <div class="generos" role="radiogroup" aria-label="Género">${[['M', 'Mulher', 'm3'], ['H', 'Homem', 'h1']].map(([g, nome, av]) => `
@@ -632,6 +636,28 @@ function abreAvatares(j) {
   if (!folha.open) abreModal();
 }
 
+const alvoAvatar = (alvo) => (alvo === 'novo' ? novo : euForm);
+/* Redesenha a página guardando o nome que já estava escrito */
+function redesenhaAlvo(alvo) {
+  if (alvo === 'novo') return mudaJogadores();
+  euForm.nome = $('#eu-nome')?.value ?? euForm.nome;
+  const codigo = $('#codigo')?.value;
+  mostra('party');
+  if (codigo != null && $('#codigo')) $('#codigo').value = codigo;
+}
+function abreFolhaAvatar(alvo) {
+  const j = alvoAvatar(alvo);
+  const nome = alvo === 'novo' ? $('#nome')?.value.trim() : $('#eu-nome')?.value.trim() || j.nome;
+  folha.innerHTML = `
+    ${retrato(j, 'enorme')}
+    <h2 id="folha-titulo">${nome ? limpa(nome) : alvo === 'novo' ? 'Novo jogador' : 'O teu avatar'}</h2>
+    ${opcoesFoto(j, alvo)}
+    <div class="avatares">${AVATARES[j.genero].map((a) => `
+      <button data-acao="escolheAvatarAlvo" data-alvo="${alvo}" data-avatar="${a}" aria-pressed="${!j.foto && a === j.avatar}" aria-label="Avatar ${a.slice(1)}">${retrato({ ...j, foto: null, avatar: a })}</button>`).join('')}</div>
+    <button class="botao cheio" data-acao="fecha">Pronto</button>`;
+  if (!folha.open) abreModal();
+}
+
 /* ---------- Arrastar ---------- */
 
 let ocupado = false;
@@ -720,8 +746,9 @@ function junta() {
     avisa(`Já há alguém chamado ${nome}. Junta uma letra do apelido`);
     return campo.focus();
   }
-  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero: novo.genero, avatar: novo.avatar });
+  estado.jogadores.push({ id: 'j' + Date.now().toString(36) + estado.jogadores.length, nome, genero: novo.genero, avatar: novo.avatar, foto: novo.foto });
   novo.avatar = avatarLivre(novo.genero, estado.jogadores);
+  novo.foto = undefined;
   mudaJogadores();
   $('#nome').focus();
 }
@@ -992,8 +1019,23 @@ const acoes = {
       <button class="botao cheio" data-acao="fecha">Pronto</button>`;
     if (!folha.open) abreModal();
   },
+  /* Folha de avatar e foto para quem ainda não está na mesa */
+  folhaAvatar(el) { abreFolhaAvatar(el.dataset.alvo); },
+  escolheAvatarAlvo(el) {
+    const j = alvoAvatar(el.dataset.alvo);
+    j.avatar = el.dataset.avatar;
+    j.foto = undefined;
+    redesenhaAlvo(el.dataset.alvo);
+    abreFolhaAvatar(el.dataset.alvo);
+    $(`[data-avatar="${j.avatar}"]`, folha)?.focus();
+  },
   tiraFoto(el) {
     const id = el.dataset.id;
+    if (id === 'novo' || id === 'euform') {
+      alvoAvatar(id).foto = undefined;
+      redesenhaAlvo(id);
+      return abreFolhaAvatar(id);
+    }
     if (id === 'eu') { party.mudaFoto(null); return acoes.avatarParty(); }
     const j = estado.jogadores.find((x) => x.id === id);
     if (!j) return;
@@ -1057,7 +1099,7 @@ async function ligaParty(botao, codigo) {
   if (!euForm.genero) return avisa('Escolhe primeiro Mulher ou Homem');
   if (!nome) { avisa('Escreve o teu nome'); return $('#eu-nome').focus(); }
   euForm.nome = nome;
-  const eu = { id: euForm.id, nome, genero: euForm.genero, avatar: euForm.avatar };
+  const eu = { id: euForm.id, nome, genero: euForm.genero, avatar: euForm.avatar, foto: euForm.foto };
   party.grava(eu);
   for (const b of ecra.querySelectorAll('[data-acao="criaParty"], [data-acao="entraParty"]')) b.disabled = true;
   botao.textContent = codigo ? 'A entrar…' : 'A criar…';
@@ -1103,6 +1145,11 @@ document.addEventListener('change', async (e) => {
   // A foto fica sempre invertida, como se vê no ecrã ao tirá-la com a câmara da frente
   try { foto = await fotoDe(ficheiro, 200, true); } catch { return avisa('Não foi possível usar esta foto'); }
   const id = input.dataset.foto;
+  if (id === 'novo' || id === 'euform') {
+    alvoAvatar(id).foto = foto;
+    redesenhaAlvo(id);
+    return abreFolhaAvatar(id);
+  }
   if (id === 'eu') {
     party.mudaFoto(foto);
     if (folha.open) acoes.avatarParty();

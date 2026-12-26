@@ -302,7 +302,27 @@ body[data-ecra="inicio"] .inicio { height: 100%; min-height: 0; overflow: hidden
 .previa { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; }
 .previa .retrato { width: 60px; height: 60px; animation: aparece .3s cubic-bezier(.2,1.6,.4,1); }
 @keyframes aparece { from { transform: scale(.6) rotate(-12deg); } }
-.previa.vazia { border: 2px dashed #ffffff4d; color: #ffffff80; font: 700 24px/1 var(--titulo); }
+.previa.vazia {
+  position: relative; background: radial-gradient(circle at 50% 30%, #ffffff1f, #ffffff08 70%); box-shadow: inset 0 0 0 2px #ffffff26;
+}
+.previa.vazia::before {
+  content: ''; position: absolute; inset: -2px; border-radius: 50%; padding: 2px;
+  background: conic-gradient(from 200deg, #6410ea, #b01ae6, #ff12b4, #6410ea);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: .8; animation: roda 6s linear infinite;
+}
+.previa.vazia svg { width: 34px; height: 34px; margin-top: 4px; fill: #ffffff80; }
+.previa.vazia svg path { fill: #ffffff80; }
+@keyframes roda { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .previa.vazia::before { animation: none; } }
+/* O botão da cara do novo jogador leva o mesmo lápis da lista */
+button.previa { position: relative; }
+button.previa::after {
+  content: ''; position: absolute; right: -3px; bottom: -3px; width: 24px; height: 24px; border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5l4 4'/%3E%3Cpath d='M4.5 19.5l1-4.2L15.8 5a1.9 1.9 0 012.7 0l.5.5a1.9 1.9 0 010 2.7L8.7 18.5z'/%3E%3C/svg%3E") center / 13px no-repeat,
+    linear-gradient(135deg, #6410ea, #b01ae6 55%, #ff12b4);
+  box-shadow: 0 0 0 2.5px #12041f, 0 3px 8px #0008;
+}
 .campo { flex: 1; border-radius: 22px; }
 .campo input { width: 100%; height: 56px; padding: 0 16px; border: 0; background: none; font-size: 19px; font-weight: 600; outline: 0; }
 .campo:focus-within { box-shadow: 0 0 0 4px #f7258544; }
