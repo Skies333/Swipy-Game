@@ -7,7 +7,8 @@
  */
 
 class JogoDeCartas {
-  constructor(jogadores) {
+  constructor(jogadores, party) {
+    this.party = party;
     this.jogadores = baralha(jogadores);
     this.vez = 0;
     this.montes = {};
@@ -103,6 +104,8 @@ const fabrica = {
     return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
   /* Jogo do balão: equipas de 2, uma roleta decide a ordem, 1 minuto cada, ganha quem rebentar mais */
+  /* Ronda anónima no Swipy: todos escrevem e as cartas aparecem misturadas no jogo */
+  anonimo: () => ({ tipo: 'anonimoAnuncio', titulo: 'Ronda anónima', figura: 'desafioverdade' }),
   balao: () => ({ tipo: 'balao', titulo: 'Jogo do balão', figura: 'mix', fase: 'anuncio', equipas: [], atual: null, contagem: 0 }),
   roleta: (j) => ({ tipo: 'roleta', titulo: 'Roleta', figura: 'mix', texto: j.monte('roleta'), volta: 0, escolhido: null }),
   ranking(j, quem = aoAcaso(j.jogadores)) {
@@ -171,10 +174,16 @@ class Mix extends JogoDeCartas {
     if (this.contadas > 6 && !saiu(tipoE('ronda'), 20)) pesos.ronda = 0.2;
     // Jogo do balão: só com 4 ou mais jogadores, para haver pelo menos 2 equipas
     if (this.jogadores.length >= 4 && this.contadas > 5 && !saiu(tipoE('balao'), 25)) pesos.balao = 0.12;
+    if (this.jogadores.length >= 3 && this.contadas > 8 && !this.anonimas?.length && !saiu(tipoE('anonimoAnuncio'), 40)) pesos.anonimo = 0.12;
+    // Cartas que a mesa escreveu na ronda anónima: vão saindo pelo meio, ao acaso
+    if (this.anonimas?.length && !saiu((c) => c.anonima, 1) && Math.random() < 0.45) {
+      return { ...this.anonimas.pop(), figura: 'desafioverdade', titulo: 'Anónimo', anonima: true };
+    }
     const tipo = comPeso(pesos);
     const nivel = this.nivelAtual;
     if (tipo === 'roleta') return fabrica.roleta(this);
     if (tipo === 'balao') return fabrica.balao(this);
+    if (tipo === 'anonimo') return fabrica.anonimo(this);
     if (tipo === 'minijogo') return fabrica.minijogo(this, nivel);
     if (tipo === 'duelo') return fabrica.duelo(this, nivel);
     if (tipo === 'votacao') return fabrica.votacao(this, nivel);
@@ -200,7 +209,39 @@ class Mix extends JogoDeCartas {
     if (c?.tipo === 'regra' && !c.aplicada) { c.aplicada = true; this.regra = { texto: c.texto, faltam: 10 }; }
     else if (this.regra && --this.regra.faltam <= 0) { this.regraAcabou = this.regra.texto; this.regra = null; }
     if (c?.tipo === 'ronda' && !c.comecada) { c.comecada = true; this.ronda = { ...c.ronda, feitas: 0 }; }
+    if (c?.tipo === 'anonimoAnuncio') { this.historico.push(c); return this.comecaAnonimo(); }
     super.segue(direcao);
+  }
+  /* Ronda anónima: cada um escreve em segredo (sem party, o telemóvel passa de mão em mão) */
+  comecaAnonimo() {
+    this.anon = { indice: 0, escritas: [], ordem: [...this.jogadores] };
+    this.carta = this.party
+      ? { tipo: 'escritaParty', titulo: 'Ronda anónima', figura: 'desafioverdade', feitos: [] }
+      : this.passaAnonimo();
+  }
+  passaAnonimo() {
+    return { tipo: 'passa', titulo: 'Ronda anónima', figura: 'desafioverdade', quem: this.anon.ordem[this.anon.indice], nota: 'Ninguém vai saber o que escreveste.' };
+  }
+  pronto() {
+    this.carta = { tipo: 'escrita', titulo: 'Ronda anónima', figura: 'desafioverdade', quem: this.carta.quem, feitos: this.anon.indice, total: this.anon.ordem.length };
+  }
+  envia(desafio, verdade) {
+    const autor = this.carta.quem?.id;
+    this.anon.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio, autor }, { nome: 'Verdade', cor: 'indigo', texto: verdade, autor });
+    if (++this.anon.indice < this.anon.ordem.length) this.carta = this.passaAnonimo();
+    else this.terminaAnonimo();
+  }
+  enviaParty(de, desafio, verdade) {
+    if (this.carta.feitos.includes(de)) return;
+    this.anon.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio, autor: de }, { nome: 'Verdade', cor: 'indigo', texto: verdade, autor: de });
+    this.carta.feitos.push(de);
+  }
+  fechaParty() { this.terminaAnonimo(); }
+  terminaAnonimo() {
+    // O autor fica de fora das cartas; a ordem evita duas da mesma pessoa seguidas
+    this.anonimas = baralhaSemSeguidas(this.anon.escritas).map(({ autor, ...carta }) => carta);
+    this.anon = null;
+    this.carta = this.cria();
   }
 }
 

@@ -906,14 +906,14 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 
 /* Entrada: os degraus sobem, as caras saltam, a coroa cai e as barras enchem */
 @media (prefers-reduced-motion: no-preference) {
-  .ranking-entrada .pedestal { animation: sobe .55s cubic-bezier(.2,1.1,.3,1) var(--atraso) both; }
+  .ranking-entrada .pedestal { animation: ergue .55s cubic-bezier(.2,1.1,.3,1) var(--atraso) both; }
   .ranking-entrada .degrau .podio-cara, .ranking-entrada .degrau .podio-nome, .ranking-entrada .degrau .podio-pontos { animation: salta-cara .5s cubic-bezier(.2,1.6,.4,1) calc(var(--atraso) + .25s) both; }
   .ranking-entrada .d1 .coroa { animation: coroa .8s cubic-bezier(.2,1.6,.4,1) .75s both; }
   .ranking-entrada .ranking li { animation: entra-linha .45s cubic-bezier(.2,.9,.3,1) var(--atraso) both; }
   .ranking-entrada .ranking .barra i { animation: enche .9s cubic-bezier(.2,.9,.3,1) calc(var(--atraso) + .15s) both; }
   .ranking-entrada .ranking-titulo .trofeu { animation: brilha 3.2s ease-in-out infinite; }
 }
-@keyframes sobe { from { transform: scaleY(0); } }
+@keyframes ergue { from { transform: scaleY(0); } }
 @keyframes salta-cara { from { transform: translateY(18px) scale(.6); opacity: 0; } }
 @keyframes entra-linha { from { transform: translateX(-24px); opacity: 0; } }
 @keyframes enche { from { width: 0; } }
@@ -923,3 +923,31 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .balao-posicao-grande { font: 800 clamp(28px, 8vw, 40px)/1.1 var(--titulo); color: #fff !important; text-wrap: balance; margin: 4px 0 0; animation: salta-cara .35s cubic-bezier(.2,1.6,.4,1); }
 .balao-n small { font: 600 12px/1 var(--corpo); color: #d3c2e0; margin-left: 4px; }
 .balao .mini-tempo { margin: 6px auto 14px; }
+
+/* Puxador das folhas: indica que se pode arrastar para baixo */
+dialog { touch-action: pan-x; }
+dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: #ffffff38; z-index: 2; }
+
+/* ---------- Anónimo: ecrãs de escrever ---------- */
+.anon-painel .miolo { justify-content: safe center; }
+.anon { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; gap: 6px; }
+.anon-topo { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.anon-passo { padding: 6px 12px; border-radius: 14px; background: #ffffff1a; font-weight: 700; font-size: 13px; }
+.anon-barra { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin: 10px 0 14px; }
+.anon-barra i { height: 6px; border-radius: 3px; background: #ffffff1f; }
+.anon-barra i:first-child, .anon[data-passo="2"] .anon-barra i { background: var(--quente); }
+.anon-icone { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; font-size: 32px; background: var(--quente); box-shadow: 0 12px 30px #ff12b444, inset 0 -4px 0 #0003; animation: salta-cara .45s cubic-bezier(.2,1.6,.4,1); }
+.anon[data-passo="2"] .anon-icone { background: linear-gradient(135deg, #3d5cf5, #7209b7); box-shadow: 0 12px 30px #3d5cf544, inset 0 -4px 0 #0003; }
+.anon h2 { font-size: clamp(28px, 8vw, 36px); margin: 10px 0 2px; }
+.anon-ajuda { color: #dccbe6; font-size: 15px; max-width: 34ch; text-wrap: pretty; margin-bottom: 10px; }
+.anon-caixa { position: relative; display: block; width: 100%; border-radius: 22px; padding: 2px; background: var(--quente); }
+.anon[data-passo="2"] .anon-caixa { background: linear-gradient(135deg, #3d5cf5, #b01ae6); }
+.anon-caixa textarea { display: block; width: 100%; min-height: 104px; margin: 0; padding: 16px 16px 28px; border: 0; border-radius: 20px; background: #12041f; color: #fff; font: 600 18px/1.4 var(--corpo); resize: none; outline: 0; }
+.anon-caixa:focus-within { box-shadow: 0 0 0 4px #f7258544; }
+.anon-conta { position: absolute; right: 16px; bottom: 10px; color: #b9a9c6; font-size: 12px; }
+.anon-ideias { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 4px; }
+.anon-ideias button { padding: 8px 12px; border-radius: 16px; background: #ffffff14; box-shadow: inset 0 0 0 1.5px #ffffff1f; color: #e6d8f0; font-size: 13px; font-weight: 600; transition: transform .12s; }
+.anon-ideias button:active { transform: scale(.95); }
+
+.anon .nota { margin-top: 4px; font-size: 13px; }
+.anon-barra { margin: 8px 0 10px; }

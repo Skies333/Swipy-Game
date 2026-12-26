@@ -265,13 +265,7 @@ const cartas = {
         ? '<p>Quem foi fica em segredo. Agora joga toda a gente, e quem fez par vai receber umas cartas mais picantes.</p>'
         : '<p>Ninguém votou em quem votou em si. Bebam todos e votem outra vez, ou continuem só com perguntas.</p>'}`,
 
-  escrita: (c) => `
-      ${vez(c.quem)}
-      <label for="desafio">Um desafio ou uma pergunta</label>
-      <textarea id="desafio" maxlength="200" placeholder="Ex.: mostra a última foto que tiraste"></textarea>
-      <label for="verdade">Uma verdade sobre alguém</label>
-      <textarea id="verdade" maxlength="200" placeholder="Ex.: alguém aqui ainda fala com o ex"></textarea>
-      <p class="nota">${c.feitos} de ${c.total} já escreveram</p>`,
+  escrita: (c) => ecraAnonimo(c.quem, c.desafio ? 2 : 1, c.rascunho, `${c.feitos} de ${c.total} já escreveram`),
 
   roleta: (c) => roleta.desenha(c),
 
@@ -362,6 +356,12 @@ const cartas = {
     }
     return '';
   },
+  anonimoAnuncio: (c) => `
+      ${img('desafioverdade', 'figura especial')}
+      <p class="etiqueta-carta">Ronda anónima</p>
+      <h2>Toda a gente escreve em segredo</h2>
+      <p>Cada um escreve um desafio ou uma pergunta e uma verdade sobre alguém da mesa.</p>
+      <p class="mini-regra">Depois as cartas vão aparecendo misturadas no jogo, sem dizer quem as escreveu.</p>`,
   rei: (c) => `
       <div class="rei-retrato">${COROA}${retrato(c.rei, 'enorme')}</div>
       <p class="etiqueta-carta">Novo líder com ${c.pontos} pontos</p>
@@ -464,13 +464,8 @@ const cartas = {
       ${retrato(eu, 'enorme')}
       <h2>Enviado em segredo</h2>
       <p>${faltam.length ? `À espera de ${nomes(faltam)}.` : 'A baralhar as cartas…'}</p>`;
-    return `
-      ${vez(eu, false)}
-      <label for="desafio">Um desafio ou uma pergunta</label>
-      <textarea id="desafio" maxlength="200" placeholder="Ex.: mostra a última foto que tiraste"></textarea>
-      <label for="verdade">Uma verdade sobre alguém</label>
-      <textarea id="verdade" maxlength="200" placeholder="Ex.: alguém aqui ainda fala com o ex"></textarea>
-      <p class="nota">${c.feitos.length} de ${jogo.length} já escreveram. Ninguém vai saber o que escreveste.</p>`;
+    const meu = rascunhoAnon.chave === chaveCarta() ? rascunhoAnon : {};
+    return ecraAnonimo(eu, meu.desafio ? 2 : 1, meu.rascunho, `${c.feitos.length} de ${jogo.length} já escreveram`);
   },
 
   fim: (c) => `
@@ -481,8 +476,8 @@ const cartas = {
 
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
-  votoParty: 'painel', escritaParty: 'painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -700,7 +695,9 @@ function controlos(c, podeRecuar) {
   switch (c.tipo) {
     case 'passa': return cheio(`Sou ${artigo(c.quem, 'a', 'o')} ${limpa(c.quem.nome)}`, 'pronto');
     case 'voto': return cheio('Confirmar voto', 'confirma');
-    case 'escrita': return cheio('Enviar em segredo', 'envia');
+    case 'escrita': return c.desafio
+      ? `<button class="botao escuro" data-acao="anonVoltar">Voltar</button>${cheio('Enviar', 'envia')}`
+      : cheio('Seguinte', 'anonSeguinte');
     case 'fim': return cheio('Jogar outra vez', 'reinicia');
     case 'ranking': {
       const falta = Math.min(3, c.candidatos.length) - c.candidatos.filter((j) => Object.values(c.escolhas).includes(j.id)).length;
@@ -712,6 +709,7 @@ function controlos(c, podeRecuar) {
     case 'regra': return cheio('Aceitar a regra', 'direita');
     case 'poder': return cheio('Poder usado', 'direita');
     case 'rei': return cheio('A mesa cumpriu', 'direita');
+    case 'anonimoAnuncio': return cheio('Começar a escrever', 'direita');
     case 'balao': return {
       anuncio: `<button class="botao escuro" data-acao="balaoEquipas" data-modo="posicoes">Sem balões</button>${`<button class="botao cheio" data-acao="balaoEquipas" data-modo="baloes">Com balões</button>`}`,
       equipas: cheio(c.equipas.some((e) => e.baloes != null) ? 'Girar para a próxima equipa' : 'Girar a roleta', 'balaoGira'),
@@ -728,7 +726,12 @@ function controlos(c, podeRecuar) {
     case 'votoParty': case 'escritaParty': {
       const eu = euJogador(), jogo = estado.jogo.jogadores;
       const feitos = c.feitos, faltam = party.faltam(feitos, jogo);
-      if (!feitos.includes(eu.id) && jogo.some((j) => j.id === eu.id)) return c.tipo === 'votoParty' ? cheio('Confirmar voto', 'confirmaParty') : cheio('Enviar em segredo', 'enviaParty');
+      if (!feitos.includes(eu.id) && jogo.some((j) => j.id === eu.id)) {
+        if (c.tipo === 'votoParty') return cheio('Confirmar voto', 'confirmaParty');
+        return rascunhoAnon.chave === chaveCarta() && rascunhoAnon.desafio
+          ? `<button class="botao escuro" data-acao="anonVoltar">Voltar</button>${cheio('Enviar', 'enviaParty')}`
+          : cheio('Seguinte', 'anonSeguinte');
+      }
       return party.anfitriao && faltam.length && feitos.length
         ? `<button class="botao escuro" data-acao="fechaVotos">Continuar sem ${faltam.length === 1 ? limpa(faltam[0].nome) : `${faltam.length} pessoas`}</button>` : '<p class="nota">Espera pelos outros</p>';
     }
@@ -755,6 +758,39 @@ function controlos(c, podeRecuar) {
     ? `${recuar}<button class="botao escuro" data-acao="esquerda">${c.esquerda}</button><button class="botao cheio" data-acao="direita">${c.direita}</button>`
     : recuar + cheio('Próxima', 'direita');
 }
+
+/* ---------- Anónimo: dois ecrãs para escrever ---------- */
+let rascunhoAnon = {};
+const chaveCarta = () => (party.anfitriao ? party.idDa(estado.jogo?.carta) : party.ativa?.ultimo?.cartaId);
+const IDEIAS_ANON = {
+  1: ['Mostra a última foto da tua galeria', 'Qual foi o teu pior encontro?', 'Liga a alguém e diz que tens saudades'],
+  2: ['Alguém aqui ainda fala com o ex', 'Alguém aqui tem uma paixão secreta', 'Alguém aqui já mentiu sobre a idade'],
+};
+function ecraAnonimo(quem, passo, rascunho = {}, rodape = '') {
+  const primeiro = passo === 1;
+  const id = primeiro ? 'anon-desafio' : 'anon-verdade';
+  const valor = (primeiro ? rascunho.desafio : rascunho.verdade) ?? '';
+  return `
+    <div class="anon" data-passo="${passo}">
+      <div class="anon-topo">${vez(quem, false)}<span class="anon-passo">${passo} de 2</span></div>
+      <div class="anon-barra" aria-hidden="true"><i></i><i></i></div>
+      <span class="anon-icone" aria-hidden="true">${primeiro ? '🎯' : '🤫'}</span>
+      <h2>${primeiro ? 'Um desafio ou uma pergunta' : 'Uma verdade sobre alguém'}</h2>
+      <p class="anon-ajuda">${primeiro ? 'Para alguém da mesa fazer ou responder.' : 'Algo verdadeiro sobre alguém desta mesa.'} Ninguém vai saber que foste tu.</p>
+      <label class="anon-caixa" for="${id}">
+        <textarea id="${id}" maxlength="200" data-conta placeholder="${primeiro ? 'Escreve aqui o teu desafio ou pergunta…' : 'Escreve aqui a tua verdade…'}">${limpa(valor)}</textarea>
+        <small class="anon-conta">${valor.length}/200</small>
+      </label>
+      <div class="anon-ideias">${IDEIAS_ANON[passo].map((t) => `<button type="button" data-acao="anonIdeia" data-texto="${limpa(t)}">${limpa(t)}</button>`).join('')}</div>
+      <p class="nota">${limpa(rodape)}</p>
+    </div>`;
+}
+/* Contador de letras das caixas de texto */
+document.addEventListener('input', (e) => {
+  if (!e.target.matches?.('textarea[data-conta]')) return;
+  const conta = e.target.parentElement.querySelector('.anon-conta');
+  if (conta) conta.textContent = `${e.target.value.length}/200`;
+});
 
 /* Party: o que um convidado vê em baixo. Só mostra os botões que pode usar. */
 function rodapeConvidado(c) {
@@ -937,6 +973,45 @@ const escolheNivel = () => `
 
 /* Abre a folha com o foco no título: assim o telemóvel não desenha o contorno de foco no primeiro botão. */
 folha.addEventListener('close', () => folha.classList.remove('ranking-entrada'));
+
+/* As folhas fecham-se a arrastar para baixo (como no telemóvel) */
+(() => {
+  let y0 = null, t0 = 0, dy = 0, arrasta = false, engoleClique = false;
+  addEventListener('click', (ev) => { if (engoleClique) { ev.stopPropagation(); ev.preventDefault(); engoleClique = false; } }, true);
+  const larga = (e) => {
+    if (y0 === null) return;
+    const rapido = dy > 40 && dy / (e.timeStamp - t0) > 0.6;
+    y0 = null;
+    if (!arrasta) return;
+    arrasta = false;
+    // Um arrasto não conta como toque num botão
+    engoleClique = true;
+    setTimeout(() => { engoleClique = false; }, 60);
+    if (dy > 110 || rapido) {
+      const fecha = () => { folha.close(); folha.style.transform = ''; folha.style.transition = ''; };
+      if (semMovimento.matches || !folha.animate) return fecha();
+      folha.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(105%)' }], { duration: 180, easing: 'ease-in' }).finished.then(fecha, fecha);
+      folha.style.transform = 'translateY(105%)';
+    } else {
+      folha.style.transition = 'transform .25s cubic-bezier(.2,1.2,.4,1)';
+      folha.style.transform = '';
+    }
+  };
+  folha.addEventListener('pointerdown', (e) => {
+    if (e.button || e.target === folha && e.offsetY < 0) return;
+    if (e.target.closest('textarea, input, .avatares, .ranking')) return; // listas com scroll e caixas de texto não arrastam
+    y0 = e.clientY; t0 = e.timeStamp; dy = 0; arrasta = false;
+    folha.style.transition = '';
+  });
+  addEventListener('pointermove', (e) => {
+    if (y0 === null || !folha.open) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (!arrasta && dy > 10) arrasta = true;
+    if (arrasta) folha.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  addEventListener('pointerup', larga);
+  addEventListener('pointercancel', larga);
+})();
 function abreModal() {
   folha.showModal();
   const titulo = $('h2', folha);
@@ -1305,11 +1380,33 @@ const acoes = {
     }
   },
   envia() {
-    const [desafio, verdade] = [$('#desafio'), $('#verdade')];
-    const curto = [desafio, verdade].find((c) => c.value.trim().length < 5);
-    if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
-    estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
+    const c = estado.jogo.carta, v = $('#anon-verdade');
+    if (!v || v.value.trim().length < 5) { avisa('Escreve pelo menos 5 letras'); return v?.focus(); }
+    estado.jogo.envia(c.desafio, v.value.trim());
     avanca();
+  },
+  /* Anónimo: do 1.º ecrã (desafio ou pergunta) para o 2.º (verdade) */
+  anonSeguinte() {
+    const t = $('#anon-desafio');
+    if (!t || t.value.trim().length < 5) { avisa('Escreve pelo menos 5 letras'); return t?.focus(); }
+    const c = estado.jogo.carta;
+    if (c.tipo === 'escritaParty') rascunhoAnon = { chave: chaveCarta(), desafio: t.value.trim(), rascunho: rascunhoAnon.rascunho };
+    else c.desafio = t.value.trim();
+    mostra('jogo', 'entra');
+    $('#anon-verdade')?.focus();
+  },
+  anonVoltar() {
+    const c = estado.jogo.carta, v = $('#anon-verdade')?.value ?? '';
+    if (c.tipo === 'escritaParty') rascunhoAnon = { chave: chaveCarta(), rascunho: { desafio: rascunhoAnon.desafio, verdade: v } };
+    else { c.rascunho = { desafio: c.desafio, verdade: v }; c.desafio = null; }
+    mostra('jogo', 'regressa');
+  },
+  anonIdeia(el) {
+    const t = $('.anon textarea');
+    if (!t) return;
+    t.value = el.dataset.texto;
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+    t.focus();
   },
 
   /* ---------- Jogo do balão ---------- */
@@ -1625,11 +1722,11 @@ document.addEventListener('click', (e) => {
   if (!el || el.disabled) return;
   const acao = el.dataset.acao;
   if (acao === 'enviaParty') {
-    const [d, v] = [$('#desafio'), $('#verdade')];
-    const curto = [d, v].find((c) => c.value.trim().length < 5);
-    if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
-    el.dataset.desafio = d.value.trim();
+    const v = $('#anon-verdade');
+    if (!v || v.value.trim().length < 5) { avisa('Escreve pelo menos 5 letras'); return v?.focus(); }
+    el.dataset.desafio = rascunhoAnon.desafio;
     el.dataset.verdade = v.value.trim();
+    rascunhoAnon = {};
   }
   // Na party, cada um só mexe nas suas cartas (o anfitrião também)
   if (party.anfitriao && acoesRemotas.has(acao) && !podeFazer(acao, party.eu.id, el.dataset)) return;
