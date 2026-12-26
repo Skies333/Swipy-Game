@@ -1025,6 +1025,17 @@ window.CARTAS = {
   ],
   // Mini-jogos do Mix: [o que têm de fazer, segundos, nível a partir do qual sai (1 leve, 2 atrevido, 3 picante)]
   // Joga-se à vez entre os chamados, sem repetir. Se falharem, bebem.
+  // Jogo do balão: posições em que cada equipa tem de rebentar os balões, sem usar as mãos
+  posicoesBalao: [
+    "Costas com costas",
+    "Barriga com barriga",
+    "Um sentado ao colo do outro",
+    "Abraçados, peito com peito",
+    "Anca com anca, de lado",
+    "Um atrás do outro, peito com costas",
+    "Rabo com rabo",
+  ],
+
   // true no fim: sai com uma letra obrigatória (e pedem-se só 3)
   minijogos: [
     ["Digam 5 marcas de cerveja", 25, 1],

@@ -102,6 +102,8 @@ const fabrica = {
     for (let i = 0; i < 40 && ronda.nivel > nivel; i++) ronda = j.montes.rondas.tira();
     return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
+  /* Jogo do balão: equipas de 2, uma roleta decide a ordem, 1 minuto cada, ganha quem rebentar mais */
+  balao: () => ({ tipo: 'balao', titulo: 'Jogo do balão', figura: 'mix', fase: 'anuncio', equipas: [], atual: null, contagem: 0 }),
   roleta: (j) => ({ tipo: 'roleta', titulo: 'Roleta', figura: 'mix', texto: j.monte('roleta'), volta: 0, escolhido: null }),
   ranking(j, quem = aoAcaso(j.jogadores)) {
     const candidatos = baralha(j.jogadores.filter((x) => x.genero !== quem.genero)).slice(0, 3);
@@ -167,9 +169,12 @@ class Mix extends JogoDeCartas {
     if ((this.poderes?.length ?? 0) < 4 && !saiu(tipoE('poder'), 8)) pesos.poder = 0.3;
     if (!saiu((c) => c.dourada, 30)) pesos.dourada = 0.07;
     if (this.contadas > 6 && !saiu(tipoE('ronda'), 20)) pesos.ronda = 0.2;
+    // Jogo do balão: só com 4 ou mais jogadores, para haver pelo menos 2 equipas
+    if (this.jogadores.length >= 4 && this.contadas > 5 && !saiu(tipoE('balao'), 25)) pesos.balao = 0.12;
     const tipo = comPeso(pesos);
     const nivel = this.nivelAtual;
     if (tipo === 'roleta') return fabrica.roleta(this);
+    if (tipo === 'balao') return fabrica.balao(this);
     if (tipo === 'minijogo') return fabrica.minijogo(this, nivel);
     if (tipo === 'duelo') return fabrica.duelo(this, nivel);
     if (tipo === 'votacao') return fabrica.votacao(this, nivel);

@@ -350,6 +350,7 @@ const party = {
         jogadores: estado.jogadores,
         pontos: estado.pontos,
         penalizacao: estado.penalizacao,
+        pontosBalao: estado.pontosBalao,
         jogo: j && {
           carta: j.carta,
           jogadores: j.jogadores,
@@ -401,6 +402,7 @@ const party = {
     estado.jogadores = msg.jogadores;
     estado.pontos = msg.pontos ?? {};
     estado.penalizacao = msg.penalizacao ?? estado.penalizacao;
+    estado.pontosBalao = msg.pontosBalao ?? estado.pontosBalao;
     estado.modo = msg.modo ? modo(msg.modo) : null;
     estado.jogo = msg.jogo && { ...hidrata(msg.jogo), historico: [], segue() {}, recua() {} };
     const pontosMudaram = JSON.stringify([antes?.pontos, antes?.penalizacao]) !== JSON.stringify([msg.pontos, msg.penalizacao]);
@@ -449,7 +451,7 @@ let jogadaDe = null;
 const quemJoga = () => jogadaDe ?? party.eu?.id;
 
 /* Jogadas que um convidado pode pedir, e as que passam a carta */
-const acoesRemotas = new Set(['direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
+const acoesRemotas = new Set(['balaoEquipas', 'balaoGira', 'balaoComeca', 'balaoAcaba', 'balaoConta', 'balaoGuarda', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
   'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'fechaVotos', 'reinicia']);
 const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 'reinicia']);
 
@@ -471,6 +473,8 @@ function podeFazer(acao, id, dados = {}) {
     case 'iniciaMini': case 'ganhou': case 'perdeu': return c.equipa?.some(e);
     case 'usarPoder': return e(j.poderes?.[+dados.i]?.dono);
     case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': return true;
+    // Jogo do balão: a equipa que está a jogar controla o tempo e o resultado
+    case 'balaoComeca': case 'balaoAcaba': case 'balaoConta': case 'balaoGuarda': return c.tipo === 'balao' && c.equipas[c.atual]?.membros.some(e);
     default: return false;
   }
 }

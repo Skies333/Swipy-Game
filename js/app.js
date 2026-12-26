@@ -13,6 +13,8 @@ const estado = {
   /* Ranking dos desafios: pontos por jogador (id: número). Não tem nada a ver com bebidas. */
   pontos: (() => { try { localStorage.removeItem('swipy-golos'); return JSON.parse(localStorage.getItem('swipy-pontos')) || {}; } catch { return {}; } })(),
   /* Pontos perdidos por quem passa um desafio (configurável no ranking) */
+  /* Pontos que cada vencedor do jogo do balão recebe (configurável no ranking) */
+  pontosBalao: (() => { try { return +localStorage.getItem('swipy-pontos-balao') || 20; } catch { return 20; } })(),
   penalizacao: (() => { try { localStorage.removeItem('swipy-penalizacao'); return +localStorage.getItem('swipy-penalizacao-golos') || 2; } catch { return 2; } })(),
 };
 const ecra = $('#ecra');
@@ -285,6 +287,62 @@ const cartas = {
       <p class="etiqueta-carta">Nova regra para as próximas 10 cartas</p>
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`,
 
+  balao(c) {
+    const equipa = (e, i, extra = '') => `
+      <li class="balao-equipa ${extra}" data-i="${i}">
+        <span class="balao-caras">${e.membros.map((j) => retrato(j)).join('')}</span>
+        <b>${nomes(e.membros)}</b>
+        ${e.baloes != null ? `<span class="balao-n">${BALAO}${e.baloes}</span>` : extra.includes('fora') ? '' : '<small>por jogar</small>'}
+      </li>`;
+    const atual = c.equipas[c.atual];
+    const podeContar = !party.convidado || podeFazer('balaoConta', party.eu.id);
+    switch (c.fase) {
+      case 'anuncio': return `
+      <div class="balao-baloes" aria-hidden="true">${BALAO}${BALAO}${BALAO}</div>
+      <p class="etiqueta-carta">Jogo de equipas</p>
+      <h2 class="balao-titulo">É hora do jogo do balão!</h2>
+      <p>Equipas de 2, sorteadas. Cada equipa tem 1 minuto para rebentar o máximo de balões na posição que lhe calhar, sem usar as mãos.</p>
+      <p class="mini-regra">Preparem os balões! A equipa que rebentar mais ganha ${estado.pontosBalao} pontos para cada um.</p>`;
+      case 'equipas': return `
+      <h2>${c.equipas.some((e) => e.baloes != null) ? 'Resultados até agora' : 'As equipas'}</h2>
+      <ul class="balao-lista">${c.equipas.map((e, i) => equipa(e, i)).join('')}</ul>
+      <p class="mini-regra">A roleta escolhe quem joga. Cada equipa joga uma vez.</p>`;
+      case 'sorteio': return `
+      <h2>${c.sorteio.desempate ? 'Desempate!' : 'Quem joga a seguir?'}</h2>
+      <ul class="balao-lista sorteio">${c.sorteio.lista.map((i) => equipa(c.equipas[i], i, 'fora')).join('')}</ul>
+      <p class="mini-regra" role="status">A roleta está a girar…</p>`;
+      case 'escolhida': case 'a contar': return `
+      <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
+      <h2>Joga ${nomes(atual.membros)}</h2>
+      <p class="balao-posicao">Posição: <b>${atual.posicao}</b></p>
+      <div class="mini-tempo" data-fase="${c.fase === 'a contar' ? 'a contar' : 'pronto'}" style="--p:${c.fase === 'a contar' ? (c.restante / 60) * 100 : 100}">
+        <b id="tempo">${c.fase === 'a contar' ? c.restante : 60}</b>${c.fase === 'a contar' ? '' : '<small>segundos</small>'}</div>
+      <p class="mini-regra">Sem mãos! Só vale rebentar na posição.</p>`;
+      case 'registo': return `
+      <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
+      <h2>Quantos balões rebentaram?</h2>
+      <p class="mini-quem">${nomes(atual.membros)}</p>
+      <div class="balao-contador">
+        ${podeContar ? '<button class="redondo grande" data-acao="balaoConta" data-d="-1" aria-label="Menos um balão">−</button>' : ''}
+        <output aria-live="polite">${c.contagem}</output>
+        ${podeContar ? '<button class="redondo grande" data-acao="balaoConta" data-d="1" aria-label="Mais um balão">+</button>' : ''}
+      </div>`;
+      case 'desempate': return `
+      <h2>Empate com ${c.equipas[c.empatadas[0]].baloes} balões!</h2>
+      <ul class="balao-lista">${c.empatadas.map((i) => equipa(c.equipas[i], i)).join('')}</ul>
+      <p class="mini-regra">Regra do desempate: a roleta escolhe a equipa vencedora.</p>`;
+      case 'fim': {
+        const ordem = c.equipas.map((e, i) => i).sort((a, b) => (b === c.vencedora) - (a === c.vencedora) || c.equipas[b].baloes - c.equipas[a].baloes);
+        const venc = c.equipas[c.vencedora];
+        return `
+      <div class="rei-retrato balao-vencedores">${COROA}<p class="dupla grande">${venc.membros.map((j) => retrato(j)).join('')}</p></div>
+      <h2 class="rei-titulo">Ganharam ${nomes(venc.membros)}!</h2>
+      <p>${c.empatadas ? `Empate com ${venc.baloes} balões, decidido na roleta. ` : ''}+${estado.pontosBalao} pontos para cada um.</p>
+      <ul class="balao-lista classificacao">${ordem.map((i, k) => equipa(c.equipas[i], i, k === 0 ? 'ganhou' : '')).join('')}</ul>`;
+      }
+    }
+    return '';
+  },
   rei: (c) => `
       <div class="rei-retrato">${COROA}${retrato(c.rei, 'enorme')}</div>
       <p class="etiqueta-carta">Novo líder com ${c.pontos} pontos</p>
@@ -397,7 +455,7 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -420,6 +478,7 @@ function guardaPontos() {
   try {
     localStorage.setItem('swipy-pontos', JSON.stringify(estado.pontos));
     localStorage.setItem('swipy-penalizacao-golos', estado.penalizacao);
+    localStorage.setItem('swipy-pontos-balao', estado.pontosBalao);
     if (estado.rei) localStorage.setItem('swipy-rei', estado.rei); else localStorage.removeItem('swipy-rei');
   } catch { /* sem armazenamento */ }
 }
@@ -503,7 +562,7 @@ function folhaRanking() {
   return `
     <div class="ranking-icone" aria-hidden="true">${TROFEU}</div>
     <h2 id="folha-titulo">Ranking de pontos</h2>
-    <p class="ranking-nota">Perguntas e desafios <b>+${PONTOS.desafio}</b> · Picante <b>+${PONTOS.picante}</b> · ganhar um duelo <b>+${PONTOS.duelo}</b> · mais votado <b>+${PONTOS.votado}</b>. Passar custa <b>${custoPasso()} pontos</b> e bebes na mesma.</p>
+    <p class="ranking-nota">Perguntas e desafios <b>+${PONTOS.desafio}</b> · Picante <b>+${PONTOS.picante}</b> · ganhar um duelo <b>+${PONTOS.duelo}</b> · mais votado <b>+${PONTOS.votado}</b> · jogo do balão <b>+${estado.pontosBalao}</b>. Passar custa <b>${custoPasso()} pontos</b> e bebes na mesma.</p>
     <ol class="ranking">${lista.map((j) => {
       const lugar = lugarDe(j), n = pontosDe(j);
       return `
@@ -513,6 +572,12 @@ function folhaRanking() {
         <span class="ranking-pontos${n < 0 ? ' negativo' : ''}"><b>${comSinal(n)}</b><small>${Math.abs(n) === 1 ? 'ponto' : 'pontos'}</small></span>
       </li>`;
     }).join('')}</ol>
+    <div class="penalizacao">
+      <span><b>Jogo do balão</b><small>Pontos para cada vencedor${mexe ? '' : ' · definidos pelo anfitrião'}</small></span>
+      ${mexe ? `<button class="redondo pequeno" data-acao="pontosBalao" data-n="-1" aria-label="Menos pontos no jogo do balão" ${estado.pontosBalao <= 5 ? 'disabled' : ''}>−</button>` : ''}
+      <output aria-live="polite">${estado.pontosBalao}<small>pontos</small></output>
+      ${mexe ? `<button class="redondo pequeno" data-acao="pontosBalao" data-n="1" aria-label="Mais pontos no jogo do balão" ${estado.pontosBalao >= 100 ? 'disabled' : ''}>+</button>` : ''}
+    </div>
     <div class="penalizacao">
       <span><b>Penalização por passar</b><small>${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'} = ${custoPasso()} pontos${mexe ? '' : ' · definida pelo anfitrião'}</small></span>
       ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="-1" aria-label="Menos golos de penalização" ${estado.penalizacao <= 1 ? 'disabled' : ''}>−</button>` : ''}
@@ -595,6 +660,16 @@ function controlos(c, podeRecuar) {
     case 'regra': return cheio('Aceitar a regra', 'direita');
     case 'poder': return cheio('Poder usado', 'direita');
     case 'rei': return cheio('A mesa cumpriu', 'direita');
+    case 'balao': return {
+      anuncio: cheio('Fazer as equipas', 'balaoEquipas'),
+      equipas: cheio(c.equipas.some((e) => e.baloes != null) ? 'Girar para a próxima equipa' : 'Girar a roleta', 'balaoGira'),
+      sorteio: '<p class="nota">A sortear…</p>',
+      escolhida: cheio('Começar 1 minuto', 'balaoComeca'),
+      'a contar': cheio('Acabámos antes', 'balaoAcaba'),
+      registo: cheio('Guardar resultado', 'balaoGuarda'),
+      desempate: cheio('Girar o desempate', 'balaoGira'),
+      fim: cheio('Voltar ao Swipy', 'direita'),
+    }[c.fase];
     case 'ronda': return cheio('Começar a ronda', 'direita');
     case 'votoParty': case 'escritaParty': {
       const eu = euJogador(), jogo = estado.jogo.jogadores;
@@ -644,6 +719,11 @@ function rodapeConvidado(c) {
     case 'roleta': return c.escolhido ? passa : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
+    case 'balao': {
+      const acao = { anuncio: 'balaoEquipas', equipas: 'balaoGira', escolhida: 'balaoComeca', 'a contar': 'balaoAcaba', registo: 'balaoGuarda', desempate: 'balaoGira', fim: 'direita' }[c.fase];
+      if (c.fase === 'sorteio') return controlos(c);
+      return acao && pode(acao) ? controlos(c) : espera(c.fase === 'a contar' ? 'Força, equipa!' : `${anfitriao?.nome ?? 'O anfitrião'} continua o jogo`);
+    }
     case undefined: case null:
       return pode('direita') ? controlos(c, false)
         : espera(c.quem ? `Quem passa a carta é ${artigo(c.quem, 'a', 'o')} ${c.quem.nome}` : `${anfitriao?.nome ?? 'O anfitrião'} passa a carta`);
@@ -657,7 +737,8 @@ function depoisDeDesenhar() {
   clearInterval(relogioConvidado);
   const c = estado.jogo?.carta;
   if (!c) return;
-  if (c.tipo === 'minijogo' && c.fase === 'a contar') {
+  if (c.tipo === 'balao' && c.fase === 'sorteio') animaSorteio(c);
+  if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar') {
     const fim = c.fim + (party.ativa?.desvio ?? 0);
     const conta = () => {
       const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
@@ -679,6 +760,37 @@ function depoisDeDesenhar() {
     disco.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${c.alvo}deg)` }],
       { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)', fill: 'forwards' });
   }
+}
+
+/* ---------- Jogo do balão ---------- */
+const BALAO = '<svg class="balao-icone" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 2C6.5 2 3 6.4 3 11.5 3 17.6 8 22 12 23c4-1 9-5.4 9-11.5C21 6.4 17.5 2 12 2z" fill="currentColor"/><path d="M10.5 23h3l-1.5 2.2z" fill="currentColor"/><path d="M12 25.5c-1.5 2 1.5 3-.5 5.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="8.5" cy="8" rx="1.8" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 8.5 8)"/></svg>';
+/* A roleta das equipas: a luz salta de equipa em equipa, cada vez mais devagar, até parar na escolhida */
+let ultimoSorteio;
+function animaSorteio(c) {
+  const itens = [...ecra.querySelectorAll('.balao-lista.sorteio li')];
+  if (!itens.length) return;
+  const final = c.sorteio.alvo;
+  if (ultimoSorteio === c.sorteio.id || semMovimento.matches) { itens[final]?.classList.add('acesa'); return; }
+  ultimoSorteio = c.sorteio.id;
+  const voltas = itens.length * 3 + final;
+  let passo = 0;
+  const acende = () => {
+    if (!itens[0].isConnected) return;
+    itens.forEach((li, k) => li.classList.toggle('acesa', k === passo % itens.length));
+    if (passo++ >= voltas) return;
+    setTimeout(acende, 50 + 260 * (passo / voltas) ** 2.2);
+  };
+  acende();
+}
+/* Termina o jogo do balão: pontos para a equipa vencedora (uma vez só) */
+function terminaBalao(c) {
+  c.fase = 'fim';
+  if (!c.pontuada) {
+    c.pontuada = true;
+    daPontos(c.equipas[c.vencedora].membros, estado.pontosBalao);
+  }
+  som.resultado();
+  navigator.vibrate?.([80, 40, 80]);
 }
 
 /* ---------- Navegação ---------- */
@@ -718,6 +830,7 @@ function mostra(nome, entrada) {
     if (entrada) carta.classList.add(entrada);
     if (carta.hasAttribute('data-arrasta') && (!party.convidado || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
     if (party.convidado) depoisDeDesenhar();
+    else if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'sorteio') animaSorteio(estado.jogo.carta);
   }
   if (party.anfitriao) party.difunde();
 }
@@ -948,10 +1061,10 @@ const refresca = () => mostra('jogo');
 const avanca = () => { som.carta(estado.modo.id); $('#aviso').innerHTML = ''; mostra('jogo', 'entra'); };
 /* Redesenhar perde o foco do teclado; isto devolve-o ao mesmo botão. */
 function refrescaEm(alvo) {
-  const seletor = Object.entries(alvo.dataset).filter(([k]) => ['acao', 'id', 'i', 'escolha'].includes(k))
+  const seletor = Object.entries(alvo.dataset).filter(([k]) => ['acao', 'id', 'i', 'escolha', 'd'].includes(k))
     .map(([k, v]) => `[data-${k}="${v}"]`).join('');
   refresca();
-  $(seletor)?.focus({ preventScroll: true });
+  if (seletor) $(seletor)?.focus({ preventScroll: true });
 }
 
 const acoes = {
@@ -1134,6 +1247,97 @@ const acoes = {
     if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
     estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
     avanca();
+  },
+
+  /* ---------- Jogo do balão ---------- */
+  balaoEquipas() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'anuncio') return;
+    // Duplas ao acaso; com um número ímpar, o que sobra junta-se a uma equipa ao acaso (fica de 3)
+    const mesa = baralha(estado.jogadores);
+    const equipas = [];
+    for (let i = 0; i + 1 < mesa.length; i += 2) equipas.push({ membros: [mesa[i], mesa[i + 1]], baloes: null });
+    if (mesa.length % 2) aoAcaso(equipas).membros.push(mesa.at(-1));
+    Object.assign(c, { equipas, fase: 'equipas' });
+    avanca();
+  },
+  balaoGira() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'equipas' && c.fase !== 'desempate') return;
+    const desempate = c.fase === 'desempate';
+    const lista = desempate ? c.empatadas : c.equipas.map((e, i) => i).filter((i) => c.equipas[i].baloes == null);
+    c.sorteio = { lista, alvo: Math.floor(Math.random() * lista.length), id: Date.now(), desempate };
+    c.fase = 'sorteio';
+    mostra('jogo');
+    som.gira();
+    setTimeout(() => {
+      if (estado.jogo?.carta !== c || c.fase !== 'sorteio') return;
+      const escolhida = c.sorteio.lista[c.sorteio.alvo];
+      if (c.sorteio.desempate) { c.vencedora = escolhida; terminaBalao(c); }
+      else {
+        c.atual = escolhida;
+        c.equipas[escolhida].posicao = aoAcaso(CARTAS.posicoesBalao);
+        c.fase = 'escolhida';
+        som.resultado();
+      }
+      mostra('jogo');
+    }, semMovimento.matches ? 300 : 2900);
+  },
+  balaoComeca() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'escolhida') return;
+    Object.assign(c, { fase: 'a contar', tempo: 60, fim: Date.now() + 60000, restante: 60 });
+    mostra('jogo');
+    som.gira();
+    const relogio = setInterval(() => {
+      if (estado.jogo?.carta !== c || c.fase !== 'a contar') return clearInterval(relogio);
+      const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
+      if (r !== c.restante) {
+        c.restante = r;
+        if (atual === 'jogo') {
+          const t = $('#tempo'), anel = $('.mini-tempo');
+          if (t) t.textContent = r;
+          anel?.style.setProperty('--p', (r / 60) * 100);
+          if (r <= 10 && r > 0) anel?.classList.add('urgente');
+        }
+      }
+      if (!r) {
+        clearInterval(relogio);
+        Object.assign(c, { fase: 'registo', contagem: 0 });
+        if (atual === 'jogo') mostra('jogo'); else party.difunde();
+        som.mina(true);
+        navigator.vibrate?.([120, 60, 120]);
+      }
+    }, 200);
+  },
+  balaoAcaba() {
+    const c = estado.jogo.carta;
+    if (c.fase === 'a contar') { Object.assign(c, { fase: 'registo', contagem: 0 }); mostra('jogo'); }
+  },
+  balaoConta(el) {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'registo') return;
+    c.contagem = Math.max(0, Math.min(99, c.contagem + (+el.dataset.d > 0 ? 1 : -1)));
+    refrescaEm(el);
+  },
+  balaoGuarda() {
+    const c = estado.jogo.carta;
+    if (c.fase !== 'registo') return;
+    c.equipas[c.atual].baloes = c.contagem;
+    c.atual = null;
+    if (c.equipas.some((e) => e.baloes == null)) c.fase = 'equipas';
+    else {
+      const max = Math.max(...c.equipas.map((e) => e.baloes));
+      const empatadas = c.equipas.map((e, i) => i).filter((i) => c.equipas[i].baloes === max);
+      if (empatadas.length > 1) Object.assign(c, { fase: 'desempate', empatadas });
+      else { c.vencedora = empatadas[0]; terminaBalao(c); }
+    }
+    avanca();
+  },
+  pontosBalao(el) {
+    estado.pontosBalao = Math.min(100, Math.max(5, estado.pontosBalao + (+el.dataset.n > 0 ? 5 : -5)));
+    guardaPontos();
+    atualizaRanking();
   },
 
   /* ---------- Ranking ---------- */
