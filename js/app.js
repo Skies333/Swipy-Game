@@ -433,8 +433,8 @@ function faixaRanking() {
   if (!MODOS_COM_DESAFIOS.includes(estado.modo?.id)) return '';
   const top = ordemRanking().slice(0, 3);
   if (!top.length) return '';
-  return `<button class="faixa-ranking" data-acao="verRanking" aria-label="Ver o ranking dos desafios">${TROFEU}${top.map((j) => `
-    <span class="faixa-jogador" data-lugar="${lugarDe(j)}">${retrato(j)}<b${pontosDe(j) < 0 ? ' class="negativo"' : ''}>${comSinal(pontosDe(j))}</b></span>`).join('')}</button>`;
+  return `<div class="faixa-linha"><button class="faixa-ranking" data-acao="verRanking" aria-label="Ver o ranking dos desafios">${TROFEU}${top.map((j) => `
+    <span class="faixa-jogador" data-lugar="${lugarDe(j)}">${retrato(j)}<b${pontosDe(j) < 0 ? ' class="negativo"' : ''}>${comSinal(pontosDe(j))}</b></span>`).join('')}</button></div>`;
 }
 function folhaRanking() {
   const lista = ordemRanking();
@@ -465,7 +465,7 @@ function folhaRanking() {
 /* Redesenha o ranking. Com a folha aberta, as linhas deslizam para o novo lugar e as barras crescem ou encolhem. */
 function atualizaRanking(quem) {
   if (party.anfitriao) party.difunde();
-  const faixa = $('.carta .faixa-ranking');
+  const faixa = $('.carta .faixa-linha');
   if (faixa) {
     faixa.outerHTML = faixaRanking();
     if (quem) $('.carta .faixa-ranking')?.classList.add('mexeu');

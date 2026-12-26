@@ -726,12 +726,14 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .foto-ou { margin: 14px 0 -6px; }
 
 /* ---------- Ranking dos desafios ---------- */
+/* A faixa ocupa sempre uma linha só para ela, centrada por baixo do título, em todas as cartas */
+.faixa-linha { order: 3; flex-basis: 100%; display: flex; justify-content: center; }
 .faixa-ranking {
-  order: 3; display: flex; align-items: center; gap: 4px; margin: 2px auto 0; padding: 3px 10px 3px 6px; min-height: 36px;
+  display: flex; align-items: center; gap: 4px; margin: 2px auto 0; padding: 3px 10px 3px 6px; min-height: 36px;
   border-radius: 20px; background: #00000047; box-shadow: inset 0 0 0 1.5px #ffffff26; transition: transform .12s;
 }
 .faixa-ranking:active { transform: scale(.95); }
-.faixa-ranking + .barra-mix { margin-top: 2px; }
+.faixa-linha + .barra-mix { margin-top: 2px; }
 .faixa-ranking .trofeu { width: 22px; height: 22px; margin-right: 2px; }
 .faixa-jogador { display: flex; align-items: center; gap: 3px; padding-right: 4px; }
 .faixa-jogador .retrato { width: 26px; height: 26px; padding: 1.5px; }
