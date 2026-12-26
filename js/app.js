@@ -349,7 +349,6 @@ const cartas = {
       <p class="mini-quem">${c.equipa.length === estado.jogadores.length ? 'Joga a mesa toda' : nomes(c.equipa)}</p>
       ${comeca(c.equipa[0])}
       <p class="texto mini-texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
-      ${c.letra ? `<p class="mini-letra">Só valem respostas começadas por <b>${c.letra}</b></p>` : ''}
       <div class="mini-tempo" data-fase="${c.fase}" style="--p:${c.fase === 'a contar' ? (c.restante / c.tempo) * 100 : c.fase === 'pronto' ? 100 : 0}">
         <b id="tempo">${c.fase === 'tempo' ? 'Tempo!' : c.fase === 'a contar' ? c.restante : c.tempo}</b>${c.fase === 'pronto' ? '<small>segundos</small>' : ''}</div>
       <p class="mini-regra">À vez, sem repetir. Se falharem, bebem 2 golos cada.</p>`,

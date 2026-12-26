@@ -67,7 +67,7 @@ const fabrica = {
     let [texto, tempo, , comLetra] = carta;
     // Com letra fica mais difícil: só valem respostas começadas por ela, e pedem-se 3
     const letra = comLetra ? aoAcaso([...'ABCDFGLMPRST']) : null;
-    if (letra) texto = texto.replace(/^Digam \d+/, 'Digam 3');
+    if (letra) texto = `${texto.replace(/^Digam \d+/, 'Digam 3')} a começar pela letra ${letra}`;
     const todos = j.jogadores.length <= 3 || Math.random() < 0.25;
     const equipa = todos ? baralha(j.jogadores) : baralha(j.jogadores).slice(0, 2 + Math.floor(Math.random() * Math.min(3, j.jogadores.length - 2)));
     return { tipo: 'minijogo', titulo: 'Mini-jogo', figura: 'mix', texto, tempo, equipa, letra, fase: 'pronto' };
