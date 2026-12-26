@@ -375,7 +375,11 @@ const cartas = {
       return `
       <div class="batata-dono">${retrato(com, 'enorme')}${img('batata', 'batata-mini arde')}</div>
       <h2 class="batata-nome">${limpa(com.nome)}</h2>
-      <div class="mini-tempo" data-fase="a contar" style="--p:${(r / c.tempo) * 100}"><b id="tempo">${r}</b></div>
+      <div class="mini-tempo batata-fogo" data-fase="a contar" style="--p:${(r / c.tempo) * 100}">
+        <b id="tempo">${r}</b>
+        ${'<i aria-hidden="true"></i>'.repeat(12)}
+        ${img('faisca', 'faisca')}
+      </div>
       <p class="batata-tema pequeno">${limpa(c.tema)} · <b>${c.letra}</b></p>`;
     }
     return `
@@ -992,6 +996,8 @@ function mostra(nome, entrada) {
   document.body.dataset.ecra = nome;
   // Redesenhar a mesma carta não apaga o que se está a escrever
   const campos = !mudou && nome === 'jogo' ? [...ecra.querySelectorAll('textarea')].map((t) => [t.id, t.value, t === document.activeElement]) : [];
+  const impacto = nome === 'jogo' && estado.jogo.carta.tipo === 'batata' && estado.jogo.carta.fase === 'rebentou'
+    ? $('.batata-fogo .faisca')?.getBoundingClientRect() : null;
   ecra.innerHTML = ecras[nome]();
   for (const [id, valor, focado] of campos) {
     const t = document.getElementById(id);
@@ -1010,6 +1016,11 @@ function mostra(nome, entrada) {
     if (entrada) carta.classList.add(entrada);
     if (carta.hasAttribute('data-arrasta') && (!party.ativa || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
     if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'formacao') animaPares(estado.jogo.carta);
+    if (impacto) {
+      carta.classList.add('impacto');
+      explosaoBatata(impacto);
+    }
+    if (estado.jogo.carta.tipo === 'batata' && estado.jogo.carta.fase === 'a arder') acendeFaisca(estado.jogo.carta);
     if (party.convidado) depoisDeDesenhar();
     else if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'sorteio') animaSorteio(estado.jogo.carta);
   }

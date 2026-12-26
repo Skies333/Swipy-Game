@@ -988,3 +988,30 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 .batata .mini-tempo { margin: 4px auto 14px; }
 .batata-tema.pequeno b { color: #ffb347; }
 @media (prefers-reduced-motion: reduce) { .batata-dono .retrato.enorme, .batata-dono .batata-mini { animation: none; } }
+
+.batata .mini-tempo.batata-fogo {
+  flex: none; margin: 22px auto 28px; transition: none;
+  background: radial-gradient(closest-side, #1c0833 82%, transparent 84%),
+    conic-gradient(#ffdf56, #ff7124 calc(var(--fogo, var(--p)) * .65%), #ff2b70 calc(var(--fogo, var(--p)) * 1%), #ffffff1f 0);
+}
+.batata-fogo .faisca, .batata-fogo i {
+  position: absolute; left: 50%; top: 50%; pointer-events: none;
+  width: 7px; height: 7px; border-radius: 50%; background: #ffe064; box-shadow: 0 0 8px #ff7c15;
+}
+.batata-fogo i:nth-child(even) { background: #ff9225; }
+.batata-fogo .faisca {
+  width: 50px; height: auto; border-radius: 0; background: none;
+  box-shadow: none; filter: drop-shadow(0 0 6px #ff9619);
+}
+.explosao-batata { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .batata.impacto .miolo { animation: revela-batata .45s .35s backwards; }
+}
+@keyframes revela-batata { from { opacity: 0; transform: scale(.82); } }
+@media (prefers-reduced-motion: reduce) {
+  .batata-fogo i, .batata-fogo .faisca { display: none; }
+}
+@media (max-height: 700px) {
+  .batata .mini-tempo.batata-fogo { width: 104px; height: 104px; margin: 16px auto 20px; }
+  .batata-fogo .faisca { width: 42px; }
+}

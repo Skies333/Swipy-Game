@@ -140,3 +140,97 @@ function abertura() {
   window.addEventListener('hashchange', sair);
   setTimeout(sair, 1800);
 }
+
+/* A faísca mantém a trajetória quando a carta muda de mãos. */
+function acendeFaisca(c) {
+  const palco = $('.batata-fogo');
+  if (!palco || semMovimento.matches) return;
+  const estrela = palco.querySelector('.faisca');
+  const brasas = [...palco.querySelectorAll('i')];
+  const duracao = c.tempo * 1000;
+  const fim = c.fim + (party.ativa?.desvio ?? 0);
+  function quadro() {
+    if (!palco.isConnected || semMovimento.matches) return;
+    const falta = Math.max(0, fim - Date.now());
+    const raio = palco.clientWidth * .46;
+    const progresso = Math.min(1, falta / duracao);
+    palco.style.setProperty('--fogo', progresso * 100);
+    function move(el, atraso) {
+      const a = 2 * Math.PI * progresso - Math.PI / 2 + atraso * .0022;
+      const r = Math.min(1, (falta + atraso * .38) / 320);
+      const x = Math.cos(a) * raio * r;
+      const y = Math.sin(a) * raio * r;
+      const escala = atraso ? 1 - atraso / 490 : 1 + .07 * Math.sin(falta / 110) + .28 * (1 - r);
+      el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${Math.sin(falta / 190) * 12}deg) scale(${escala})`;
+    }
+    move(estrela, 0);
+    brasas.forEach((el, i) => move(el, 34 * (i + 1)));
+    if (falta > 0) requestAnimationFrame(quadro);
+  }
+  quadro();
+}
+
+/* Uma única expansão de fogo, seguida de um anel e brasas em queda. */
+function explosaoBatata(origem) {
+  if (semMovimento.matches || document.hidden) return;
+  const tela = document.createElement('canvas');
+  const g = tela.getContext('2d');
+  if (!g) return;
+  tela.className = 'explosao-batata';
+  tela.setAttribute('aria-hidden', 'true');
+  document.body.append(tela);
+  const w = tela.clientWidth, h = tela.clientHeight;
+  const escala = Math.min(devicePixelRatio || 1, 1.5, 1500 / Math.max(w, h));
+  tela.width = Math.round(w * escala);
+  tela.height = Math.round(h * escala);
+  g.scale(escala, escala);
+  const x = origem.left + origem.width / 2, y = origem.top + origem.height / 2;
+  const alcance = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+  const cores = ['#fff8b0', '#ffbc21', '#ff5431', '#ff3596'];
+  const raios = Array.from({length: 68}, (_, i) => ({
+    a: (i + Math.random()) * Math.PI * 2 / 68, v: .32 + Math.random() * .96,
+    largura: 2 + Math.random() * 6, cor: cores[i % cores.length]
+  }));
+  const inicio = performance.now();
+  function quadro(agora) {
+    const t = Math.min(1, Math.max(0, (agora - inicio) / 1150));
+    if (t >= 1 || semMovimento.matches || atual !== 'jogo' || !$('.batata .rebentou')) {
+      tela.remove();
+      return;
+    }
+    g.clearRect(0, 0, w, h);
+    const onda = 1 - (1 - t) ** 4;
+    const r = 16 + alcance * onda * 1.55;
+    g.globalAlpha = Math.min(1, Math.max(0, (.61 - t) * 3));
+    const fogo = g.createRadialGradient(x, y, 0, x, y, r);
+    fogo.addColorStop(0, '#fffac1');
+    fogo.addColorStop(.24, '#ffdb42');
+    fogo.addColorStop(.53, '#ff7124');
+    fogo.addColorStop(.79, '#f62569');
+    fogo.addColorStop(1, '#f6256900');
+    g.fillStyle = fogo;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#fff6b4';
+    g.lineWidth = 2 + 11 * (1 - onda);
+    g.beginPath();
+    g.arc(x, y, r * .68, 0, Math.PI * 2);
+    g.stroke();
+    g.lineCap = 'round';
+    g.globalAlpha = Math.min(1, (1 - t) * 2);
+    for (const p of raios) {
+      const d = alcance * p.v * (1 - (1 - t) ** 2);
+      const dx = Math.cos(p.a), dy = Math.sin(p.a);
+      const ponta = 4 + 56 * (1 - onda);
+      const queda = h * .44 * t * t;
+      g.strokeStyle = p.cor;
+      g.lineWidth = p.largura * (1 - .7 * t);
+      g.beginPath();
+      g.moveTo(x + dx * d, y + dy * d + queda);
+      g.lineTo(x + dx * (d + ponta), y + dy * (d + ponta) + queda);
+      g.stroke();
+    }
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+  setTimeout(() => tela.remove(), 1300);
+}
