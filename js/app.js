@@ -14,7 +14,18 @@ const folha = $('#folha');
 const img = (nome, classe, texto = '') => `<img class="${classe}" src="img/${nome}.webp?v=${nome === 'mix' ? 28 : 7}" alt="${texto}" draggable="false">`;
 const logotipo = `<span class="logo">${img('logo', 'letras', 'Swipy')}</span>`;
 const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'aceso' : ''}">${icone('chama')}</i>`).join('')}</span>`;
-const retrato = (j, classe = '') => `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp?v=7" alt="" draggable="false">`;
+const retrato = (j, classe = '') => fotoValida(j.foto)
+  ? `<img class="retrato foto ${classe}" data-genero="${j.genero}" src="${j.foto}" alt="" draggable="false">`
+  : `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp?v=7" alt="" draggable="false">`;
+const CAMARA = '<svg class="icone-camara" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 015.5 6H8l1.6-2h4.8L16 6h2.5A2.5 2.5 0 0121 8.5v9a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg>';
+/* Botões para tirar ou tirar fora a foto, nas folhas de avatares. id 'eu' é este telemóvel na party. */
+const opcoesFoto = (j, id) => `
+  <div class="foto-opcoes">
+    <label class="botao quente tirar-foto">${CAMARA}${j.foto ? 'Tirar outra foto' : 'Tirar foto'}
+      <input type="file" accept="image/*" capture="user" data-foto="${id}" class="escondido"></label>
+    ${j.foto ? `<button class="botao escuro" data-acao="tiraFoto" data-id="${id}">Remover a foto</button>` : ''}
+  </div>
+  <p class="nota centro foto-ou">ou escolhe um avatar</p>`;
 /* O jogador que se está a juntar: género escolhido e o avatar que vai receber. */
 const novo = { genero: null, avatar: null };
 const previa = () => novo.genero
@@ -82,8 +93,8 @@ const ecras = {
       ${lista.length ? `<ul class="jogadores">${lista.map((j) => `
         <li><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
           <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
-        <p class="nota">Toca na cara para mudar o avatar.</p>`
-      : `<p class="nota">Escolhe Mulher ou Homem, escreve o nome e toca em +. Toca na cara para trocar de avatar.</p>`}
+        <p class="nota">Toca na cara para mudar o avatar ou tirar uma foto.</p>`
+      : `<p class="nota">Escolhe Mulher ou Homem, escreve o nome e toca em +. Depois toca na cara para trocar de avatar ou tirar uma foto.</p>`}
       <footer class="rodape"><button class="botao cheio" data-acao="vai" data-para="jogos" ${falta > 0 ? 'disabled' : ''}>${
         falta > 0 ? (falta === 2 ? 'Faltam 2 jogadores' : 'Falta 1 jogador') : `Continuar com ${lista.length}`}</button></footer>
     </section>`;
@@ -614,8 +625,9 @@ function abreAvatares(j) {
   folha.innerHTML = `
     ${retrato(j, 'enorme')}
     <h2 id="folha-titulo">${limpa(j.nome)}</h2>
+    ${opcoesFoto(j, j.id)}
     <div class="avatares">${AVATARES[j.genero].map((a) => `
-      <button data-acao="avatar" data-id="${j.id}" data-avatar="${a}" aria-pressed="${a === j.avatar}" aria-label="Avatar ${a.slice(1)}">${retrato({ ...j, avatar: a })}</button>`).join('')}</div>
+      <button data-acao="avatar" data-id="${j.id}" data-avatar="${a}" aria-pressed="${!j.foto && a === j.avatar}" aria-label="Avatar ${a.slice(1)}">${retrato({ ...j, foto: null, avatar: a })}</button>`).join('')}</div>
     <button class="botao cheio" data-acao="fecha">Pronto</button>`;
   if (!folha.open) abreModal();
 }
@@ -860,6 +872,7 @@ const acoes = {
   avatar(el) {
     const j = estado.jogadores.find((x) => x.id === el.dataset.id);
     j.avatar = el.dataset.avatar;
+    delete j.foto;
     mudaJogadores();
     abreAvatares(j);
     $(`[data-avatar="${j.avatar}"]`, folha).focus();
@@ -973,10 +986,20 @@ const acoes = {
     folha.innerHTML = `
       ${retrato(eu, 'enorme')}
       <h2 id="folha-titulo">O teu avatar</h2>
+      ${opcoesFoto(eu, 'eu')}
       <div class="avatares">${AVATARES[eu.genero].map((av) => `
-        <button data-acao="escolheAvatarParty" data-avatar="${av}" aria-pressed="${av === eu.avatar}" aria-label="Avatar ${av.slice(1)}">${retrato({ ...eu, avatar: av })}</button>`).join('')}</div>
+        <button data-acao="escolheAvatarParty" data-avatar="${av}" aria-pressed="${!eu.foto && av === eu.avatar}" aria-label="Avatar ${av.slice(1)}">${retrato({ ...eu, foto: null, avatar: av })}</button>`).join('')}</div>
       <button class="botao cheio" data-acao="fecha">Pronto</button>`;
     if (!folha.open) abreModal();
+  },
+  tiraFoto(el) {
+    const id = el.dataset.id;
+    if (id === 'eu') { party.mudaFoto(null); return acoes.avatarParty(); }
+    const j = estado.jogadores.find((x) => x.id === id);
+    if (!j) return;
+    delete j.foto;
+    mudaJogadores();
+    abreAvatares(j);
   },
   escolheAvatarParty(el) {
     party.mudaAvatar(el.dataset.avatar);
@@ -1070,6 +1093,25 @@ document.addEventListener('click', (e) => {
     return party.pede(acao, dados);
   }
   acoes[acao](el);
+});
+/* Foto tirada com a câmara (ou escolhida da galeria, no computador) */
+document.addEventListener('change', async (e) => {
+  const input = e.target.closest?.('input[data-foto]');
+  const ficheiro = input?.files?.[0];
+  if (!ficheiro) return;
+  let foto;
+  try { foto = await fotoDe(ficheiro); } catch { return avisa('Não foi possível usar esta foto'); }
+  const id = input.dataset.foto;
+  if (id === 'eu') {
+    party.mudaFoto(foto);
+    if (folha.open) acoes.avatarParty();
+    return;
+  }
+  const j = estado.jogadores.find((x) => x.id === id);
+  if (!j) return;
+  j.foto = foto;
+  mudaJogadores();
+  abreAvatares(j);
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault();

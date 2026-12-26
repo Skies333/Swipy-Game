@@ -691,3 +691,12 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 }
 .botao.partilhar { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 10px; }
 .icone-partilhar { width: 22px; height: 22px; }
+
+/* Fotos dos jogadores */
+.retrato.foto { object-fit: cover; }
+.foto-opcoes { display: grid; gap: 8px; margin-top: 14px; }
+.tirar-foto { display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; position: relative; }
+.icone-camara { width: 22px; height: 22px; }
+.escondido { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.tirar-foto:focus-within { outline: 3px solid var(--claro); outline-offset: 3px; }
+.foto-ou { margin: 14px 0 -6px; }

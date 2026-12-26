@@ -68,6 +68,9 @@ async function ligaLocal(codigo, eu, aoReceber, aoMudarPresenca) {
 
 const party = {
   ativa: null, // { codigo, eu, anfitriao, anfitriaoId, ligacao, online:Set, ultimo }
+  /* As fotos vão à parte, só quando mudam; o estado leva apenas "tem foto" */
+  fotos: {},
+  pedidas: new Set(),
   versao: 0,
   /* Cada carta tem um número: assim um convidado não passa uma carta que já mudou */
   ids: new WeakMap(),
@@ -97,6 +100,7 @@ const party = {
     ativa.ligacao = await (local ? ligaLocal : ligaSupabase)(codigo, eu,
       (msg) => this.recebe(msg), (lista) => this.presenca(lista));
     this.ativa = ativa;
+    if (fotoValida(eu.foto)) this.fotos[eu.id] = eu.foto;
     this.grava(eu);
     try { localStorage.setItem('swipy-party', codigo); } catch { /* sem armazenamento */ }
     await ativa.ligacao.presenca({ id: eu.id, anfitriao, desde: ativa.desde });
@@ -119,9 +123,13 @@ const party = {
       let tentativas = 0;
       const pede = () => {
         if (this.ativa?.expulso) { clearInterval(relogio); this.sai(true); return falha(new Error('expulso')); }
-        if (this.ativa?.ultimo) { clearInterval(relogio); return ok(); }
+        if (this.ativa?.ultimo) {
+          clearInterval(relogio);
+          if (fotoValida(eu.foto)) this.ativa.ligacao.envia({ tipo: 'foto', id: eu.id, foto: eu.foto });
+          return ok();
+        }
         if (++tentativas > 8) { clearInterval(relogio); this.sai(true); return falha(new Error('sem anfitrião')); }
-        this.ativa?.ligacao.envia({ tipo: 'entra', eu });
+        this.ativa?.ligacao.envia({ tipo: 'entra', eu: { ...eu, foto: undefined } });
       };
       const relogio = setInterval(pede, 900);
       pede();
@@ -191,6 +199,11 @@ const party = {
   recebe(msg) {
     const a = this.ativa;
     if (!a) return;
+    if (msg.tipo === 'foto') return this.recebeFoto(msg);
+    if (msg.tipo === 'pedeFoto') {
+      if (a.anfitriao && this.fotos[msg.id]) a.ligacao.envia({ tipo: 'foto', id: msg.id, foto: this.fotos[msg.id] });
+      return;
+    }
     if (a.anfitriao) {
       if (msg.tipo === 'entra') return this.junta(msg.eu);
       if (msg.tipo === 'sai') return this.tira(msg.de);
@@ -226,7 +239,11 @@ const party = {
     else {
       let nome = String(eu.nome).slice(0, 16);
       while (estado.jogadores.some((j) => j.nome.toLowerCase() === nome.toLowerCase())) nome += ' ' + nome[0];
-      estado.jogadores.push({ id: eu.id, nome, genero: eu.genero, avatar: eu.avatar });
+      estado.jogadores.push({ id: eu.id, nome, genero: eu.genero, avatar: eu.avatar, foto: this.fotos[eu.id] });
+      // Quem chega recebe as fotos de quem já está na mesa
+      setTimeout(() => {
+        for (const j of estado.jogadores) if (j.id !== eu.id && fotoValida(j.foto)) this.ativa?.ligacao.envia({ tipo: 'foto', id: j.id, foto: j.foto });
+      }, 300);
     }
     this.ativa.online.add(eu.id);
     if (atual === 'party' || atual === 'jogos' || ja && atual === 'jogo') mostra(atual);
@@ -250,10 +267,37 @@ const party = {
     if (nome) avisa(`${nome} foi expulso da party`);
   },
 
-  /* Mudar o próprio avatar dentro da party */
+  /* Foto que chega de outro telemóvel (null: voltou ao avatar) */
+  recebeFoto({ id, foto }) {
+    if (foto !== null && !fotoValida(foto)) return;
+    if (foto) this.fotos[id] = foto; else delete this.fotos[id];
+    this.pedidas.delete(id);
+    const j = estado.jogadores.find((x) => x.id === id);
+    if (j) j.foto = foto || undefined;
+    if (this.anfitriao) this.difunde();
+    if (atual === 'party' || atual === 'jogo' || atual === 'jogos') mostra(atual);
+  },
+
+  /* A própria foto, tirada no ecrã da party */
+  mudaFoto(foto) {
+    const a = this.ativa;
+    if (!a) return;
+    a.eu = { ...a.eu, foto: foto || undefined };
+    this.grava(a.eu);
+    euForm.foto = a.eu.foto;
+    if (foto) this.fotos[a.eu.id] = foto; else delete this.fotos[a.eu.id];
+    const meu = estado.jogadores.find((j) => j.id === a.eu.id);
+    if (meu) meu.foto = foto || undefined;
+    a.ligacao.envia({ tipo: 'foto', id: a.eu.id, foto: foto || null });
+    if (a.anfitriao) this.difunde();
+    if (atual === 'party') mostra('party');
+  },
+
+  /* Mudar o próprio avatar dentro da party (tira a foto, se houver) */
   mudaAvatar(avatar) {
     const a = this.ativa;
     if (!a || !AVATARES[a.eu.genero].includes(avatar)) return;
+    if (a.eu.foto) this.mudaFoto(null);
     a.eu = { ...a.eu, avatar };
     this.grava(a.eu);
     const meu = estado.jogadores.find((j) => j.id === a.eu.id);
@@ -304,7 +348,7 @@ const party = {
           poderes: j.poderes ?? [],
           nivelAtual: j.nivelAtual,
         },
-      }, (k, v) => (v instanceof Set ? { __set: [...v] } : v instanceof Monte ? undefined : v))));
+      }, (k, v) => (k === 'foto' ? (v ? 1 : undefined) : v instanceof Set ? { __set: [...v] } : v instanceof Monte ? undefined : v))));
     }, 20);
   },
 
@@ -328,6 +372,11 @@ const party = {
     a.anfitriaoId = msg.anfitriaoId;
     a.online = new Set(msg.online);
     a.desvio = Date.now() - msg.agora;
+    for (const j of msg.jogadores) {
+      if (j.foto !== 1) { delete j.foto; continue; }
+      j.foto = this.fotos[j.id];
+      if (!j.foto && !this.pedidas.has(j.id)) { this.pedidas.add(j.id); a.ligacao.envia({ tipo: 'pedeFoto', id: j.id }); }
+    }
     const mapa = Object.fromEntries(msg.jogadores.map((j) => [j.id, j]));
     const hidrata = (v) => {
       if (Array.isArray(v)) return v.map(hidrata);

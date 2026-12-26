@@ -48,6 +48,25 @@ function preenche(texto, eu, par) {
     .replaceAll('{par}', () => par?.nome ?? '');
 }
 
+/* Foto de um jogador: quadrada, pequena e em JPEG, para caber no telemóvel e passar pela party. */
+const fotoValida = (f) => typeof f === 'string' && f.startsWith('data:image/jpeg;base64,') && f.length < 150000;
+async function fotoDe(ficheiro, lado = 200) {
+  const url = URL.createObjectURL(ficheiro);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const s = Math.min(img.naturalWidth, img.naturalHeight);
+    const sx = (img.naturalWidth - s) / 2, sy = (img.naturalHeight - s) * 0.3; // a cara costuma estar mais acima
+    const tela = document.createElement('canvas');
+    tela.width = tela.height = lado;
+    const g = tela.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, sx, sy, s, s, 0, 0, lado, lado);
+    return tela.toDataURL('image/jpeg', 0.8);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /* Os identificadores mantêm as escolhas já guardadas. */
 const AVATARES = {
   M: Array.from({ length: 12 }, (_, i) => `m${i + 1}`),
@@ -67,6 +86,7 @@ const guardado = {
       const lista = JSON.parse(localStorage.getItem('swipy-jogadores'));
       if (!Array.isArray(lista)) return [];
       const jogadores = lista.filter((j) => j?.id && j.nome && AVATARES[j.genero]);
+      for (const j of jogadores) if (j.foto && !fotoValida(j.foto)) delete j.foto;
       for (const j of jogadores) if (!AVATARES[j.genero].includes(j.avatar)) j.avatar = avatarLivre(j.genero, jogadores);
       return jogadores;
     } catch { return []; }
