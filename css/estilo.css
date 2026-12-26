@@ -799,3 +799,22 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .penalizacao output { display: grid; justify-items: center; line-height: 1; color: #fff; }
 .penalizacao output small { font: 600 11px/1.2 var(--corpo); color: #d3c2e0; }
 .ranking-nota { text-wrap: pretty; line-height: 1.45; }
+
+/* ---------- O rei manda ---------- */
+.carta.rei {
+  background: var(--grao), radial-gradient(70% 40% at 50% 28%, #ffc8434d, transparent 70%), radial-gradient(60% 34% at 104% 102%, #b01ae6, transparent), linear-gradient(#3a0a6e, #16012e);
+}
+.rei-retrato { position: relative; width: fit-content; margin: 8px auto 18px; }
+.rei-retrato .retrato.enorme { margin: 0; box-shadow: 0 0 0 4px #ffc843, 0 0 40px #ffc84366; }
+.rei-retrato .coroa {
+  position: absolute; left: 50%; top: -38px; width: 76px; height: 76px; transform: translateX(-50%) rotate(-8deg); z-index: 1;
+  filter: drop-shadow(0 6px 10px #0009); animation: coroa .9s cubic-bezier(.2,1.6,.4,1) both;
+}
+@keyframes coroa { from { transform: translate(-50%, -40px) rotate(-30deg) scale(.4); opacity: 0; } }
+.rei-titulo { font-size: clamp(30px, 8.5vw, 42px); background: linear-gradient(95deg, #ffe07a, #ffb400); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 10px; }
+.carta.rei .etiqueta-carta { color: #ffe07a; }
+.rei-castigo {
+  margin-top: 16px; padding: 10px 16px; border-radius: 18px; background: #00000059; box-shadow: inset 0 0 0 1.5px #ffc84366;
+  font-weight: 700; color: #ffe07a;
+}
+@media (prefers-reduced-motion: reduce) { .rei-retrato .coroa { animation: none; } }

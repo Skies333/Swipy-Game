@@ -112,7 +112,9 @@ const party = {
     await this.liga(codigo, eu, true);
     estado.jogadoresAntes ??= estado.jogadores;
     estado.pontosAntes ??= estado.pontos;
+    estado.reiAntes ??= estado.rei;
     estado.pontos = {};
+    estado.rei = null;
     estado.jogadores = [eu];
     estado.jogo = null;
     this.difunde();
@@ -151,7 +153,8 @@ const party = {
     estado.jogadoresAntes = null;
     estado.pontos = estado.pontosAntes ?? estado.pontos;
     estado.penalizacao = estado.penalizacaoAntes ?? estado.penalizacao;
-    estado.pontosAntes = estado.penalizacaoAntes = null;
+    if (estado.reiAntes !== undefined) estado.rei = estado.reiAntes;
+    estado.pontosAntes = estado.penalizacaoAntes = estado.reiAntes = undefined;
     estado.jogo = null;
   },
 
@@ -460,6 +463,7 @@ function podeFazer(acao, id, dados = {}) {
     case 'direita': case 'esquerda':
       if (c.tipo === 'ranking') return e(c.quem);
       if (c.tipo === 'poder') return e(c.dono);
+      if (c.tipo === 'rei') return e(c.rei);
       return !c.tipo && (e(c.quem) || c.dupla?.some(e));
     case 'ranking': return e(c.quem);
     case 'mina': return e(j.quem);

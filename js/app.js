@@ -7,6 +7,9 @@ const estado = {
   aquece: (() => { try { return localStorage.getItem('swipy-aquece') !== '0'; } catch { return true; } })(),
   nivelMix: (() => { try { return +localStorage.getItem('swipy-nivel-mix') || 2; } catch { return 2; } })(),
   jogo: null,
+  /* Quem lidera sozinho o ranking: quando muda, sai a carta "O rei manda" */
+  rei: (() => { try { return localStorage.getItem('swipy-rei'); } catch { return null; } })(),
+  reiPendente: null,
   /* Ranking dos desafios: pontos por jogador (id: número). Não tem nada a ver com bebidas. */
   pontos: (() => { try { localStorage.removeItem('swipy-golos'); return JSON.parse(localStorage.getItem('swipy-pontos')) || {}; } catch { return {}; } })(),
   /* Pontos perdidos por quem passa um desafio (configurável no ranking) */
@@ -282,6 +285,12 @@ const cartas = {
       <p class="etiqueta-carta">Nova regra para as próximas 10 cartas</p>
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`,
 
+  rei: (c) => `
+      <div class="rei-retrato">${COROA}${retrato(c.rei, 'enorme')}</div>
+      <p class="etiqueta-carta">Novo líder com ${c.pontos} pontos</p>
+      <h2 class="rei-titulo">${limpa(c.rei.nome)} é ${artigo(c.rei, 'a nova rainha', 'o novo rei')}!</h2>
+      <p class="texto" data-t="m">${artigo(c.rei, 'A rainha', 'O rei')} manda: dita uma ordem e a mesa toda tem de a cumprir.</p>
+      <p class="rei-castigo">Quem não cumprir bebe 3 golos.</p>`,
   poder: (c) => `
       ${retrato(c.dono, 'enorme')}
       <p class="etiqueta-carta">${limpa(c.dono.nome)} ganhou um poder</p>
@@ -388,11 +397,11 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
-const tituloDa = (c) => (estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).nome : estado.modo.nome);
+const tituloDa = (c) => (c.tipo === 'rei' ? artigo(c.rei, 'A rainha manda', 'O rei manda') : estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).nome : estado.modo.nome);
 
 /* ---------- Ranking de pontos ---------- */
 /* Ganha-se a completar desafios e a participar nos jogos. Passar um desafio custa pontos
@@ -411,6 +420,7 @@ function guardaPontos() {
   try {
     localStorage.setItem('swipy-pontos', JSON.stringify(estado.pontos));
     localStorage.setItem('swipy-penalizacao-golos', estado.penalizacao);
+    if (estado.rei) localStorage.setItem('swipy-rei', estado.rei); else localStorage.removeItem('swipy-rei');
   } catch { /* sem armazenamento */ }
 }
 /* Dá (ou tira) pontos a vários jogadores de uma vez e atualiza o ranking */
@@ -418,8 +428,28 @@ function daPontos(jogadores, n) {
   const ids = jogadores.filter(Boolean).map((j) => j.id).filter((id) => estado.jogadores.some((j) => j.id === id));
   if (!ids.length || !n) return;
   for (const id of ids) estado.pontos[id] = Math.max(0, (estado.pontos[id] ?? 0) + n);
+  // O rei manda: quando outra pessoa passa a liderar sozinha, a próxima carta é dela
+  const lider = liderUnico();
+  if (lider && lider.id !== estado.rei) { estado.rei = lider.id; estado.reiPendente = lider.id; }
   guardaPontos();
   atualizaRanking(ids[0]);
+}
+/* Quem lidera sozinho (com pontos); num empate não há líder */
+function liderUnico() {
+  const [a, b] = ordemRanking();
+  return a && pontosDe(a) > 0 && (!b || pontosDe(a) > pontosDe(b)) ? a : null;
+}
+/* Mete a carta "O rei manda" antes da carta que ia sair; essa fica guardada para a seguir */
+function meteCartaDoRei() {
+  const id = estado.reiPendente;
+  estado.reiPendente = null;
+  const rei = estado.jogadores.find((j) => j.id === id);
+  const jogo = estado.jogo;
+  if (!rei || !jogo) return;
+  if (jogo.carta?.tipo) { estado.reiPendente = id; return; } // espera por uma carta normal
+  jogo.carta = { tipo: 'rei', titulo: 'O rei manda', figura: 'mix', rei, pontos: pontosDe(rei), guardada: jogo.carta };
+  som.resultado();
+  navigator.vibrate?.([60, 40, 60, 40, 160]);
 }
 const custoPasso = () => estado.penalizacao * PONTOS_POR_GOLO;
 /* Cartas que dão pontos a quem as cumpre: Perguntas & desafios e Picante.
@@ -564,6 +594,7 @@ function controlos(c, podeRecuar) {
     case 'duelo': return c.duo.map((j) => `<button class="botao cheio" data-acao="duelo" data-id="${j.id}">Ganhou ${limpa(j.nome)}</button>`).join('');
     case 'regra': return cheio('Aceitar a regra', 'direita');
     case 'poder': return cheio('Poder usado', 'direita');
+    case 'rei': return cheio('A mesa cumpriu', 'direita');
     case 'ronda': return cheio('Começar a ronda', 'direita');
     case 'votoParty': case 'escritaParty': {
       const eu = euJogador(), jogo = estado.jogo.jogadores;
@@ -612,6 +643,7 @@ function rodapeConvidado(c) {
     case 'minijogo': return pode('iniciaMini') ? controlos(c) : espera(c.fase === 'pronto' ? 'A equipa começa o tempo' : 'A equipa está a jogar');
     case 'roleta': return c.escolhido ? passa : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
+    case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
     case undefined: case null:
       return pode('direita') ? controlos(c, false)
         : espera(c.quem ? `Quem passa a carta é ${artigo(c.quem, 'a', 'o')} ${c.quem.nome}` : `${anfitriao?.nome ?? 'O anfitrião'} passa a carta`);
@@ -815,8 +847,16 @@ function atira(direcao, desde = 'none') {
     ocupado = false;
     if (atual !== 'jogo') return;
     if (party.convidado) return party.pede(direcao);
-    pontuaCarta(estado.jogo.carta, direcao);
-    estado.jogo.segue(direcao);
+    const saiu = estado.jogo.carta;
+    pontuaCarta(saiu, direcao);
+    if (saiu?.tipo === 'rei') {
+      // Depois da ordem do rei, sai a carta que estava guardada
+      estado.jogo.historico?.push(saiu);
+      estado.jogo.carta = saiu.guardada;
+    } else {
+      estado.jogo.segue(direcao);
+      if (estado.reiPendente) meteCartaDoRei();
+    }
     mostra('jogo', 'entra');
     if (estado.jogo.regraAcabou) {
       avisa(`Acabou a regra: ${estado.jogo.regraAcabou}`);
@@ -1023,6 +1063,7 @@ const acoes = {
     estado.jogadores = [];
     estado.jogo = null;
     estado.pontos = {};
+    estado.rei = estado.reiPendente = null;
     guardaPontos();
     Object.assign(novo, { genero: null, avatar: null });
     folha.close();
@@ -1112,6 +1153,7 @@ const acoes = {
       return;
     }
     estado.pontos = {};
+    estado.rei = estado.reiPendente = null;
     guardaPontos();
     atualizaRanking();
   },
