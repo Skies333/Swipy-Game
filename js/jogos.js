@@ -274,6 +274,19 @@ class MatchMe {
   }
 }
 
+/* Baralha as escritas ao acaso, sem duas cartas da mesma pessoa seguidas (quando é possível).
+   Tenta várias ordens aleatórias; com muita gente acerta logo à primeira. */
+function baralhaSemSeguidas(lista) {
+  let melhor = baralha(lista), repetidas = Infinity;
+  for (let i = 0; i < 300; i++) {
+    const ordem = baralha(lista);
+    const n = ordem.filter((c, k) => k && c.autor === ordem[k - 1].autor).length;
+    if (n < repetidas) [melhor, repetidas] = [ordem, n];
+    if (!n) break;
+  }
+  return melhor;
+}
+
 class Anonimo {
   constructor(jogadores, party) {
     this.jogadores = [...jogadores];
@@ -289,25 +302,28 @@ class Anonimo {
   /* Na party: cada um escreve no seu telemóvel; as escritas ficam só no anfitrião. */
   enviaParty(de, desafio, verdade) {
     if (this.carta.feitos.includes(de)) return;
-    this.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio }, { nome: 'Verdade', cor: 'indigo', texto: verdade });
+    this.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio, autor: de }, { nome: 'Verdade', cor: 'indigo', texto: verdade, autor: de });
     this.carta.feitos.push(de);
   }
   fechaParty() {
-    this.escritas = baralha(this.escritas);
+    this.escritas = baralhaSemSeguidas(this.escritas);
     this.segue();
   }
   passa() { this.carta = { tipo: 'passa', figura: 'desafioverdade', quem: this.jogadores[this.indice], nota: 'Ninguém vai saber o que escreveste.' }; }
   pronto() { this.carta = { tipo: 'escrita', quem: this.carta.quem, feitos: this.indice, total: this.jogadores.length }; }
   envia(desafio, verdade) {
-    this.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio }, { nome: 'Verdade', cor: 'indigo', texto: verdade });
+    const autor = this.carta.quem?.id;
+    this.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio, autor }, { nome: 'Verdade', cor: 'indigo', texto: verdade, autor });
     if (++this.indice < this.jogadores.length) return this.passa();
-    this.escritas = baralha(this.escritas);
+    this.escritas = baralhaSemSeguidas(this.escritas);
     this.segue();
   }
   segue() {
     const carta = this.escritas.pop();
+    // O autor fica só no anfitrião: nunca vai para a carta
+    const { autor, ...visivel } = carta ?? {};
     this.carta = carta
-      ? { ...carta, figura: 'desafioverdade', faltam: this.escritas.length }
+      ? { ...visivel, figura: 'desafioverdade', faltam: this.escritas.length }
       : { tipo: 'fim', figura: 'desafioverdade' };
   }
 }
