@@ -953,9 +953,7 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 
 /* ---------- Batata quente ---------- */
 .carta.batata { background: var(--grao), radial-gradient(60% 34% at 50% 26%, #ff7a1a55, transparent 70%), radial-gradient(60% 34% at 104% 102%, #f72585, transparent), linear-gradient(#4a0a5e, #1a0228); }
-.batata-icone { display: block; font-size: 96px; line-height: 1; filter: drop-shadow(0 12px 22px #0008); margin-bottom: 10px; }
 .batata .miolo > .figura.arde { padding-block: 14px; animation: treme .18s ease-in-out infinite alternate; filter: drop-shadow(0 0 30px #ff7a1acc) drop-shadow(0 12px 22px #0008); }
-.batata-icone.rebentou { font-size: 110px; animation: salta-cara .4s cubic-bezier(.2,1.6,.4,1); }
 @keyframes treme { from { transform: rotate(-7deg) scale(1); } to { transform: rotate(7deg) scale(1.06); } }
 .batata-tema { font: 800 clamp(26px, 7.5vw, 36px)/1.12 var(--titulo); color: #fff !important; text-wrap: balance; margin: 2px 0 12px !important; }
 .batata-tema.pequeno { font-size: 20px; margin-bottom: 8px !important; }
@@ -1046,3 +1044,49 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 .bebe-golos b { font-size: 76px; line-height: 1; background: linear-gradient(#fff, #ffd75a); -webkit-background-clip: text; background-clip: text; color: transparent; animation: carta-bebe .5s cubic-bezier(.2,1.6,.4,1) .15s both; }
 .bebe-motivo { color: #ffe0f0; font-size: 15px; font-weight: 600; margin-top: 6px; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .bebe-carta, .copo, .copo i, .bebe-golos b { animation: none !important; } }
+
+/* A explosão permanece atrás do jogador até à carta seguinte. */
+.carta.batata:has(.rebentou) {
+  background: var(--grao), radial-gradient(ellipse at center, #ffab20 0%, #ef4429 26%, #a70f54 49%, #490c51 73%, #250733);
+}
+.carta.batata:has(.rebentou)::before {
+  grid-row: 2; inset: -20px 0; opacity: .8;
+  background: repeating-conic-gradient(from 7deg, #ffdc634d 0deg 3deg, transparent 4deg 12deg, #ff9a343d 13deg 20deg, transparent 21deg 30deg);
+  -webkit-mask-image: radial-gradient(ellipse, #000 8%, transparent 72%);
+  mask-image: radial-gradient(ellipse, #000 8%, transparent 72%);
+}
+.batata .miolo:has(.rebentou) {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto 1fr; justify-items: center;
+}
+.batata .rebentou {
+  grid-row: 2; position: relative; display: grid; place-items: center;
+  width: min(52vw, 25dvh, 218px); aspect-ratio: 1;
+}
+.batata .rebentou .retrato {
+  position: relative; width: 100%; height: 100%; margin: 0;
+  box-shadow: 0 0 0 4px #fff3ae, 0 0 0 9px #ff8e1c, 0 0 35px 12px #ffc527;
+}
+.batata .rebentou .foto { padding: 0; }
+.batata-brasas {
+  position: absolute; grid-row: 2; inset: -20px 0; z-index: -1;
+  display: grid; place-items: center; overflow: hidden; pointer-events: none;
+}
+.batata-brasas i {
+  position: absolute; width: 3px; height: var(--comprimento); border-radius: 100%;
+  background: linear-gradient(transparent, #ffdc62 65%, #fff8b0);
+  transform: rotate(var(--angulo)) translateY(var(--distancia));
+}
+.batata-legenda {
+  grid-row: 3; align-self: start; padding: clamp(24px, 4dvh, 42px) 6px 6px;
+  position: relative; text-shadow: 0 2px 6px #58082c, 0 0 18px #600334;
+}
+.batata-legenda h2 { font-size: clamp(24px, 7vw, 34px); overflow-wrap: anywhere; text-wrap: balance; }
+.batata .batata-legenda p { color: white; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .batata-brasas i { animation: brasa-batata 1.8s ease-out var(--atraso) infinite; }
+}
+@keyframes brasa-batata {
+  0% { opacity: 0; transform: rotate(var(--angulo)) translateY(calc(var(--distancia) * .78)) scale(.5); }
+  24% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angulo)) translateY(calc(var(--distancia) * 1.36)) scale(.7); }
+}

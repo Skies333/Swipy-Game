@@ -210,6 +210,10 @@ function qrDaParty() {
 
 const tamanho = (texto) => (texto.length < 45 ? 'g' : texto.length < 95 ? 'm' : 'p');
 
+const brasasBatata = `<div class="batata-brasas" aria-hidden="true">${Array.from({ length: 36 }, (_, i) =>
+  `<i style="--angulo:${i * 137.5}deg;--comprimento:${8 + i * 7 % 25}px;--distancia:${17 + i * 13 % 21}vmin;--atraso:-${i * 113 % 1800}ms"></i>`
+).join('')}</div>`;
+
 const cartas = {
   texto: (c) => `
       ${c.esquerda ? `<span class="selo esquerda" aria-hidden="true">${c.esquerda}</span><span class="selo direita" aria-hidden="true">${c.direita}</span>` : ''}
@@ -383,10 +387,11 @@ const cartas = {
       <p class="batata-tema pequeno">${limpa(c.tema)} · <b>${c.letra}</b></p>`;
     }
     return `
-      <span class="batata-icone rebentou" aria-hidden="true">💥</span>
-      ${retrato(c.perdeu, 'enorme')}
-      <h2>Rebentou na mão ${artigo(c.perdeu, 'da', 'do')} ${limpa(c.perdeu.nome)}!</h2>
-      <p>Bebe 2 golos.</p>`;
+      <div class="rebentou">${retrato(c.perdeu, 'enorme')}</div>
+      <div class="batata-legenda">
+        <h2>Rebentou na mão ${artigo(c.perdeu, 'da', 'do')} ${limpa(c.perdeu.nome)}!</h2>
+        <p>Bebe 2 golos.</p>
+      </div>`;
   },
   matchAnuncio: (c) => `
       ${img('matchme', 'figura especial')}
@@ -723,6 +728,7 @@ function desenhaCarta(c) {
         ${faixaRanking()}
         ${barraMix()}
       </header>
+      ${tipo === 'batata' && c.fase === 'rebentou' ? brasasBatata : ''}
       <div class="miolo">${cartas[tipo](c)}</div>
       <footer class="controlos">${party.ativa ? rodapeConvidado(c) : controlos(c, estado.jogo.historico?.length)}</footer>
     </article>`;
