@@ -833,7 +833,13 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .balao-equipa small { color: #d3c2e0; font-size: 12px; }
 .balao-n { display: flex; align-items: center; gap: 4px; font: 800 20px/1 var(--titulo); color: #ffc843; }
 .balao-n .balao-icone { font-size: 16px; color: #ff12b4; }
-.balao-lista.sorteio .balao-equipa.acesa { background: var(--quente); box-shadow: 0 0 0 3px #fff, 0 8px 24px #ff12b466; transform: scale(1.03); }
+/* Roda das equipas: cada fatia leva as caras da equipa */
+.raio-equipa { position: absolute; top: 16%; left: 50%; display: flex; transform: translate(-50%, -50%); }
+.raio .raio-equipa .retrato { position: static; height: auto; aspect-ratio: 1; transform: none; flex: none; width: clamp(28px, calc(var(--diametro) * 2.6), 46px); padding: 2px; box-shadow: 0 0 0 2px #ffffffb0; }
+.raio-equipa .retrato + .retrato { margin-left: -10px; }
+.centro-equipa { display: flex; justify-content: center; width: 100%; }
+.centro-equipa .retrato { width: 44%; height: auto; aspect-ratio: 1; animation: entrada-logo .5s ease-out; box-shadow: 0 0 0 2px #200738; }
+.centro-equipa .retrato + .retrato { margin-left: -14%; }
 .balao-equipa.ganhou { background: linear-gradient(90deg, #ffc8432e, #ffffff0a); box-shadow: inset 0 0 0 1.5px #ffc84380; }
 .balao-posicao { margin: 6px auto 12px; padding: 8px 16px; border-radius: 18px; background: #00000059; }
 .balao-posicao b { color: #ffe07a; }

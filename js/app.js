@@ -308,10 +308,20 @@ const cartas = {
       <h2>${c.equipas.some((e) => e.baloes != null) ? 'Resultados até agora' : 'As equipas'}</h2>
       <ul class="balao-lista">${c.equipas.map((e, i) => equipa(e, i)).join('')}</ul>
       <p class="mini-regra">A roleta escolhe quem joga. Cada equipa joga uma vez.</p>`;
-      case 'sorteio': return `
-      <h2>${c.sorteio.desempate ? 'Desempate!' : 'Quem joga a seguir?'}</h2>
-      <ul class="balao-lista sorteio">${c.sorteio.lista.map((i) => equipa(c.equipas[i], i, 'fora')).join('')}</ul>
-      <p class="mini-regra" role="status">A roleta está a girar…</p>`;
+      case 'sorteio': {
+        // A mesma roda da Roleta, com uma equipa em cada fatia
+        const s = c.sorteio, passo = 360 / s.lista.length;
+        const saiu = s.parou ? c.equipas[s.lista[s.alvo]] : null;
+        return `
+      <p class="roleta-regra">${s.desempate ? 'Desempate! Quem ganha?' : 'Que equipa joga a seguir?'}</p>
+      <div class="aro" aria-hidden="true">
+        <div class="disco" style="--passo:${passo}deg;--diametro:${Math.min(16, 110 / s.lista.length)}%;transform:rotate(${s.parou ? s.graus % 360 : 0}deg)">
+          ${s.lista.map((i, k) => `<div class="raio" style="--angulo:${passo * k}deg"><span class="raio-equipa">${c.equipas[i].membros.map((j) => retrato(j)).join('')}</span></div>`).join('')}
+        </div>
+        <div class="centro-roleta">${saiu ? `<span class="centro-equipa">${saiu.membros.map((j) => retrato(j)).join('')}</span>` : img('roleta', 'premio figura')}</div>
+      </div>
+      <h2 class="roleta-nome" role="status" aria-live="polite">${saiu ? nomes(saiu.membros) : 'A girar…'}</h2>`;
+      }
       case 'escolhida': case 'a contar': return `
       <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
       <h2>Joga ${nomes(atual.membros)}</h2>
@@ -767,23 +777,15 @@ function depoisDeDesenhar() {
 
 /* ---------- Jogo do balão ---------- */
 const BALAO = '<svg class="balao-icone" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 2C6.5 2 3 6.4 3 11.5 3 17.6 8 22 12 23c4-1 9-5.4 9-11.5C21 6.4 17.5 2 12 2z" fill="currentColor"/><path d="M10.5 23h3l-1.5 2.2z" fill="currentColor"/><path d="M12 25.5c-1.5 2 1.5 3-.5 5.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="8.5" cy="8" rx="1.8" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 8.5 8)"/></svg>';
-/* A roleta das equipas: a luz salta de equipa em equipa, cada vez mais devagar, até parar na escolhida */
+/* A roda das equipas gira como a da Roleta e para na equipa escolhida */
 let ultimoSorteio;
 function animaSorteio(c) {
-  const itens = [...ecra.querySelectorAll('.balao-lista.sorteio li')];
-  if (!itens.length) return;
-  const final = c.sorteio.alvo;
-  if (ultimoSorteio === c.sorteio.id || semMovimento.matches) { itens[final]?.classList.add('acesa'); return; }
-  ultimoSorteio = c.sorteio.id;
-  const voltas = itens.length * 3 + final;
-  let passo = 0;
-  const acende = () => {
-    if (!itens[0].isConnected) return;
-    itens.forEach((li, k) => li.classList.toggle('acesa', k === passo % itens.length));
-    if (passo++ >= voltas) return;
-    setTimeout(acende, 50 + 260 * (passo / voltas) ** 2.2);
-  };
-  acende();
+  const s = c.sorteio, disco = $('.carta .disco');
+  if (!disco || s.parou) return;
+  if (ultimoSorteio === s.id || semMovimento.matches || !disco.animate) { disco.style.transform = `rotate(${s.graus}deg)`; return; }
+  ultimoSorteio = s.id;
+  disco.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${s.graus}deg)` }],
+    { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)', fill: 'forwards' });
 }
 /* Termina o jogo do balão: pontos para a equipa vencedora (uma vez só) */
 function terminaBalao(c) {
@@ -1269,10 +1271,20 @@ const acoes = {
     if (c.fase !== 'equipas' && c.fase !== 'desempate') return;
     const desempate = c.fase === 'desempate';
     const lista = desempate ? c.empatadas : c.equipas.map((e, i) => i).filter((i) => c.equipas[i].baloes == null);
-    c.sorteio = { lista, alvo: Math.floor(Math.random() * lista.length), id: Date.now(), desempate };
+    const alvo = Math.floor(Math.random() * lista.length);
+    c.sorteio = { lista, alvo, graus: 4 * 360 - alvo * (360 / lista.length), id: Date.now(), desempate, parou: false };
     c.fase = 'sorteio';
     mostra('jogo');
     som.gira();
+    const rapido = semMovimento.matches;
+    // Para a roda e mostra a equipa no centro; um instante depois passa ao ecrã seguinte
+    setTimeout(() => {
+      if (estado.jogo?.carta !== c || c.fase !== 'sorteio') return;
+      c.sorteio.parou = true;
+      if (atual === 'jogo') mostra('jogo'); else party.difunde();
+      som.resultado();
+      navigator.vibrate?.(60);
+    }, rapido ? 200 : 2750);
     setTimeout(() => {
       if (estado.jogo?.carta !== c || c.fase !== 'sorteio') return;
       const escolhida = c.sorteio.lista[c.sorteio.alvo];
@@ -1281,10 +1293,9 @@ const acoes = {
         c.atual = escolhida;
         c.equipas[escolhida].posicao = aoAcaso(CARTAS.posicoesBalao);
         c.fase = 'escolhida';
-        som.resultado();
       }
-      mostra('jogo');
-    }, semMovimento.matches ? 300 : 2900);
+      if (atual === 'jogo') mostra('jogo'); else party.difunde();
+    }, rapido ? 600 : 4300);
   },
   balaoComeca() {
     const c = estado.jogo.carta;
