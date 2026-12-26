@@ -859,6 +859,19 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .centro-equipa { display: flex; justify-content: center; width: 100%; }
 .centro-equipa .retrato { width: 44%; height: auto; aspect-ratio: 1; animation: entrada-logo .5s ease-out; box-shadow: 0 0 0 2px #200738; }
 .centro-equipa .retrato + .retrato { margin-left: -14%; }
+/* Lista das equipas: cartões maiores, cada equipa com a sua cor */
+.balao-topo { width: 74px; margin: 0 auto -4px; animation: flutua 3s ease-in-out infinite; filter: drop-shadow(0 10px 18px #ff12b455); }
+.balao-lista { gap: 10px; }
+.balao-equipa { gap: 14px; padding: 10px 16px 10px 10px; border-radius: 28px; --cor: #ff12b4; background: linear-gradient(100deg, color-mix(in srgb, var(--cor) 34%, transparent), #ffffff08 70%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cor) 55%, transparent); }
+.balao-equipa:nth-child(3n+2) { --cor: #8b3dff; }
+.balao-equipa:nth-child(3n+3) { --cor: #3d6bff; }
+.balao-equipa .balao-caras .retrato { width: 52px; height: 52px; box-shadow: 0 0 0 2.5px var(--cor); }
+.balao-equipa .balao-caras .retrato + .retrato { margin-left: -16px; }
+.balao-nomes { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.balao-nomes small { color: color-mix(in srgb, var(--cor) 45%, #fff); font-size: 12px; font-weight: 700; }
+.balao-nomes b { font: 700 17px/1.2 var(--titulo); overflow-wrap: anywhere; }
+.balao-estado { flex: none; padding: 6px 11px; border-radius: 99px; background: #ffffff14; color: #e6d8f0; font-size: 12px; font-weight: 600; }
+.balao-equipa[data-jogou] .balao-n { padding: 6px 12px; border-radius: 99px; background: #00000033; }
 .balao-equipa.ganhou { background: linear-gradient(90deg, #ffc8432e, #ffffff0a); box-shadow: inset 0 0 0 1.5px #ffc84380; }
 .balao-contador { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 18px 0; }
 .balao-contador output { min-width: 96px; font: 800 72px/1 var(--titulo); }

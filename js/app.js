@@ -287,10 +287,10 @@ const cartas = {
 
   balao(c) {
     const equipa = (e, i, extra = '') => `
-      <li class="balao-equipa ${extra}" data-i="${i}">
+      <li class="balao-equipa ${extra}" data-i="${i}" ${e.baloes != null ? 'data-jogou' : ''}>
         <span class="balao-caras">${e.membros.map((j) => retrato(j)).join('')}</span>
-        <b>${nomes(e.membros)}</b>
-        ${e.baloes != null ? `<span class="balao-n">${c.modo === 'posicoes' ? `${e.baloes}<small>${e.baloes === 1 ? 'posição' : 'posições'}</small>` : `${BALAO}${e.baloes}`}</span>` : extra.includes('fora') ? '' : '<small>por jogar</small>'}
+        <span class="balao-nomes"><small>Equipa ${i + 1}</small><b>${nomes(e.membros)}</b></span>
+        ${e.baloes != null ? `<span class="balao-n">${c.modo === 'posicoes' ? `${e.baloes}<small>${e.baloes === 1 ? 'posição' : 'posições'}</small>` : `${BALAO}${e.baloes}`}</span>` : extra.includes('fora') ? '' : '<span class="balao-estado">Por jogar</span>'}
       </li>`;
     const atual = c.equipas[c.atual];
     const podeContar = !party.convidado || podeFazer('balaoConta', party.eu.id);
@@ -315,6 +315,7 @@ const cartas = {
         </div>
       </div>`;
       case 'equipas': return `
+      ${img('balao', 'balao-topo')}
       <h2>${c.equipas.some((e) => e.baloes != null) ? 'Resultados até agora' : 'As equipas'}</h2>
       <ul class="balao-lista">${c.equipas.map((e, i) => equipa(e, i)).join('')}</ul>
       <p class="mini-regra">A roleta escolhe quem joga. Cada equipa joga uma vez.</p>`;
@@ -368,7 +369,7 @@ const cartas = {
     const fim = c.fase !== 'jogar';
     const titulo = c.fase === 'rebentou' ? `Boom! ${limpa(c.quem.nome)} encontrou a mina`
       : c.fase === 'ganhou' ? `${limpa(c.quem.nome)} leva ${ganhos} pontos!`
-      : c.abertas.length ? `${ganhos} pontos em jogo` : 'Ganhaste o Euro Milhões!!';
+      : c.abertas.length ? `${ganhos} pontos em jogo` : 'Bem-vindo ao Euro Minas!';
     return `
       ${c.fase === 'jogar' ? vez(c.quem) : ''}
       <h2 class="euro-titulo">${titulo}</h2>
@@ -598,7 +599,7 @@ function meteCartaDoRei() {
   som.resultado();
   navigator.vibrate?.([60, 40, 60, 40, 160]);
 }
-/* Euro Milhões: 100 pontos por casa sem mina, dados uma só vez quando o jogador para */
+/* Euro Minas: 100 pontos por casa sem mina, dados uma só vez quando o jogador para */
 const PONTOS_EURO = 100;
 function acaoEuroGanha(c) {
   if (c.pago) return;
@@ -893,7 +894,7 @@ function rodapeConvidado(c) {
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
     case 'euro':
-      if (c.fase === 'jogar') return pode('euroAbre') ? controlos(c) : espera(`${c.quem.nome} está a jogar ao Euro Milhões`);
+      if (c.fase === 'jogar') return pode('euroAbre') ? controlos(c) : espera(`${c.quem.nome} está a jogar ao Euro Minas`);
       return doAnfitriao();
     case 'batata':
       if (c.fase === 'a arder') return pode('batataPassa') ? controlos(c) : espera(`A batata está com ${c.ordem[c.com].nome}`);
@@ -1579,7 +1580,7 @@ const acoes = {
     t.focus();
   },
 
-  /* ---------- Euro Milhões ---------- */
+  /* ---------- Euro Minas ---------- */
   euroAbre(el) {
     const c = estado.jogo.carta, i = +el?.dataset.i;
     if (c?.tipo !== 'euro' || c.fase !== 'jogar' || !(i >= 0 && i < 9) || c.abertas.includes(i)) return;
@@ -1659,8 +1660,13 @@ const acoes = {
       equipas.push({ membros: [a, b], baloes: null });
       usados.add(a.id); usados.add(b.id);
     }
-    const mesa = baralha(estado.jogadores.filter((j) => !usados.has(j.id)));
+    // O resto: sempre que dá, um homem e uma mulher; quem sobrar faz par ao acaso
+    const livres = baralha(estado.jogadores.filter((j) => !usados.has(j.id)));
+    const eles = livres.filter((j) => j.genero === 'H'), elas = livres.filter((j) => j.genero === 'M');
+    while (eles.length && elas.length) equipas.push({ membros: baralha([elas.pop(), eles.pop()]), baloes: null });
+    const mesa = baralha([...eles, ...elas, ...livres.filter((j) => j.genero !== 'H' && j.genero !== 'M')]);
     for (let i = 0; i + 1 < mesa.length; i += 2) equipas.push({ membros: [mesa[i], mesa[i + 1]], baloes: null });
+    equipas.splice(0, equipas.length, ...baralha(equipas));
     if (mesa.length % 2) aoAcaso(equipas).membros.push(mesa.at(-1));
     const animar = !semMovimento.matches;
     Object.assign(c, { equipas, fase: animar ? 'formacao' : 'equipas', modo: el?.dataset.modo === 'posicoes' ? 'posicoes' : 'baloes' });

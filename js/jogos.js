@@ -110,11 +110,11 @@ const fabrica = {
     return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
   /* Jogo do balão: equipas de 2, uma roleta decide a ordem, 1 minuto cada, ganha quem rebentar mais */
-  /* Euro Milhões: 9 casas, 1 mina. A mina fica no mesmo sítio a ronda toda. */
+  /* Euro Minas: 9 casas, 1 mina. A mina fica no mesmo sítio a ronda toda. */
   euro(j) {
     const quem = aoAcaso(j.jogadores);
     const par = j.parDe?.(quem) ?? aoAcaso(j.jogadores.filter((x) => x.genero !== quem.genero)) ?? aoAcaso(j.jogadores.filter((x) => x !== quem));
-    return { tipo: 'euro', titulo: 'Euro Milhões', figura: 'mix', quem, par, mina: Math.floor(Math.random() * 9), abertas: [], fase: 'jogar' };
+    return { tipo: 'euro', titulo: 'Euro Minas', figura: 'mix', quem, par, mina: Math.floor(Math.random() * 9), abertas: [], fase: 'jogar' };
   },
   /* Batata quente: um tema e uma letra; a batata passa de mão em mão até rebentar */
   batata(j, nivel) {

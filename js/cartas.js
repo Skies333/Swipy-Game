@@ -1024,13 +1024,13 @@ window.CARTAS = {
     "Masturba-se sozinho tendo namorada",
   ],
 
-  // Euro Milhões: castigos extremamente picantes para quem encontra a mina ({a|o} adapta ao género do par)
+  // Euro Minas: castigos extremamente picantes para quem encontra a mina ({a|o} adapta ao género do par)
   castigosEuro: [
     "{eu}, faz uma lap dance de 30 segundos {à|ao} {par}",
     "{eu}, tira uma peça de roupa à escolha {da|do} {par} e fica sem ela até ao fim do jogo",
     "{eu}, beija o pescoço {da|do} {par} durante 10 segundos",
     "{eu}, vai com {a|o} {par} para a casa de banho e fiquem lá fechados 5 minutos",
-    "{eu}, senta-te ao colo {da|do} {par} até à próxima ronda do Euro Milhões",
+    "{eu}, senta-te ao colo {da|do} {par} até à próxima ronda do Euro Minas",
     "{eu}, dá um beijo na boca {à|ao} {par} (ou bebe 5 golos)",
     "{eu}, deixa {a|o} {par} escrever o que quiser no teu corpo com um batom ou caneta",
     "{eu}, sussurra ao ouvido {da|do} {par} a coisa mais atrevida que lhe farias",
