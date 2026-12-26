@@ -369,11 +369,15 @@ const cartas = {
       ${letra}
       <p class="mini-regra">À vez, cada um diz uma resposta e passa a batata. Quando rebentar, quem a tiver na mão bebe 2 golos. Não vale repetir!</p>
       ${comeca(com)}`;
-    if (c.fase === 'a arder') return `
-      ${img('batata', 'figura especial arde')}
-      <p class="batata-tema pequeno">${limpa(c.tema)}</p>
-      ${letra}
-      <p class="vez com-retrato batata-com">${retrato(com)}Está com ${artigo(com, 'a', 'o')} ${limpa(com.nome)}</p>`;
+    // A arder: a cara de quem tem a batata em grande, o nome e o tempo que falta
+    if (c.fase === 'a arder') {
+      const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
+      return `
+      <div class="batata-dono">${retrato(com, 'enorme')}${img('batata', 'batata-mini arde')}</div>
+      <h2 class="batata-nome">${limpa(com.nome)}</h2>
+      <div class="mini-tempo" data-fase="a contar" style="--p:${(r / c.tempo) * 100}"><b id="tempo">${r}</b></div>
+      <p class="batata-tema pequeno">${limpa(c.tema)} · <b>${c.letra}</b></p>`;
+    }
     return `
       <span class="batata-icone rebentou" aria-hidden="true">💥</span>
       ${retrato(c.perdeu, 'enorme')}
@@ -872,16 +876,15 @@ function depoisDeDesenhar() {
   const c = estado.jogo?.carta;
   if (!c) return;
   if (c.tipo === 'balao' && c.fase === 'sorteio') animaSorteio(c);
-  if (c.tipo === 'batata' && c.fase === 'a arder') relogioConvidado = setInterval(() => som.tic(), 1000);
   if (c.tipo === 'batata' && c.fase === 'rebentou' && batataOuvida !== c.fim) { batataOuvida = c.fim; rebentaBatata(); }
-  if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar') {
+  if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar' || c.tipo === 'batata' && c.fase === 'a arder') {
     const fim = c.fim + (party.ativa?.desvio ?? 0);
     // Som de partida, uma vez por temporizador, também nos outros telemóveis
     if (inicioTocado !== c.fim) { inicioTocado = c.fim; som.comeca(); }
     let antes = null;
     const conta = () => {
       const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
-      if (r !== antes) { if (antes !== null) som.tique(r); antes = r; }
+      if (r !== antes) { if (antes !== null) (c.tipo === 'batata' && r > 5 ? som.tic() : som.tique(r)); antes = r; }
       const t = $('#tempo'), anel = $('.mini-tempo');
       if (t) t.textContent = r;
       anel?.style.setProperty('--p', (r / c.tempo) * 100);
@@ -1495,13 +1498,24 @@ const acoes = {
     const c = estado.jogo.carta;
     if (c.fase !== 'pronto') return;
     // Rebenta numa altura que ninguém sabe: entre 15 e 40 segundos
-    Object.assign(c, { fase: 'a arder', fim: Date.now() + 15000 + Math.random() * 25000, com: 0 });
+    const tempo = 15 + Math.floor(Math.random() * 26);
+    Object.assign(c, { fase: 'a arder', tempo, fim: Date.now() + tempo * 1000, com: 0 });
     mostra('jogo');
     som.comeca();
-    let ultimo = 0;
+    let antes = tempo;
     const relogio = setInterval(() => {
       if (estado.jogo?.carta !== c || c.fase !== 'a arder') return clearInterval(relogio);
-      if (Date.now() - ultimo >= 1000) { ultimo = Date.now(); if (atual === 'jogo') som.tic(); }
+      const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
+      if (r !== antes) {
+        antes = r;
+        if (r > 5) som.tic(); else som.tique(r);
+        if (atual === 'jogo') {
+          const t = $('#tempo'), anel = $('.mini-tempo');
+          if (t) t.textContent = r;
+          anel?.style.setProperty('--p', (r / c.tempo) * 100);
+          if (r <= 5 && r > 0) anel?.classList.add('urgente');
+        }
+      }
       if (Date.now() >= c.fim) {
         clearInterval(relogio);
         Object.assign(c, { fase: 'rebentou', perdeu: c.ordem[c.com] });
