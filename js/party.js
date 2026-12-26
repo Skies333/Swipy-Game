@@ -118,6 +118,7 @@ const party = {
     return new Promise((ok, falha) => {
       let tentativas = 0;
       const pede = () => {
+        if (this.ativa?.expulso) { clearInterval(relogio); this.sai(true); return falha(new Error('expulso')); }
         if (this.ativa?.ultimo) { clearInterval(relogio); return ok(); }
         if (++tentativas > 8) { clearInterval(relogio); this.sai(true); return falha(new Error('sem anfitrião')); }
         this.ativa?.ligacao.envia({ tipo: 'entra', eu });
@@ -148,8 +149,9 @@ const party = {
     const antes = [...a.online].sort().join();
     a.online = new Set(lista.map((p) => p.id));
     a.online.add(a.eu.id);
+    const igual = [...a.online].sort().join() === antes;
     if (a.anfitriao) {
-      if ([...a.online].sort().join() === antes) return;
+      if (igual) return;
       this.verificaVotos();
       if (atual === 'party' || atual === 'jogo') mostra(atual);
       this.difunde();
@@ -167,7 +169,7 @@ const party = {
         if (proximo?.id === this.ativa.eu.id) this.tornaAnfitriao();
       }, 6000);
     }
-    if (atual === 'party') mostra('party');
+    if (atual === 'party' && !igual) mostra('party');
   },
 
   tornaAnfitriao() {
@@ -199,8 +201,16 @@ const party = {
         a.ligacao.presenca({ id: a.eu.id, anfitriao: false, desde: a.desde });
       } else return;
     }
-    if (msg.tipo === 'estado') return this.aplica(msg);
+    if (msg.tipo === 'estado') return a.expulso || !msg.jogadores.some((j) => j.id === a.eu.id) && !a.ultimo ? undefined : this.aplica(msg);
     if (msg.tipo === 'aviso') return avisa(msg.texto, msg.forte, true);
+    if (msg.tipo === 'expulso' && msg.id === a.eu.id) {
+      if (!a.ultimo) { a.expulso = true; return; }
+      this.sai(true);
+      folha.close();
+      vai('jogadores');
+      mostra('jogadores');
+      return avisa('O anfitrião tirou-te da party', true);
+    }
     if (msg.tipo === 'acabou') {
       this.sai(true);
       vai('jogadores');
@@ -210,6 +220,7 @@ const party = {
 
   junta(eu) {
     if (!eu?.id || !eu.nome || !AVATARES[eu.genero]) return;
+    if (this.ativa.expulsos?.has(eu.id)) return this.ativa.ligacao.envia({ tipo: 'expulso', id: eu.id });
     const ja = estado.jogadores.find((j) => j.id === eu.id);
     if (ja) Object.assign(ja, { nome: eu.nome, genero: eu.genero, avatar: eu.avatar });
     else {
@@ -218,8 +229,38 @@ const party = {
       estado.jogadores.push({ id: eu.id, nome, genero: eu.genero, avatar: eu.avatar });
     }
     this.ativa.online.add(eu.id);
+    if (atual === 'party' || atual === 'jogos' || ja && atual === 'jogo') mostra(atual);
+    this.difunde();
+  },
+
+  /* O anfitrião tira alguém da party; não volta a entrar com este código */
+  expulsa(id) {
+    const a = this.ativa;
+    if (!a?.anfitriao || id === a.eu.id) return;
+    (a.expulsos ??= new Set()).add(id);
+    a.ligacao.envia({ tipo: 'expulso', id });
+    const nome = estado.jogadores.find((j) => j.id === id)?.nome;
+    estado.jogadores = estado.jogadores.filter((j) => j.id !== id);
+    const jogo = estado.jogo;
+    if (jogo?.jogadores) jogo.jogadores = jogo.jogadores.filter((j) => j.id !== id);
+    a.online.delete(id);
+    if (jogo && estado.jogadores.length < 2) { estado.jogo = null; vai('party'); }
     if (atual === 'party' || atual === 'jogos') mostra(atual);
     this.difunde();
+    if (nome) avisa(`${nome} foi expulso da party`);
+  },
+
+  /* Mudar o próprio avatar dentro da party */
+  mudaAvatar(avatar) {
+    const a = this.ativa;
+    if (!a || !AVATARES[a.eu.genero].includes(avatar)) return;
+    a.eu = { ...a.eu, avatar };
+    this.grava(a.eu);
+    const meu = estado.jogadores.find((j) => j.id === a.eu.id);
+    if (meu) meu.avatar = avatar;
+    if (a.anfitriao) this.difunde();
+    else a.ligacao.envia({ tipo: 'entra', eu: a.eu });
+    if (atual === 'party') mostra('party');
   },
 
   tira(id) {

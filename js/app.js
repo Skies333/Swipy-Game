@@ -138,21 +138,22 @@ const ecras = {
     <section class="pagina estreita party">
       <header class="topo entre">
         <button class="redondo" data-acao="saiParty" aria-label="Sair da party">${icone('fechar')}</button>
-        <span class="party-etiqueta">${a.anfitriao ? 'És o anfitrião' : 'Estás na party'}</span>
       </header>
       <div class="party-cartao">
         <p>Código da party</p>
         <button class="party-codigo" data-acao="partilhaParty" aria-label="Partilhar o código ${a.codigo}">${a.codigo.split('').map((l) => `<span>${l}</span>`).join('')}</button>
         <div class="party-qr" aria-hidden="true">${qrDaParty()}</div>
-        <button class="botao simples" data-acao="partilhaParty">Partilhar o convite</button>
+        <button class="botao quente partilhar" data-acao="partilhaParty">${PARTILHAR}Partilhar a party</button>
       </div>
       <h2 class="party-titulo">Na mesa <small>${lista.length}</small></h2>
       <ul class="jogadores">${lista.map((j) => {
         const ligado = a.online.has(j.id);
         return `
-        <li${ligado ? '' : ' class="desligado"'}>${retrato(j)}<b>${limpa(j.nome)}${j.id === a.eu.id ? ' <small>(tu)</small>' : ''}</b>
-          <span class="party-estado">${j.id === a.anfitriaoId ? 'Anfitrião' : ligado ? '' : 'Desligado'}</span>
-          ${a.anfitriao && !ligado && !estado.jogo ? `<button class="redondo pequeno" data-acao="tiraParty" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button>` : ''}</li>`;
+        <li${ligado ? '' : ' class="desligado"'}>${j.id === a.eu.id
+            ? `<button class="troca" data-acao="avatarParty" aria-label="Mudar o teu avatar">${retrato(j)}</button>` : retrato(j)}
+          <b>${limpa(j.nome)}${j.id === a.eu.id ? ' <small>(tu)</small>' : ''}</b>
+          ${j.id === a.anfitriaoId ? `<span class="party-coroa" role="img" aria-label="Anfitrião">${COROA}</span>` : ligado ? '' : '<span class="party-estado">Desligado</span>'}
+          ${a.anfitriao && j.id !== a.eu.id ? `<button class="redondo pequeno" data-acao="expulsaParty" data-id="${j.id}" aria-label="Expulsar ${limpa(j.nome)}">${icone('fechar')}</button>` : ''}</li>`;
       }).join('')}</ul>
       <footer class="rodape">${a.anfitriao
         ? `${estado.jogo ? '<button class="botao escuro" data-acao="vai" data-para="jogo">Voltar ao jogo</button>' : ''}
@@ -162,6 +163,9 @@ const ecras = {
     </section>`;
   },
 };
+
+const COROA = '<svg class="coroa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 3.5L12 4l4.5 7.5L21 8l-2 11H5z" fill="#ffc843" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/><circle cx="3" cy="7.5" r="1.6" fill="#ffc843"/><circle cx="12" cy="3.5" r="1.6" fill="#ffc843"/><circle cx="21" cy="7.5" r="1.6" fill="#ffc843"/></svg>';
+const PARTILHAR = '<svg class="icone-partilhar" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>';
 
 /* Código QR do convite: a biblioteca só carrega quando é precisa */
 function linkDaParty() {
@@ -949,6 +953,37 @@ const acoes = {
     } catch { /* partilha cancelada */ }
   },
   tiraParty(el) { party.tira(el.dataset.id); },
+  expulsaParty(el) {
+    const j = estado.jogadores.find((x) => x.id === el.dataset.id);
+    if (!j) return;
+    folha.innerHTML = `
+      ${retrato(j, 'enorme')}
+      <h2 id="folha-titulo">Expulsar ${limpa(j.nome)}?</h2>
+      <p>${artigo(j, 'Ela', 'Ele')} sai da party e não consegue voltar a entrar com este código.</p>
+      <button class="botao quente" data-acao="confirmaExpulsa" data-id="${j.id}">Expulsar</button>
+      <button class="botao simples" data-acao="fecha">Cancelar</button>`;
+    abreModal();
+  },
+  confirmaExpulsa(el) {
+    folha.close();
+    party.expulsa(el.dataset.id);
+  },
+  avatarParty() {
+    const eu = euJogador();
+    folha.innerHTML = `
+      ${retrato(eu, 'enorme')}
+      <h2 id="folha-titulo">O teu avatar</h2>
+      <div class="avatares">${AVATARES[eu.genero].map((av) => `
+        <button data-acao="escolheAvatarParty" data-avatar="${av}" aria-pressed="${av === eu.avatar}" aria-label="Avatar ${av.slice(1)}">${retrato({ ...eu, avatar: av })}</button>`).join('')}</div>
+      <button class="botao cheio" data-acao="fecha">Pronto</button>`;
+    if (!folha.open) abreModal();
+  },
+  escolheAvatarParty(el) {
+    party.mudaAvatar(el.dataset.avatar);
+    euForm.avatar = el.dataset.avatar;
+    acoes.avatarParty();
+    $(`[data-avatar="${el.dataset.avatar}"]`, folha)?.focus();
+  },
   voltaJogo() { if (party.ativa?.ultimo?.ecra === 'jogo') mostraSemHistoria('jogo', 'entra'); },
   votoParty(el) {
     const c = estado.jogo.carta, de = quemJoga();
@@ -1010,7 +1045,7 @@ async function ligaParty(botao, codigo) {
     if (atual !== 'jogo') mostraSemHistoria(party.ativa?.ultimo?.ecra === 'jogo' ? 'jogo' : 'party');
   } catch (erro) {
     mostra('party');
-    avisa(erro.message === 'sem anfitrião' ? `Não encontrámos a party ${codigo}. Confirma o código.` : 'Não foi possível ligar. Confirma a internet e tenta outra vez.', true);
+    avisa(erro.message === 'expulso' ? 'O anfitrião tirou-te desta party.' : erro.message === 'sem anfitrião' ? `Não encontrámos a party ${codigo}. Confirma o código.` : 'Não foi possível ligar. Confirma a internet e tenta outra vez.', true);
   }
 }
 
