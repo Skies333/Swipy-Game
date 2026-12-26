@@ -920,7 +920,6 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .balao-modos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 6px; }
 .balao-modos p { display: grid; gap: 4px; margin: 0; padding: 12px; border-radius: 18px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff1a; font-size: 14px; line-height: 1.35; text-align: left; }
 .balao-modos b { color: #fff; font-size: 16px; }
-.balao-posicao-grande { font: 800 clamp(28px, 8vw, 40px)/1.1 var(--titulo); color: #fff !important; text-wrap: balance; margin: 4px 0 0; animation: salta-cara .35s cubic-bezier(.2,1.6,.4,1); }
 .balao-n small { font: 600 12px/1 var(--corpo); color: #d3c2e0; margin-left: 4px; }
 .balao .mini-tempo { margin: 6px auto 14px; }
 

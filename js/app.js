@@ -297,7 +297,7 @@ const cartas = {
       <h2 class="balao-titulo">É hora do jogo do balão!</h2>
       <p>Equipas de 2, sorteadas. Cada equipa tem 1 minuto. Ganha ${estado.pontosBalao} pontos cada um quem fizer mais.</p>
       <div class="balao-modos">
-        <p><b>Sem balões</b>Fazer o máximo de posições que o jogo mostrar.</p>
+        <p><b>Sem balões</b>Fazer o máximo de posições diferentes, à vossa escolha.</p>
         <p><b>Com balões</b>Rebentar o máximo de balões, sem usar as mãos.</p>
       </div>`;
       case 'formacao': return `
@@ -328,19 +328,12 @@ const cartas = {
       </div>
       <h2 class="roleta-nome" role="status" aria-live="polite">${saiu ? nomes(saiu.membros) : 'A girar…'}</h2>`;
       }
-      case 'escolhida': case 'a contar':
-        // Sem balões: enquanto o tempo corre, o jogo mostra uma posição de cada vez
-        if (c.modo === 'posicoes' && c.fase === 'a contar') return `
-      <p class="mini-quem">${nomes(atual.membros)} · ${c.contagem} ${c.contagem === 1 ? 'feita' : 'feitas'}</p>
-      <div class="mini-tempo" data-fase="a contar" style="--p:${(c.restante / 60) * 100}"><b id="tempo">${c.restante}</b></div>
-      <p class="etiqueta-carta">Posição ${c.contagem + 1}</p>
-      <p class="balao-posicao-grande" data-chave="${c.contagem}">${limpa(c.posicao)}</p>`;
-        return `
+      case 'escolhida': case 'a contar': return `
       <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
       <h2>Joga ${nomes(atual.membros)}</h2>
       <div class="mini-tempo" data-fase="${c.fase === 'a contar' ? 'a contar' : 'pronto'}" style="--p:${c.fase === 'a contar' ? (c.restante / 60) * 100 : 100}">
         <b id="tempo">${c.fase === 'a contar' ? c.restante : 60}</b>${c.fase === 'a contar' ? '' : '<small>segundos</small>'}</div>
-      <p class="mini-regra">${c.modo === 'posicoes' ? 'Façam cada posição e toquem em "Feita" para a próxima.' : 'Sem mãos!'}</p>`;
+      <p class="mini-regra">${c.modo === 'posicoes' ? 'Façam o máximo de posições diferentes até o tempo acabar.' : 'Sem mãos!'}</p>`;
       case 'registo': return `
       <p class="dupla grande">${atual.membros.map((j) => retrato(j)).join('')}</p>
       <h2>${c.modo === 'posicoes' ? 'Quantas posições fizeram?' : 'Quantos balões rebentaram?'}</h2>
@@ -755,9 +748,7 @@ function controlos(c, podeRecuar) {
       equipas: cheio(c.equipas.some((e) => e.baloes != null) ? 'Girar para a próxima equipa' : 'Girar a roleta', 'balaoGira'),
       sorteio: '<p class="nota">A sortear…</p>',
       escolhida: cheio('Começar 1 minuto', 'balaoComeca'),
-      'a contar': c.modo === 'posicoes'
-        ? `<button class="botao escuro" data-acao="balaoAcaba">Parar</button>${cheio('Feita! Próxima', 'balaoPosicao')}`
-        : cheio('Acabámos antes', 'balaoAcaba'),
+      'a contar': '<p class="nota">O tempo está a contar…</p>',
       registo: cheio('Guardar resultado', 'balaoGuarda'),
       desempate: cheio('Girar o desempate', 'balaoGira'),
       fim: cheio('Voltar ao Swipy', 'direita'),
@@ -856,7 +847,7 @@ function rodapeConvidado(c) {
       if (c.fase === 'a arder') return pode('batataPassa') ? controlos(c) : espera(`A batata está com ${c.ordem[c.com].nome}`);
       return doAnfitriao(c.fase === 'pronto' ? `${nomeAnfitriao} acende a batata` : undefined);
     case 'balao': {
-      const acao = { anuncio: 'balaoEquipas', equipas: 'balaoGira', escolhida: 'balaoComeca', 'a contar': 'balaoAcaba', registo: 'balaoGuarda', desempate: 'balaoGira', fim: 'direita' }[c.fase];
+      const acao = { anuncio: 'balaoEquipas', equipas: 'balaoGira', escolhida: 'balaoComeca', registo: 'balaoGuarda', desempate: 'balaoGira', fim: 'direita' }[c.fase];
       if (c.fase === 'sorteio' || c.fase === 'formacao') return controlos(c);
       return acao && pode(acao) ? controlos(c) : espera(c.fase === 'a contar' ? 'Força, equipa!' : ['escolhida', 'registo'].includes(c.fase) ? 'A equipa continua o jogo' : `${nomeAnfitriao} continua o jogo`);
     }
@@ -967,11 +958,6 @@ function animaSorteio(c) {
   ultimoSorteio = s.id;
   disco.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${s.graus}deg)` }],
     { duration: 2700, easing: 'cubic-bezier(.15,.55,.18,1)', fill: 'forwards' });
-}
-/* Próxima posição do jogo sem balões: não repete até saírem todas */
-function proximaPosicao(c) {
-  if (!c.porFazer?.length) c.porFazer = baralha(CARTAS.posicoesBalao.filter((p) => p !== c.posicao));
-  return c.porFazer.pop();
 }
 /* Termina o jogo do balão: pontos para a equipa vencedora (uma vez só) */
 function terminaBalao(c) {
@@ -1590,7 +1576,6 @@ const acoes = {
     const c = estado.jogo.carta;
     if (c.fase !== 'escolhida') return;
     Object.assign(c, { fase: 'a contar', tempo: 60, fim: Date.now() + 60000, restante: 60, contagem: 0 });
-    if (c.modo === 'posicoes') c.posicao = proximaPosicao(c);
     mostra('jogo');
     som.comeca();
     inicioTocado = c.fim;
@@ -1609,7 +1594,7 @@ const acoes = {
       }
       if (!r) {
         clearInterval(relogio);
-        Object.assign(c, { fase: 'registo', contagem: c.modo === 'posicoes' ? c.contagem : 0 });
+        Object.assign(c, { fase: 'registo', contagem: 0 });
         if (atual === 'jogo') mostra('jogo'); else party.difunde();
         som.mina(true);
         navigator.vibrate?.([120, 60, 120]);
@@ -1618,17 +1603,7 @@ const acoes = {
   },
   balaoAcaba() {
     const c = estado.jogo.carta;
-    if (c.fase === 'a contar') { Object.assign(c, { fase: 'registo', contagem: c.modo === 'posicoes' ? c.contagem : 0 }); mostra('jogo'); }
-  },
-  /* Sem balões: posição feita, conta e mostra a seguinte */
-  balaoPosicao() {
-    const c = estado.jogo.carta;
-    if (c.fase !== 'a contar' || c.modo !== 'posicoes') return;
-    c.contagem++;
-    c.posicao = proximaPosicao(c);
-    som.mina(false);
-    navigator.vibrate?.(30);
-    mostra('jogo');
+    if (c.fase === 'a contar') { Object.assign(c, { fase: 'registo', contagem: 0 }); mostra('jogo'); }
   },
   balaoConta(el) {
     const c = estado.jogo.carta;
