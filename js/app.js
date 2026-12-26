@@ -356,7 +356,7 @@ const cartas = {
       <div class="rei-retrato">${COROA}${retrato(c.rei, 'enorme')}</div>
       <p class="etiqueta-carta">Novo líder com ${c.pontos} pontos</p>
       <h2 class="rei-titulo">${limpa(c.rei.nome)} é ${artigo(c.rei, 'a nova rainha', 'o novo rei')}!</h2>
-      <p class="texto" data-t="m">${artigo(c.rei, 'A rainha', 'O rei')} manda: dita uma ordem e a mesa toda tem de a cumprir.</p>
+      <p class="rei-ordem">${artigo(c.rei, 'A rainha', 'O rei')} manda: dita uma ordem e a mesa toda tem de a cumprir.</p>
       <p class="rei-castigo">Quem não cumprir bebe 3 golos.</p>`,
   poder: (c) => `
       ${retrato(c.dono, 'enorme')}
@@ -754,7 +754,7 @@ function rodapeConvidado(c) {
 }
 
 /* Party: depois de desenhar a carta num convidado, a contagem do mini-jogo e a roleta a girar */
-let relogioConvidado, ultimaRoleta;
+let relogioConvidado, ultimaRoleta, inicioTocado;
 function depoisDeDesenhar() {
   clearInterval(relogioConvidado);
   const c = estado.jogo?.carta;
@@ -762,6 +762,8 @@ function depoisDeDesenhar() {
   if (c.tipo === 'balao' && c.fase === 'sorteio') animaSorteio(c);
   if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar') {
     const fim = c.fim + (party.ativa?.desvio ?? 0);
+    // Som de partida, uma vez por temporizador, também nos outros telemóveis
+    if (inicioTocado !== c.fim) { inicioTocado = c.fim; som.comeca(); }
     let antes = null;
     const conta = () => {
       const r = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
@@ -1140,6 +1142,8 @@ const acoes = {
     if (c.fase !== 'pronto') return;
     Object.assign(c, { fase: 'a contar', fim: Date.now() + c.tempo * 1000, restante: c.tempo });
     mostra('jogo');
+    som.comeca();
+    inicioTocado = c.fim;
     const relogio = setInterval(() => {
       if (atual !== 'jogo' || estado.jogo?.carta !== c || c.fase !== 'a contar') return clearInterval(relogio);
       const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
@@ -1312,6 +1316,8 @@ const acoes = {
     if (c.fase !== 'escolhida') return;
     Object.assign(c, { fase: 'a contar', tempo: 60, fim: Date.now() + 60000, restante: 60 });
     mostra('jogo');
+    som.comeca();
+    inicioTocado = c.fim;
     const relogio = setInterval(() => {
       if (estado.jogo?.carta !== c || c.fase !== 'a contar') return clearInterval(relogio);
       const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));
@@ -1349,7 +1355,10 @@ const acoes = {
     if (c.fase !== 'registo') return;
     c.equipas[c.atual].baloes = c.contagem;
     c.atual = null;
-    if (c.equipas.some((e) => e.baloes == null)) c.fase = 'equipas';
+    const porJogar = c.equipas.map((e, i) => i).filter((i) => c.equipas[i].baloes == null);
+    // Só falta uma equipa: não precisa de roleta, joga logo
+    if (porJogar.length === 1) Object.assign(c, { atual: porJogar[0], fase: 'escolhida' });
+    else if (porJogar.length) c.fase = 'equipas';
     else {
       const max = Math.max(...c.equipas.map((e) => e.baloes));
       const empatadas = c.equipas.map((e, i) => i).filter((i) => c.equipas[i].baloes === max);

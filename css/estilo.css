@@ -873,3 +873,5 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .voto-contagem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .voto-contagem .voto-n { font: 800 16px/1 var(--titulo); min-width: 16px; text-align: right; }
 @media (prefers-reduced-motion: reduce) { .voto-vencedor .coroa { animation: none; } }
+
+.rei-ordem { font-size: 17px; font-weight: 600; color: #fff !important; max-width: 30ch; line-height: 1.4; }
