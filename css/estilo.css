@@ -781,3 +781,9 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .penalizacao output { min-width: 40px; text-align: center; font: 800 20px/1 var(--titulo); color: #ff7a9c; }
 .penalizacao .redondo { background: #ffffff1f; font: 700 22px/1 var(--titulo); color: #fff; }
 .penalizacao .redondo:disabled { opacity: .35; }
+.botao.passo { display: grid; place-content: center; line-height: 1.1; }
+.botao.passo small { font-size: 12px; font-weight: 600; color: #ffffffb3; }
+.botao.passo:disabled { opacity: .55; cursor: default; }
+.penalizacao output { display: grid; justify-items: center; line-height: 1; color: #fff; }
+.penalizacao output small { font: 600 11px/1.2 var(--corpo); color: #d3c2e0; }
+.ranking-nota { text-wrap: pretty; line-height: 1.45; }

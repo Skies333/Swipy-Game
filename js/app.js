@@ -10,7 +10,7 @@ const estado = {
   /* Ranking dos desafios: pontos por jogador (id: número). Não tem nada a ver com bebidas. */
   pontos: (() => { try { localStorage.removeItem('swipy-golos'); return JSON.parse(localStorage.getItem('swipy-pontos')) || {}; } catch { return {}; } })(),
   /* Pontos perdidos por quem passa um desafio (configurável no ranking) */
-  penalizacao: (() => { try { return +localStorage.getItem('swipy-penalizacao') || 5; } catch { return 5; } })(),
+  penalizacao: (() => { try { localStorage.removeItem('swipy-penalizacao'); return +localStorage.getItem('swipy-penalizacao-golos') || 2; } catch { return 2; } })(),
 };
 const ecra = $('#ecra');
 const folha = $('#folha');
@@ -394,13 +394,14 @@ const CLASSES = {
 /* No Mix, o título diz de que modo é a carta que saiu. */
 const tituloDa = (c) => (estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).nome : estado.modo.nome);
 
-/* ---------- Ranking dos desafios ---------- */
-/* Desafio feito ganha pontos; desafio passado perde a penalização. Bebidas não contam. */
-const PONTOS_FEITO = 10;
-const MODOS_COM_DESAFIOS = ['challenges', 'matchme'];
+/* ---------- Ranking de pontos ---------- */
+/* Ganha-se a completar desafios e a participar nos jogos. Passar um desafio custa pontos
+   (50 por cada golo da penalização) e mesmo assim bebe-se. Os pontos nunca ficam negativos. */
+const PONTOS = { desafio: 100, pergunta: 50, vitoria: 100, participa: 25, grupo: 10 };
+const PONTOS_POR_GOLO = 50;
 const TROFEU = '<svg class="trofeu" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 01-10 0z" fill="#ffc843" stroke="#c98a00" stroke-width="1.2"/><path d="M7 5H4v1.5A3.5 3.5 0 007.4 10M17 5h3v1.5a3.5 3.5 0 01-3.4 3.5" fill="none" stroke="#ffc843" stroke-width="1.8"/><path d="M10.5 13h3l.5 4h-4z" fill="#ffc843"/><rect x="7.5" y="17" width="9" height="3.5" rx="1" fill="#ffc843" stroke="#c98a00" stroke-width="1.2"/></svg>';
 const pontosDe = (j) => estado.pontos[j.id] ?? 0;
-const comSinal = (n) => (n < 0 ? `−${-n}` : String(n));
+const comSinal = (n) => String(n);
 /* Ordem do ranking: mais pontos primeiro; empates pela ordem da mesa */
 const ordemRanking = () => estado.jogadores.map((j, i) => [j, i]).sort(([a, i], [b, k]) => pontosDe(b) - pontosDe(a) || i - k).map(([j]) => j);
 const lugarDe = (j) => 1 + estado.jogadores.filter((x) => pontosDe(x) > pontosDe(j)).length;
@@ -408,32 +409,70 @@ function guardaPontos() {
   if (party.ativa) return;
   try {
     localStorage.setItem('swipy-pontos', JSON.stringify(estado.pontos));
-    localStorage.setItem('swipy-penalizacao', estado.penalizacao);
+    localStorage.setItem('swipy-penalizacao-golos', estado.penalizacao);
   } catch { /* sem armazenamento */ }
 }
-function somaPontos(id, n) {
-  if (!estado.jogadores.some((j) => j.id === id)) return;
-  estado.pontos[id] = (estado.pontos[id] ?? 0) + n;
-}
-/* Conta a decisão de um desafio: "Feito" (direita) ou "Passo" (esquerda). Cada carta conta uma vez só. */
-function pontuaDecisao(c, direcao) {
-  if (!c || c.pontuada || c.esquerda !== 'Passo') return;
-  const quem = c.dupla ?? (c.quem ? [c.quem] : []);
-  if (!quem.length) return;
-  c.pontuada = true;
-  const n = direcao === 'direita' ? PONTOS_FEITO : -estado.penalizacao;
-  for (const j of quem) somaPontos(j.id, n);
+/* Dá (ou tira) pontos a vários jogadores de uma vez e atualiza o ranking */
+function daPontos(jogadores, n) {
+  const ids = jogadores.filter(Boolean).map((j) => j.id).filter((id) => estado.jogadores.some((j) => j.id === id));
+  if (!ids.length || !n) return;
+  for (const id of ids) estado.pontos[id] = Math.max(0, (estado.pontos[id] ?? 0) + n);
   guardaPontos();
-  atualizaRanking(quem[0].id);
-  const nomesQuem = quem.map((j) => j.nome).join(' e ');
-  avisa(n > 0 ? `+${n} pontos para ${nomesQuem}` : `${nomesQuem} ${quem.length > 1 ? 'passaram' : 'passou'}: −${-n} pontos`, n < 0);
+  atualizaRanking(ids[0]);
 }
-/* Faixa no topo da carta, só nos modos com desafios: os 3 primeiros. Toca para ver o ranking todo. */
+const custoPasso = () => estado.penalizacao * PONTOS_POR_GOLO;
+/* Cartas de desafio individual: quem as recebe pode cumprir ou passar (a pagar).
+   Devolve quem decide, ou null se a carta não é deste género. */
+function desafioDa(c) {
+  if (!c || c.tipo) return null;
+  if (c.esquerda === 'Desafio') return null; // em Perguntas & desafios, a pergunta ainda pode virar desafio
+  if (c.esquerda && c.esquerda !== 'Passo') return null;
+  // No Swipy quase todas as cartas têm "a vez de alguém"; só estas são desafios individuais
+  const individual = c.esquerda === 'Passo' || c.dupla || c.dourada || ['challenges', 'espiga'].includes(c.figura);
+  if (!individual || c.opcoes) return null;
+  const quem = c.ambos ? c.dupla : [c.quem ?? c.dupla?.[0]].filter(Boolean);
+  return quem.length ? quem : null;
+}
+const podePassar = (c) => (desafioDa(c) ?? []).every((j) => pontosDe(j) >= custoPasso());
+/* Pontos de cada carta ao passar à seguinte. Cada carta conta uma vez só, mesmo se voltarem atrás. */
+function pontuaCarta(c, direcao) {
+  if (!c || c.pontuada) return;
+  const nomesDe = (lista) => lista.map((j) => j.nome).join(' e ');
+  const quem = desafioDa(c);
+  if (quem) {
+    c.pontuada = true;
+    if (direcao === 'esquerda') {
+      daPontos(quem, -custoPasso());
+      return avisa(`${nomesDe(quem)} ${quem.length > 1 ? 'passaram' : 'passou'}: −${custoPasso()} pontos e ${quem.length > 1 ? 'bebem' : 'bebe'} ${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'}`, true);
+    }
+    const n = /\?\s*$/.test(c.texto ?? '') && !c.esquerda ? PONTOS.pergunta : PONTOS.desafio;
+    daPontos(quem, n);
+    return avisa(`+${n} pontos para ${nomesDe(quem)}`);
+  }
+  if (c.tipo) {
+    const pontos = {
+      ranking: () => daPontos([c.quem], PONTOS.desafio),
+      roleta: () => c.escolhido && daPontos([c.escolhido], PONTOS.pergunta),
+      votacao: () => c.fase === 'resultado' && daPontos(estado.jogadores.filter((j) => !c.votaram || c.votaram.includes(j.id)), PONTOS.participa),
+      casais: () => daPontos(estado.jogo.jogadores ?? estado.jogadores, PONTOS.participa),
+    }[c.tipo];
+    if (pontos) { c.pontuada = true; pontos(); }
+    return;
+  }
+  // Pergunta de Perguntas & desafios respondida
+  if (c.esquerda === 'Desafio') {
+    if (direcao === 'direita') { c.pontuada = true; daPontos([c.quem], PONTOS.pergunta); avisa(`+${PONTOS.pergunta} pontos para ${c.quem.nome}`); }
+    return;
+  }
+  // Carta de grupo (Eu nunca, Quem é mais provável, Red flags…): participa a mesa toda
+  c.pontuada = true;
+  daPontos(estado.jogadores, PONTOS.grupo);
+}
+/* Faixa no topo de todas as cartas: os 3 primeiros. Toca para ver o ranking todo. */
 function faixaRanking() {
-  if (!MODOS_COM_DESAFIOS.includes(estado.modo?.id)) return '';
   const top = ordemRanking().slice(0, 3);
   if (!top.length) return '';
-  return `<div class="faixa-linha"><button class="faixa-ranking" data-acao="verRanking" aria-label="Ver o ranking dos desafios">${TROFEU}${top.map((j) => `
+  return `<div class="faixa-linha"><button class="faixa-ranking" data-acao="verRanking" aria-label="Ver o ranking de pontos">${TROFEU}${top.map((j) => `
     <span class="faixa-jogador" data-lugar="${lugarDe(j)}">${retrato(j)}<b${pontosDe(j) < 0 ? ' class="negativo"' : ''}>${comSinal(pontosDe(j))}</b></span>`).join('')}</button></div>`;
 }
 function folhaRanking() {
@@ -442,8 +481,8 @@ function folhaRanking() {
   const mexe = !party.convidado;
   return `
     <div class="ranking-icone" aria-hidden="true">${TROFEU}</div>
-    <h2 id="folha-titulo">Ranking dos desafios</h2>
-    <p class="ranking-nota">Desafio feito: <b>+${PONTOS_FEITO} pontos</b>. Passar um desafio: <b>−${estado.penalizacao} pontos</b>.</p>
+    <h2 id="folha-titulo">Ranking de pontos</h2>
+    <p class="ranking-nota">Desafio cumprido <b>+${PONTOS.desafio}</b> · pergunta respondida <b>+${PONTOS.pergunta}</b> · vitória <b>+${PONTOS.vitoria}</b> · participar <b>+${PONTOS.participa}</b> · carta de grupo <b>+${PONTOS.grupo}</b>. Passar um desafio custa <b>${custoPasso()} pontos</b> e bebes na mesma.</p>
     <ol class="ranking">${lista.map((j) => {
       const lugar = lugarDe(j), n = pontosDe(j);
       return `
@@ -454,10 +493,10 @@ function folhaRanking() {
       </li>`;
     }).join('')}</ol>
     <div class="penalizacao">
-      <span><b>Penalização por passar</b><small>${mexe ? 'Pontos que perde quem passa um desafio' : 'Definida pelo anfitrião'}</small></span>
-      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="-1" aria-label="Menos pontos de penalização" ${estado.penalizacao <= 1 ? 'disabled' : ''}>−</button>` : ''}
-      <output aria-live="polite">−${estado.penalizacao}</output>
-      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="1" aria-label="Mais pontos de penalização" ${estado.penalizacao >= 20 ? 'disabled' : ''}>+</button>` : ''}
+      <span><b>Penalização por passar</b><small>${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'} = ${custoPasso()} pontos${mexe ? '' : ' · definida pelo anfitrião'}</small></span>
+      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="-1" aria-label="Menos golos de penalização" ${estado.penalizacao <= 1 ? 'disabled' : ''}>−</button>` : ''}
+      <output aria-live="polite">${estado.penalizacao}<small>${estado.penalizacao === 1 ? 'golo' : 'golos'}</small></output>
+      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="1" aria-label="Mais golos de penalização" ${estado.penalizacao >= 5 ? 'disabled' : ''}>+</button>` : ''}
     </div>
     <button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>
     ${mexe ? '<button class="botao simples" data-acao="zeraRanking">Recomeçar o ranking</button>' : ''}`;
@@ -557,6 +596,10 @@ function controlos(c, podeRecuar) {
     case 'minas': return estado.jogo.acabou ? cheio('Novo tabuleiro', 'reinicia') : '<p class="nota">Bomba vale 3 golos</p>';
   }
   const recuar = podeRecuar ? `<button class="redondo grande" data-acao="recua" aria-label="Carta anterior">${icone('desfazer')}</button>` : '';
+  if (desafioDa(c)) {
+    const pergunta = /\?\s*$/.test(c.texto ?? '') && !c.esquerda;
+    return `${recuar}<button class="botao escuro passo" data-acao="esquerda" ${podePassar(c) ? '' : 'disabled'}>Passo<small>${podePassar(c) ? `−${custoPasso()} pontos` : `precisas de ${custoPasso()}`}</small></button>${cheio(c.direita ?? (pergunta ? 'Respondi' : 'Feito'), 'direita')}`;
+  }
   return c.esquerda
     ? `${recuar}<button class="botao escuro" data-acao="esquerda">${c.esquerda}</button><button class="botao cheio" data-acao="direita">${c.direita}</button>`
     : recuar + cheio('Próxima', 'direita');
@@ -772,11 +815,16 @@ function atira(direcao, desde = 'none') {
   const carta = $('.carta');
   const lado = direcao === 'esquerda' ? -1 : 1;
   if (party.convidado && !podeFazer(direcao, party.eu.id)) return;
+  const atual0 = estado.jogo?.carta;
+  if (direcao === 'esquerda' && desafioDa(atual0) && !podePassar(atual0)) {
+    avisa(`Para passar precisas de ${custoPasso()} pontos. Cumpre o desafio!`, true);
+    return mostra('jogo');
+  }
   const segue = () => {
     ocupado = false;
     if (atual !== 'jogo') return;
     if (party.convidado) return party.pede(direcao);
-    pontuaDecisao(estado.jogo.carta, direcao);
+    pontuaCarta(estado.jogo.carta, direcao);
     estado.jogo.segue(direcao);
     mostra('jogo', 'entra');
     if (estado.jogo.regraAcabou) {
@@ -883,7 +931,10 @@ const acoes = {
   duelo(el) {
     const [a, b] = estado.jogo.carta.duo;
     const perdeu = a.id === el.dataset.id ? b : a;
-    avisa(`${perdeu.nome} perdeu: bebe 2 golos`, true);
+    const ganhou = perdeu === a ? b : a;
+    const c = estado.jogo.carta;
+    if (!c.pontuada) { c.pontuada = true; daPontos([ganhou], PONTOS.vitoria); daPontos([perdeu], PONTOS.participa); }
+    avisa(`${perdeu.nome} perdeu: bebe 2 golos. ${ganhou.nome} ganha ${PONTOS.vitoria} pontos`, true);
     atira('direita');
   },
   votaComeca() {
@@ -952,12 +1003,14 @@ const acoes = {
   ganhou() {
     const c = estado.jogo.carta;
     c.fase = 'feito';
+    if (!c.pontuada) { c.pontuada = true; daPontos(c.equipa, PONTOS.vitoria); }
     avisa(`Boa! ${c.equipa.length === estado.jogadores.length ? 'A mesa' : c.equipa.map((j) => j.nome).join(', ')} escolhe quem bebe 2 golos`, true);
     atira('direita');
   },
   perdeu() {
     const c = estado.jogo.carta;
     c.fase = 'feito';
+    if (!c.pontuada) { c.pontuada = true; daPontos(c.equipa, PONTOS.participa); }
     avisa(`Falharam! ${c.equipa.length === estado.jogadores.length ? 'Todos' : c.equipa.map((j) => j.nome).join(', ')}: 2 golos cada`, true);
     atira('direita');
   },
@@ -1039,6 +1092,7 @@ const acoes = {
     const r = estado.jogo.abre(+el.dataset.i);
     if (!r) return;
     som.mina(r.bomba);
+    if (!r.bomba) daPontos([r.quem], PONTOS.participa);
     refrescaEm(el);
     if (r.bomba) {
       avisa(`Bomba! ${r.quem.nome} bebe 3 golos`, true);
@@ -1049,6 +1103,7 @@ const acoes = {
     const [desafio, verdade] = [$('#desafio'), $('#verdade')];
     const curto = [desafio, verdade].find((c) => c.value.trim().length < 5);
     if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
+    daPontos([estado.jogo.carta.quem], PONTOS.participa);
     estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
     avanca();
   },
@@ -1059,7 +1114,7 @@ const acoes = {
     abreModal();
   },
   penalizacao(el) {
-    estado.penalizacao = Math.min(20, Math.max(1, estado.penalizacao + (+el.dataset.n > 0 ? 1 : -1)));
+    estado.penalizacao = Math.min(5, Math.max(1, estado.penalizacao + (+el.dataset.n > 0 ? 1 : -1)));
     guardaPontos();
     atualizaRanking();
   },
@@ -1195,6 +1250,7 @@ const acoes = {
     const c = estado.jogo.carta, de = quemJoga();
     const { desafio, verdade } = el.dataset;
     if (c.tipo !== 'escritaParty' || [desafio, verdade].some((t) => String(t ?? '').trim().length < 5)) return;
+    if (!c.feitos.includes(de)) daPontos([estado.jogadores.find((j) => j.id === de)], PONTOS.participa);
     estado.jogo.enviaParty(de, String(desafio).trim().slice(0, 200), String(verdade).trim().slice(0, 200));
     refresca();
     party.verificaVotos();
