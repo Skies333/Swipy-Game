@@ -17,13 +17,16 @@ const calor = (n) => `<span class="calor" role="img" aria-label="Nível ${n} de 
 const retrato = (j, classe = '') => fotoValida(j.foto)
   ? `<img class="retrato foto ${classe}" data-genero="${j.genero}" src="${j.foto}" alt="" draggable="false">`
   : `<img class="retrato ${classe}" data-genero="${j.genero}" src="img/avatares/${j.avatar}.webp?v=7" alt="" draggable="false">`;
+const VIRAR = '<svg class="icone-camara" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18" stroke-dasharray="2.5 2.5"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z" fill="currentColor"/></svg>';
 const CAMARA = '<svg class="icone-camara" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 015.5 6H8l1.6-2h4.8L16 6h2.5A2.5 2.5 0 0121 8.5v9a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg>';
 /* Botões para tirar ou tirar fora a foto, nas folhas de avatares. id 'eu' é este telemóvel na party. */
 const opcoesFoto = (j, id) => `
   <div class="foto-opcoes">
     <label class="botao quente tirar-foto">${CAMARA}${j.foto ? 'Tirar outra foto' : 'Tirar foto'}
       <input type="file" accept="image/*" capture="user" data-foto="${id}" class="escondido"></label>
-    ${j.foto ? `<button class="botao escuro" data-acao="tiraFoto" data-id="${id}">Remover a foto</button>` : ''}
+    ${j.foto ? `<div class="foto-linha">
+      <button class="botao escuro" data-acao="viraFoto" data-id="${id}">${VIRAR}Virar</button>
+      <button class="botao escuro" data-acao="tiraFoto" data-id="${id}">Remover</button></div>` : ''}
   </div>
   <p class="nota centro foto-ou">ou escolhe um avatar</p>`;
 /* O jogador que se está a juntar: género escolhido e o avatar que vai receber. */
@@ -992,6 +995,17 @@ const acoes = {
       <button class="botao cheio" data-acao="fecha">Pronto</button>`;
     if (!folha.open) abreModal();
   },
+  async viraFoto(el) {
+    const id = el.dataset.id;
+    const j = id === 'eu' ? euJogador() : estado.jogadores.find((x) => x.id === id);
+    if (!j?.foto) return;
+    const foto = await viraFoto(j.foto);
+    if (id === 'eu') { party.mudaFoto(foto); return acoes.avatarParty(); }
+    j.foto = foto;
+    mudaJogadores();
+    abreAvatares(j);
+    $('[data-acao="viraFoto"]', folha)?.focus();
+  },
   tiraFoto(el) {
     const id = el.dataset.id;
     if (id === 'eu') { party.mudaFoto(null); return acoes.avatarParty(); }
@@ -1100,7 +1114,9 @@ document.addEventListener('change', async (e) => {
   const ficheiro = input?.files?.[0];
   if (!ficheiro) return;
   let foto;
-  try { foto = await fotoDe(ficheiro); } catch { return avisa('Não foi possível usar esta foto'); }
+  // No telemóvel a foto vem da câmara da frente: guarda-se como se viu no ecrã
+  const daCamara = matchMedia('(pointer: coarse)').matches;
+  try { foto = await fotoDe(ficheiro, 200, daCamara); } catch { return avisa('Não foi possível usar esta foto'); }
   const id = input.dataset.foto;
   if (id === 'eu') {
     party.mudaFoto(foto);
