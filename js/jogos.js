@@ -51,13 +51,14 @@ const fabrica = {
   },
   redflag: (j) => ({ figura: 'redflags', cor: 'indigo', texto: j.monte('redFlags') }),
   prefere(j, pessoal = 0.4, eu = aoAcaso(j.jogadores)) {
-    const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
+    // Se houve match no Swipy, a carta pessoal junta o par
+    const par = j.parDe?.(eu) ?? aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return par && Math.random() < pessoal
       ? { figura: 'prefere', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte('preferesPessoal'), eu, par) }
       : { figura: 'prefere', cor: 'dupla', opcoes: j.monte('preferes') };
   },
   picante(j, eu = j.proximoJogador()) {
-    const par = aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
+    const par = j.parDe?.(eu) ?? aoAcaso(j.jogadores.filter((x) => x.genero !== eu.genero));
     return { figura: 'espiga', cor: 'rosa', dupla: [eu, par], texto: preenche(j.monte(eu.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), eu, par) };
   },
   /* Mini-jogo em grupo: a carta chama 2 a 4 jogadores (às vezes a mesa toda) e dá-lhes um tempo. */
@@ -109,6 +110,8 @@ const fabrica = {
     const [tema] = tiraNivel(j, 'batatas', nivel);
     return { tipo: 'batata', titulo: 'Batata quente', figura: 'mix', tema, letra: aoAcaso([...'ABCDFGLMPRST']), ordem: baralha(j.jogadores), com: 0, fase: 'pronto' };
   },
+  /* Ronda do match no Swipy: votação secreta; os pares ficam até ao fim do jogo */
+  matchRonda: () => ({ tipo: 'matchAnuncio', titulo: 'Ronda do match', figura: 'matchme' }),
   /* Ronda anónima no Swipy: todos escrevem e as cartas aparecem misturadas no jogo */
   anonimo: () => ({ tipo: 'anonimoAnuncio', titulo: 'Ronda anónima', figura: 'desafioverdade' }),
   balao: () => ({ tipo: 'balao', titulo: 'Jogo do balão', figura: 'mix', fase: 'anuncio', equipas: [], atual: null, contagem: 0 }),
@@ -180,6 +183,9 @@ class Mix extends JogoDeCartas {
     // Jogo do balão: só com 4 ou mais jogadores, para haver pelo menos 2 equipas
     if (this.jogadores.length >= 4 && this.contadas > 5 && !saiu(tipoE('balao'), 25)) pesos.balao = 0.12;
     if (this.jogadores.length >= 3 && !saiu(tipoE('batata'), 10)) pesos.batata = 0.3;
+    if (this.nivelAtual >= 2 && !homemEMulher(this.jogadores) && !this.casais?.length && this.contadas > 10 && !saiu(tipoE('matchAnuncio'), 40)) pesos.match = 0.1;
+    // Depois do match: desafios de casal para os pares que se formaram
+    if (this.casais?.length && this.nivelAtual >= 2) pesos.casal = 0.6;
     if (this.jogadores.length >= 3 && this.contadas > 8 && !this.anonimas?.length && !saiu(tipoE('anonimoAnuncio'), 40)) pesos.anonimo = 0.12;
     // Cartas que a mesa escreveu na ronda anónima: vão saindo pelo meio, ao acaso
     if (this.anonimas?.length && !saiu((c) => c.anonima, 1) && Math.random() < 0.45) {
@@ -190,6 +196,11 @@ class Mix extends JogoDeCartas {
     if (tipo === 'roleta') return fabrica.roleta(this);
     if (tipo === 'balao') return fabrica.balao(this);
     if (tipo === 'batata') return fabrica.batata(this, nivel);
+    if (tipo === 'match') return fabrica.matchRonda(this);
+    if (tipo === 'casal') {
+      const { ela, ele } = aoAcaso(this.casais);
+      return { titulo: 'Par do match', figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto: this.monte('match').replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome) };
+    }
     if (tipo === 'anonimo') return fabrica.anonimo(this);
     if (tipo === 'minijogo') return fabrica.minijogo(this, nivel);
     if (tipo === 'duelo') return fabrica.duelo(this, nivel);
@@ -217,6 +228,7 @@ class Mix extends JogoDeCartas {
     else if (this.regra && --this.regra.faltam <= 0) { this.regraAcabou = this.regra.texto; this.regra = null; }
     if (c?.tipo === 'ronda' && !c.comecada) { c.comecada = true; this.ronda = { ...c.ronda, feitas: 0 }; }
     if (c?.tipo === 'anonimoAnuncio') { this.historico.push(c); return this.comecaAnonimo(); }
+    if (c?.tipo === 'matchAnuncio') { this.historico.push(c); return this.comecaMatch(); }
     super.segue(direcao);
   }
   /* Ronda anónima: cada um escreve em segredo (sem party, o telemóvel passa de mão em mão) */
@@ -230,7 +242,44 @@ class Mix extends JogoDeCartas {
     return { tipo: 'passa', titulo: 'Ronda anónima', figura: 'desafioverdade', quem: this.anon.ordem[this.anon.indice], nota: 'Ninguém vai saber o que escreveste.' };
   }
   pronto() {
-    this.carta = { tipo: 'escrita', titulo: 'Ronda anónima', figura: 'desafioverdade', quem: this.carta.quem, feitos: this.anon.indice, total: this.anon.ordem.length };
+    const quem = this.carta.quem;
+    if (this.anon) this.carta = { tipo: 'escrita', titulo: 'Ronda anónima', figura: 'desafioverdade', quem, feitos: this.anon.indice, total: this.anon.ordem.length };
+    else this.carta = { tipo: 'voto', titulo: 'Ronda do match', quem, candidatos: this.jogadores.filter((j) => j.genero !== quem.genero), votos: this.matchVotos[quem.id] };
+  }
+  /* Ronda do match: o voto é secreto; sem party o telemóvel passa por todos */
+  comecaMatch() {
+    this.matchVotos = Object.fromEntries(this.jogadores.map((j) => [j.id, new Set()]));
+    this.match = { indice: 0 };
+    this.carta = this.party
+      ? { tipo: 'votoParty', titulo: 'Ronda do match', figura: 'matchme', votos: this.matchVotos, feitos: [] }
+      : this.passaMatch();
+  }
+  passaMatch() {
+    return { tipo: 'passa', titulo: 'Ronda do match', figura: 'matchme', quem: this.jogadores[this.match.indice], nota: 'O voto é secreto. Só tu podes ver.' };
+  }
+  vota(id) {
+    const votos = this.carta.votos;
+    votos.has(id) ? votos.delete(id) : votos.add(id);
+  }
+  confirma() {
+    if (++this.match.indice < this.jogadores.length) this.carta = this.passaMatch();
+    else this.fechaMatch();
+  }
+  fechaMatch() {
+    const [elas, eles] = ['M', 'H'].map((g) => this.jogadores.filter((j) => j.genero === g));
+    this.casais = elas.flatMap((ela) =>
+      eles.filter((ele) => this.matchVotos[ela.id].has(ele.id) && this.matchVotos[ele.id].has(ela.id)).map((ele) => ({ ela, ele })));
+    this.match = null;
+    this.carta = { tipo: 'casais', titulo: 'Ronda do match', figura: 'matchme', casais: this.casais };
+  }
+  /* "Votar outra vez" quando ninguém fez par */
+  reinicia() { if (this.carta?.tipo === 'casais') this.comecaMatch(); }
+  /* O par de alguém (se deu match); com mais de um match, escolhe um ao acaso */
+  parDe(eu) {
+    const meus = (this.casais ?? []).filter(({ ela, ele }) => ela === eu || ele === eu);
+    if (!meus.length) return null;
+    const { ela, ele } = aoAcaso(meus);
+    return ela === eu ? ele : ela;
   }
   envia(desafio, verdade) {
     const autor = this.carta.quem?.id;
@@ -243,7 +292,7 @@ class Mix extends JogoDeCartas {
     this.anon.escritas.push({ nome: 'Desafio ou pergunta', cor: 'rosa', texto: desafio, autor: de }, { nome: 'Verdade', cor: 'indigo', texto: verdade, autor: de });
     this.carta.feitos.push(de);
   }
-  fechaParty() { this.terminaAnonimo(); }
+  fechaParty() { this.anon ? this.terminaAnonimo() : this.fechaMatch(); }
   terminaAnonimo() {
     // O autor fica de fora das cartas; a ordem evita duas da mesma pessoa seguidas
     this.anonimas = baralhaSemSeguidas(this.anon.escritas).map(({ autor, ...carta }) => carta);

@@ -262,7 +262,7 @@ const cartas = {
       ${img(c.figura, 'figura')}
       <h2>${c.casais.length ? (c.casais.length === 1 ? 'Formou-se um par!' : `Formaram-se ${c.casais.length} pares!`) : 'Nenhum par'}</h2>
       ${c.casais.length
-        ? '<p>Quem foi fica em segredo. Agora joga toda a gente, e quem fez par vai receber umas cartas mais picantes.</p>'
+        ? (estado.modo.id === 'mix' ? '<p>Quem foi fica em segredo. Até ao fim do jogo, as cartas a dois vão juntar cada par.</p>' : '<p>Quem foi fica em segredo. Agora joga toda a gente, e quem fez par vai receber umas cartas mais picantes.</p>')
         : '<p>Ninguém votou em quem votou em si. Bebam todos e votem outra vez, ou continuem só com perguntas.</p>'}`,
 
   escrita: (c) => ecraAnonimo(c.quem, c.desafio ? 2 : 1, c.rascunho, `${c.feitos} de ${c.total} já escreveram`),
@@ -377,6 +377,12 @@ const cartas = {
       <h2>Rebentou na mão ${artigo(c.perdeu, 'da', 'do')} ${limpa(c.perdeu.nome)}!</h2>
       <p>Bebe 2 golos.</p>`;
   },
+  matchAnuncio: (c) => `
+      ${img('matchme', 'figura especial')}
+      <p class="etiqueta-carta">Ronda do match</p>
+      <h2>Quem faz par com quem?</h2>
+      <p>Cada um vota em segredo com quem fazia par. Os pares que derem match ficam juntos até ao fim do jogo: as cartas a dois vão juntá-los.</p>
+      <p class="mini-regra">Ninguém fica a saber quem votou em quem.</p>`,
   anonimoAnuncio: (c) => `
       ${img('desafioverdade', 'figura especial')}
       <p class="etiqueta-carta">Ronda anónima</p>
@@ -498,7 +504,7 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -731,6 +737,7 @@ function controlos(c, podeRecuar) {
     case 'poder': return cheio('Poder usado', 'direita');
     case 'rei': return cheio('A mesa cumpriu', 'direita');
     case 'anonimoAnuncio': return cheio('Começar a escrever', 'direita');
+    case 'matchAnuncio': return cheio('Começar a votar', 'direita');
     case 'batata': return { pronto: cheio('Acender a batata', 'batataComeca'), 'a arder': cheio('Disse! Passar a batata', 'batataPassa'), rebentou: cheio('Próxima', 'direita') }[c.fase];
     case 'balao': return {
       anuncio: `<button class="botao escuro" data-acao="balaoEquipas" data-modo="posicoes">Sem balões</button>${`<button class="botao cheio" data-acao="balaoEquipas" data-modo="baloes">Com balões</button>`}`,
