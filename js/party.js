@@ -457,24 +457,36 @@ const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 're
 
 /* O que cada jogador pode fazer no seu telemóvel. O anfitrião pode tudo. */
 function podeFazer(acao, id, dados = {}) {
-  if (!party.ativa || id === party.ativa.anfitriaoId) return true;
+  const a = party.ativa;
+  if (!a) return true;
+  const anfitriao = id === a.anfitriaoId;
   const j = estado.jogo, c = j?.carta;
-  if (!c) return false;
-  const e = (x) => x?.id === id;
+  if (!c) return anfitriao;
+  const donos = donosDa(acao, c, j, dados);
+  if (donos === 'todos') return true;
+  if (!donos?.filter(Boolean).length) return anfitriao; // carta sem dono: quem a passa é o anfitrião
+  if (donos.some((x) => x?.id === id)) return true;
+  // O anfitrião não mexe nas cartas dos outros; só desbloqueia se o dono estiver desligado
+  return anfitriao && !donos.some((x) => x && a.online.has(x.id));
+}
+
+/* De quem é cada jogada: uma lista de jogadores, 'todos', ou null (sem dono) */
+function donosDa(acao, c, j, dados) {
   switch (acao) {
     case 'direita': case 'esquerda':
-      if (c.tipo === 'ranking') return e(c.quem);
-      if (c.tipo === 'poder') return e(c.dono);
-      if (c.tipo === 'rei') return e(c.rei);
-      return !c.tipo && (e(c.quem) || c.dupla?.some(e));
-    case 'ranking': return e(c.quem);
-    case 'mina': return e(j.quem);
-    case 'girar': return true;
-    case 'iniciaMini': case 'ganhou': case 'perdeu': return c.equipa?.some(e);
-    case 'usarPoder': return e(j.poderes?.[+dados.i]?.dono);
-    case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': return true;
+      if (c.tipo === 'ranking') return [c.quem];
+      if (c.tipo === 'poder') return [c.dono];
+      if (c.tipo === 'rei') return [c.rei];
+      if (c.tipo) return null;
+      return c.quem ? [c.quem] : c.dupla ?? null;
+    case 'ranking': return [c.quem];
+    case 'mina': return [j.quem];
+    case 'girar': return 'todos';
+    case 'iniciaMini': case 'ganhou': case 'perdeu': return c.equipa ?? null;
+    case 'usarPoder': return [j.poderes?.[+dados.i]?.dono];
+    case 'votoParty': case 'confirmaParty': case 'enviaParty': case 'votaPartyEm': return 'todos';
     // Jogo do balão: a equipa que está a jogar controla o tempo e o resultado
-    case 'balaoComeca': case 'balaoAcaba': case 'balaoConta': case 'balaoGuarda': return c.tipo === 'balao' && c.equipas[c.atual]?.membros.some(e);
-    default: return false;
+    case 'balaoComeca': case 'balaoAcaba': case 'balaoConta': case 'balaoGuarda': return c.tipo === 'balao' ? c.equipas[c.atual]?.membros ?? null : null;
+    default: return null;
   }
 }

@@ -404,11 +404,19 @@ const cartas = {
         <li><button class="candidato linha" data-acao="votaEm" data-id="${j.id}">${retrato(j)}<b>${limpa(j.nome)}</b></button></li>`).join('')}</ul>`;
     const max = Math.max(...Object.values(c.votos));
     const mais = estado.jogadores.filter((j) => c.votos[j.id] === max);
+    // Resultado: quem ganhou em grande, e por baixo os votos de cada um
+    const votados = estado.jogadores.filter((j) => c.votos[j.id]).sort((a, b) => c.votos[b.id] - c.votos[a.id]);
     return `
-      <p class="etiqueta-carta">${limpa(c.texto)}</p>
-      <p class="dupla grande">${mais.map((j) => retrato(j)).join('')}</p>
-      <h2>${mais.length > 1 ? `Empate: ${nomes(mais)}` : limpa(mais[0].nome)}</h2>
-      <p>${max} ${max === 1 ? 'voto' : 'votos'}. ${mais.length > 1 ? 'Bebem' : 'Bebe'} 2 golos e ${mais.length > 1 ? 'ganham' : 'ganha'} ${PONTOS.votado} pontos.</p>`;
+      <p class="voto-pergunta">${limpa(c.texto)}</p>
+      <div class="voto-vencedor${mais.length > 1 ? ' empate' : ''}">${COROA}<span class="voto-caras">${mais.map((j) => retrato(j, 'enorme')).join('')}</span></div>
+      <h2 class="voto-nome">${mais.length > 1 ? `Empate: ${nomes(mais)}` : limpa(mais[0].nome)}</h2>
+      <div class="voto-chips">
+        <span>${max} ${max === 1 ? 'voto' : 'votos'}</span>
+        <span class="ouro">+${PONTOS.votado} pontos</span>
+        <span>${mais.length > 1 ? 'Bebem' : 'Bebe'} 2 golos</span>
+      </div>
+      ${votados.length > 1 ? `<ul class="voto-contagem">${votados.map((j) => `
+        <li style="--p:${(c.votos[j.id] / max) * 100}%">${retrato(j)}<b>${limpa(j.nome)}</b><span class="barra"><i></i></span><span class="voto-n">${c.votos[j.id]}</span></li>`).join('')}</ul>` : ''}`;
   },
 
   minijogo: (c) => `
@@ -648,7 +656,7 @@ function desenhaCarta(c) {
         ${barraMix()}
       </header>
       <div class="miolo">${cartas[tipo](c)}</div>
-      <footer class="controlos">${party.convidado ? rodapeConvidado(c) : controlos(c, estado.jogo.historico?.length)}</footer>
+      <footer class="controlos">${party.ativa ? rodapeConvidado(c) : controlos(c, estado.jogo.historico?.length)}</footer>
     </article>`;
 }
 
@@ -716,27 +724,32 @@ function rodapeConvidado(c) {
   const eu = party.eu.id;
   const pode = (acao) => podeFazer(acao, eu);
   const anfitriao = estado.jogadores.find((j) => j.id === party.ativa.anfitriaoId);
+  const nomeAnfitriao = anfitriao?.nome ?? 'O anfitrião';
   const espera = (texto) => `<p class="nota espera-vez">${limpa(texto)}</p>`;
-  const passa = espera(`${anfitriao?.nome ?? 'O anfitrião'} passa à próxima`);
+  const recuar = party.anfitriao && estado.jogo.historico?.length;
+  // Cartas especiais sem dono: só o anfitrião as passa
+  const doAnfitriao = (texto) => (party.anfitriao ? controlos(c, recuar) : espera(texto ?? `${nomeAnfitriao} passa à próxima`));
   switch (c.tipo) {
     case 'votoParty': case 'escritaParty': case 'minas': return controlos(c);
     case 'votacao':
       if (c.fase === 'votoParty') return controlos(c);
-      return c.fase === 'pronto' ? espera(`${anfitriao?.nome ?? 'O anfitrião'} começa a votação`) : passa;
+      return doAnfitriao(c.fase === 'pronto' ? `${nomeAnfitriao} começa a votação` : undefined);
     case 'ranking': return pode('ranking') ? controlos(c) : espera(`${c.quem.nome} está a escolher`);
     case 'minijogo': return pode('iniciaMini') ? controlos(c) : espera(c.fase === 'pronto' ? 'A equipa começa o tempo' : 'A equipa está a jogar');
-    case 'roleta': return c.escolhido ? passa : controlos(c);
+    case 'roleta': return c.escolhido ? doAnfitriao() : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
     case 'balao': {
       const acao = { anuncio: 'balaoEquipas', equipas: 'balaoGira', escolhida: 'balaoComeca', 'a contar': 'balaoAcaba', registo: 'balaoGuarda', desempate: 'balaoGira', fim: 'direita' }[c.fase];
       if (c.fase === 'sorteio') return controlos(c);
-      return acao && pode(acao) ? controlos(c) : espera(c.fase === 'a contar' ? 'Força, equipa!' : `${anfitriao?.nome ?? 'O anfitrião'} continua o jogo`);
+      return acao && pode(acao) ? controlos(c) : espera(c.fase === 'a contar' ? 'Força, equipa!' : ['escolhida', 'registo'].includes(c.fase) ? 'A equipa continua o jogo' : `${nomeAnfitriao} continua o jogo`);
     }
-    case undefined: case null:
-      return pode('direita') ? controlos(c, false)
-        : espera(c.quem ? `Quem passa a carta é ${artigo(c.quem, 'a', 'o')} ${c.quem.nome}` : `${anfitriao?.nome ?? 'O anfitrião'} passa a carta`);
-    default: return passa;
+    case undefined: case null: {
+      if (pode('direita')) return controlos(c, recuar);
+      const dono = c.quem ?? c.dupla?.[0];
+      return espera(dono ? `Quem passa a carta é ${artigo(dono, 'a', 'o')} ${dono.nome}` : `${nomeAnfitriao} passa a carta`);
+    }
+    default: return doAnfitriao();
   }
 }
 
@@ -831,7 +844,7 @@ function mostra(nome, entrada) {
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);
-    if (carta.hasAttribute('data-arrasta') && (!party.convidado || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
+    if (carta.hasAttribute('data-arrasta') && (!party.ativa || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
     if (party.convidado) depoisDeDesenhar();
     else if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'sorteio') animaSorteio(estado.jogo.carta);
   }
@@ -953,7 +966,7 @@ function atira(direcao, desde = 'none') {
   som.carta(estado.modo.id);
   const carta = $('.carta');
   const lado = direcao === 'esquerda' ? -1 : 1;
-  if (party.convidado && !podeFazer(direcao, party.eu.id)) return;
+  if (party.ativa && !jogadaDe && !podeFazer(direcao, party.eu.id)) return;
   const atual0 = estado.jogo?.carta;
   if (direcao === 'esquerda' && desafioDa(atual0) && !podePassar(atual0)) {
     avisa(`Para passar precisas de ${custoPasso()} pontos. Cumpre o desafio!`, true);
@@ -1553,6 +1566,8 @@ document.addEventListener('click', (e) => {
     el.dataset.desafio = d.value.trim();
     el.dataset.verdade = v.value.trim();
   }
+  // Na party, cada um só mexe nas suas cartas (o anfitrião também)
+  if (party.anfitriao && acoesRemotas.has(acao) && !podeFazer(acao, party.eu.id, el.dataset)) return;
   // Convidado: as jogadas vão para o telemóvel do anfitrião
   if (party.convidado && acoesRemotas.has(acao)) {
     if (!podeFazer(acao, party.eu.id, el.dataset)) return;
