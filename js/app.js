@@ -213,7 +213,7 @@ const tamanho = (texto) => (texto.length < 45 ? 'g' : texto.length < 95 ? 'm' : 
 const cartas = {
   texto: (c) => `
       ${c.esquerda ? `<span class="selo esquerda" aria-hidden="true">${c.esquerda}</span><span class="selo direita" aria-hidden="true">${c.direita}</span>` : ''}
-      ${img(c.dourada ? 'dourada' : c.figura, 'figura')}
+      ${img(c.dourada ? 'dourada' : c.figura, c.dourada ? 'figura dourada' : 'figura')}
       <div class="carta-corpo">
         ${c.quem ? vez(c.quem) : c.nome ? `<p class="vez">${limpa(c.nome)}</p>` : ''}
         ${c.dupla ? `<p class="dupla">${c.dupla.map((j) => retrato(j)).join('')}</p>` : ''}
@@ -276,7 +276,6 @@ const cartas = {
   roleta: (c) => roleta.desenha(c),
 
   duelo: (c) => `
-      ${img('duelo', 'figura especial compacta')}
       <p class="duelo">${retrato(c.duo[0])}<i>VS</i>${retrato(c.duo[1])}</p>
       <p class="mini-quem">${limpa(c.duo[0].nome)} contra ${limpa(c.duo[1].nome)}</p>
       ${comeca(c.duo[0])}
@@ -361,7 +360,6 @@ const cartas = {
       <p class="texto" data-t="m">${artigo(c.rei, 'A rainha', 'O rei')} manda: dita uma ordem e a mesa toda tem de a cumprir.</p>
       <p class="rei-castigo">Quem não cumprir bebe 3 golos.</p>`,
   poder: (c) => `
-      ${img('poder', 'figura especial compacta')}
       ${retrato(c.dono, 'enorme')}
       <p class="etiqueta-carta">${limpa(c.dono.nome)} ganhou um poder</p>
       <h2 class="poder-nome">${c.nome}</h2>
@@ -415,7 +413,6 @@ const cartas = {
   },
 
   minijogo: (c) => `
-      ${img('minijogo', 'figura especial compacta')}
       <p class="dupla grande">${c.equipa.map((j) => retrato(j)).join('')}</p>
       <p class="mini-quem">${c.equipa.length === estado.jogadores.length ? 'Joga a mesa toda' : nomes(c.equipa)}</p>
       ${comeca(c.equipa[0])}
