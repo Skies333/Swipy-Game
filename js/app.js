@@ -322,7 +322,7 @@ function mostra(nome, entrada) {
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
   const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
   $('meta[name="theme-color"]').content = cor;
-  document.body.style.backgroundColor = cor;
+  document.body.style.backgroundColor = nome === 'inicio' ? '' : cor;
   if (nome === 'jogo') {
     const carta = $('.carta');
     if (entrada) carta.classList.add(entrada);

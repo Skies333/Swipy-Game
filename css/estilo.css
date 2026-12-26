@@ -196,9 +196,11 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
   display: grid; grid-template-rows: auto 1fr auto; gap: 8px;
 }
 /* Início sem deslizar: tudo cabe num ecrã, e a mascote encolhe se faltar espaço */
-html:has(body[data-ecra="inicio"]) { overflow: hidden; height: 100%; }
-body[data-ecra="inicio"] { overflow: hidden; height: 100dvh; min-height: 0; }
-body[data-ecra="inicio"] .inicio { height: 100dvh; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr) auto; }
+/* O ecrã fica preso ao vidro todo (também por baixo da barra de casa do iPhone) e o que sobrar é escuro como o fundo de baixo */
+html:has(body[data-ecra="inicio"]) { overflow: hidden; height: 100%; background: linear-gradient(#4b0788 50%, #12012a 50%); }
+body[data-ecra="inicio"] { overflow: hidden; position: fixed; inset: 0; height: auto; min-height: 0; }
+body[data-ecra="inicio"] #ecra { height: 100%; }
+body[data-ecra="inicio"] .inicio { height: 100%; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr) auto; }
 @media (max-height: 640px) {
   .convite h1 { font-size: clamp(34px, 10vw, 48px); }
   .convite p { margin: 8px 0 14px; font-size: 15px; }
