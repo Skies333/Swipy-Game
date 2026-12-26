@@ -269,7 +269,7 @@ class MatchMe {
     const { ela, ele } = aoAcaso(pares);
     const par = quem === ela ? ele : ela;
     this.carta = tipo === 'desafio'
-      ? { figura: 'matchme', cor: 'claro', dupla: [ela, ele], ambos: true, esquerda: 'Passo', direita: 'Feito', texto: this.monte.tira().replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome) }
+      ? { figura: 'matchme', cor: 'claro', dupla: [ela, ele], texto: this.monte.tira().replaceAll('{ela}', () => ela.nome).replaceAll('{ele}', () => ele.nome) }
       : { figura: 'espiga', cor: 'rosa', dupla: [quem, par], texto: preenche(tira(quem.genero === 'H' ? 'picanteParaEle' : 'picanteParaEla'), quem, par) };
   }
 }

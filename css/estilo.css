@@ -745,8 +745,20 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .negativo, .negativo b { color: #ff7a9c; }
 .carta[data-cor="claro"] .faixa-ranking .negativo { color: #c40a4e; }
 
-.ranking-icone { display: grid; place-items: center; width: 96px; height: 96px; margin: -48px auto 12px; border-radius: 50%; background: var(--quente); box-shadow: 0 0 0 6px #1d1227; }
-.ranking-icone .trofeu { width: 56px; height: 56px; filter: drop-shadow(0 3px 6px #0006); }
+/* Troféu do ranking: dentro da folha, com um brilho dourado por trás */
+.ranking-icone {
+  position: relative; display: grid; place-items: center; width: 84px; height: 84px; margin: 2px auto 14px; border-radius: 28px;
+  background: radial-gradient(circle at 50% 38%, #ffd75a3d, transparent 68%), linear-gradient(160deg, #2c1645, #170a26);
+  box-shadow: inset 0 0 0 1.5px #ffc84359, 0 12px 32px #ffb40026;
+}
+.ranking-icone::before {
+  content: ''; position: absolute; inset: -10px; border-radius: 34px; z-index: -1;
+  background: conic-gradient(from 0deg, transparent, #ffc84340, transparent 30%, transparent 50%, #ff12b433, transparent 80%);
+  filter: blur(10px);
+}
+.ranking-icone .trofeu { width: 50px; height: 50px; filter: drop-shadow(0 4px 8px #00000080); animation: brilha 3.2s ease-in-out infinite; }
+@keyframes brilha { 50% { transform: translateY(-2px) rotate(-3deg); filter: drop-shadow(0 6px 12px #ffb40066); } }
+@media (prefers-reduced-motion: reduce) { .ranking-icone .trofeu { animation: none; } }
 .ranking-nota { color: #d3c2e0; font-size: 14px; }
 .ranking-nota b { color: #fff; }
 .ranking { display: grid; gap: 8px; margin: 16px 0 12px; text-align: left; max-height: max(200px, 100dvh - 460px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }

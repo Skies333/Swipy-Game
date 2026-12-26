@@ -275,7 +275,7 @@ const cartas = {
       <p class="mini-quem">${limpa(c.duo[0].nome)} contra ${limpa(c.duo[1].nome)}</p>
       ${comeca(c.duo[0])}
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
-      <p class="mini-regra">A mesa é o árbitro. Quem perder, bebe 2 golos.</p>`,
+      <p class="mini-regra">A mesa é o árbitro. Quem ganhar leva ${PONTOS.duelo} pontos; quem perder bebe 2 golos.</p>`,
 
   regra: (c) => `
       ${img(c.figura, 'figura')}
@@ -332,7 +332,7 @@ const cartas = {
       <p class="etiqueta-carta">${limpa(c.texto)}</p>
       <p class="dupla grande">${mais.map((j) => retrato(j)).join('')}</p>
       <h2>${mais.length > 1 ? `Empate: ${nomes(mais)}` : limpa(mais[0].nome)}</h2>
-      <p>${max} ${max === 1 ? 'voto' : 'votos'}. ${mais.length > 1 ? 'Bebem' : 'Bebe'} 2 golos.</p>`;
+      <p>${max} ${max === 1 ? 'voto' : 'votos'}. ${mais.length > 1 ? 'Bebem' : 'Bebe'} 2 golos e ${mais.length > 1 ? 'ganham' : 'ganha'} ${PONTOS.votado} pontos.</p>`;
   },
 
   minijogo: (c) => `
@@ -397,7 +397,8 @@ const tituloDa = (c) => (estado.modo.id === 'mix' ? c.titulo ?? modo(c.figura).n
 /* ---------- Ranking de pontos ---------- */
 /* Ganha-se a completar desafios e a participar nos jogos. Passar um desafio custa pontos
    (50 por cada golo da penalização) e mesmo assim bebe-se. Os pontos nunca ficam negativos. */
-const PONTOS = { desafio: 100, pergunta: 50, vitoria: 100, participa: 25, grupo: 10 };
+/* Só estes dão pontos */
+const PONTOS = { desafio: 10, duelo: 10, picante: 20, votado: 10 };
 const PONTOS_POR_GOLO = 50;
 const TROFEU = '<svg class="trofeu" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 01-10 0z" fill="#ffc843" stroke="#c98a00" stroke-width="1.2"/><path d="M7 5H4v1.5A3.5 3.5 0 007.4 10M17 5h3v1.5a3.5 3.5 0 01-3.4 3.5" fill="none" stroke="#ffc843" stroke-width="1.8"/><path d="M10.5 13h3l.5 4h-4z" fill="#ffc843"/><rect x="7.5" y="17" width="9" height="3.5" rx="1" fill="#ffc843" stroke="#c98a00" stroke-width="1.2"/></svg>';
 const pontosDe = (j) => estado.pontos[j.id] ?? 0;
@@ -421,52 +422,42 @@ function daPontos(jogadores, n) {
   atualizaRanking(ids[0]);
 }
 const custoPasso = () => estado.penalizacao * PONTOS_POR_GOLO;
-/* Cartas de desafio individual: quem as recebe pode cumprir ou passar (a pagar).
-   Devolve quem decide, ou null se a carta não é deste género. */
+/* Cartas que dão pontos a quem as cumpre: Perguntas & desafios e Picante.
+   Quem as recebe pode cumprir ou passar (a pagar). Devolve quem decide, ou null. */
 function desafioDa(c) {
-  if (!c || c.tipo) return null;
+  if (!c || c.tipo || c.opcoes) return null;
   if (c.esquerda === 'Desafio') return null; // em Perguntas & desafios, a pergunta ainda pode virar desafio
-  if (c.esquerda && c.esquerda !== 'Passo') return null;
-  // No Swipy quase todas as cartas têm "a vez de alguém"; só estas são desafios individuais
-  const individual = c.esquerda === 'Passo' || c.dupla || c.dourada || ['challenges', 'espiga'].includes(c.figura);
-  if (!individual || c.opcoes) return null;
-  const quem = c.ambos ? c.dupla : [c.quem ?? c.dupla?.[0]].filter(Boolean);
-  return quem.length ? quem : null;
+  if (!['challenges', 'espiga'].includes(c.figura)) return null;
+  const quem = c.quem ?? c.dupla?.[0];
+  return quem ? [quem] : null;
 }
+const pontosDaCarta = (c) => (c.figura === 'espiga' ? PONTOS.picante : PONTOS.desafio);
 const podePassar = (c) => (desafioDa(c) ?? []).every((j) => pontosDe(j) >= custoPasso());
-/* Pontos de cada carta ao passar à seguinte. Cada carta conta uma vez só, mesmo se voltarem atrás. */
+/* Pontos ao passar à seguinte. Cada carta conta uma vez só, mesmo se voltarem atrás. */
 function pontuaCarta(c, direcao) {
   if (!c || c.pontuada) return;
-  const nomesDe = (lista) => lista.map((j) => j.nome).join(' e ');
-  const quem = desafioDa(c);
-  if (quem) {
-    c.pontuada = true;
-    if (direcao === 'esquerda') {
-      daPontos(quem, -custoPasso());
-      return avisa(`${nomesDe(quem)} ${quem.length > 1 ? 'passaram' : 'passou'}: −${custoPasso()} pontos e ${quem.length > 1 ? 'bebem' : 'bebe'} ${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'}`, true);
-    }
-    const n = /\?\s*$/.test(c.texto ?? '') && !c.esquerda ? PONTOS.pergunta : PONTOS.desafio;
-    daPontos(quem, n);
-    return avisa(`+${n} pontos para ${nomesDe(quem)}`);
-  }
-  if (c.tipo) {
-    const pontos = {
-      ranking: () => daPontos([c.quem], PONTOS.desafio),
-      roleta: () => c.escolhido && daPontos([c.escolhido], PONTOS.pergunta),
-      votacao: () => c.fase === 'resultado' && daPontos(estado.jogadores.filter((j) => !c.votaram || c.votaram.includes(j.id)), PONTOS.participa),
-      casais: () => daPontos(estado.jogo.jogadores ?? estado.jogadores, PONTOS.participa),
-    }[c.tipo];
-    if (pontos) { c.pontuada = true; pontos(); }
-    return;
-  }
   // Pergunta de Perguntas & desafios respondida
   if (c.esquerda === 'Desafio') {
-    if (direcao === 'direita') { c.pontuada = true; daPontos([c.quem], PONTOS.pergunta); avisa(`+${PONTOS.pergunta} pontos para ${c.quem.nome}`); }
+    if (direcao === 'direita') { c.pontuada = true; daPontos([c.quem], PONTOS.desafio); avisa(`+${PONTOS.desafio} pontos para ${c.quem.nome}`); }
     return;
   }
-  // Carta de grupo (Eu nunca, Quem é mais provável, Red flags…): participa a mesa toda
+  const quem = desafioDa(c);
+  if (!quem) return;
   c.pontuada = true;
-  daPontos(estado.jogadores, PONTOS.grupo);
+  const nome = quem[0].nome;
+  if (direcao === 'esquerda') {
+    daPontos(quem, -custoPasso());
+    return avisa(`${nome} passou: −${custoPasso()} pontos e bebe ${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'}`, true);
+  }
+  daPontos(quem, pontosDaCarta(c));
+  avisa(`+${pontosDaCarta(c)} pontos para ${nome}`);
+}
+/* Votação: o mais votado ganha pontos (empatados, todos). Conta uma vez só. */
+function pontuaVotacao(c) {
+  if (c.pontuada || !Object.keys(c.votos ?? {}).length) return;
+  c.pontuada = true;
+  const max = Math.max(...Object.values(c.votos));
+  daPontos(estado.jogadores.filter((j) => c.votos[j.id] === max), PONTOS.votado);
 }
 /* Faixa no topo de todas as cartas: os 3 primeiros. Toca para ver o ranking todo. */
 function faixaRanking() {
@@ -482,7 +473,7 @@ function folhaRanking() {
   return `
     <div class="ranking-icone" aria-hidden="true">${TROFEU}</div>
     <h2 id="folha-titulo">Ranking de pontos</h2>
-    <p class="ranking-nota">Desafio cumprido <b>+${PONTOS.desafio}</b> · pergunta respondida <b>+${PONTOS.pergunta}</b> · vitória <b>+${PONTOS.vitoria}</b> · participar <b>+${PONTOS.participa}</b> · carta de grupo <b>+${PONTOS.grupo}</b>. Passar um desafio custa <b>${custoPasso()} pontos</b> e bebes na mesma.</p>
+    <p class="ranking-nota">Perguntas e desafios <b>+${PONTOS.desafio}</b> · Picante <b>+${PONTOS.picante}</b> · ganhar um duelo <b>+${PONTOS.duelo}</b> · mais votado <b>+${PONTOS.votado}</b>. Passar custa <b>${custoPasso()} pontos</b> e bebes na mesma.</p>
     <ol class="ranking">${lista.map((j) => {
       const lugar = lugarDe(j), n = pontosDe(j);
       return `
@@ -933,8 +924,8 @@ const acoes = {
     const perdeu = a.id === el.dataset.id ? b : a;
     const ganhou = perdeu === a ? b : a;
     const c = estado.jogo.carta;
-    if (!c.pontuada) { c.pontuada = true; daPontos([ganhou], PONTOS.vitoria); daPontos([perdeu], PONTOS.participa); }
-    avisa(`${perdeu.nome} perdeu: bebe 2 golos. ${ganhou.nome} ganha ${PONTOS.vitoria} pontos`, true);
+    if (!c.pontuada) { c.pontuada = true; daPontos([ganhou], PONTOS.duelo); }
+    avisa(`${perdeu.nome} perdeu: bebe 2 golos. ${ganhou.nome} ganha ${PONTOS.duelo} pontos`, true);
     atira('direita');
   },
   votaComeca() {
@@ -947,7 +938,7 @@ const acoes = {
     const c = estado.jogo.carta;
     c.votos[el.dataset.id] = (c.votos[el.dataset.id] ?? 0) + 1;
     c.fase = ++c.i < c.ordem.length ? 'passa' : 'resultado';
-    if (c.fase === 'resultado') { som.resultado(); navigator.vibrate?.(80); }
+    if (c.fase === 'resultado') { pontuaVotacao(c); som.resultado(); navigator.vibrate?.(80); }
     avanca();
   },
   poder(el) {
@@ -1003,14 +994,12 @@ const acoes = {
   ganhou() {
     const c = estado.jogo.carta;
     c.fase = 'feito';
-    if (!c.pontuada) { c.pontuada = true; daPontos(c.equipa, PONTOS.vitoria); }
     avisa(`Boa! ${c.equipa.length === estado.jogadores.length ? 'A mesa' : c.equipa.map((j) => j.nome).join(', ')} escolhe quem bebe 2 golos`, true);
     atira('direita');
   },
   perdeu() {
     const c = estado.jogo.carta;
     c.fase = 'feito';
-    if (!c.pontuada) { c.pontuada = true; daPontos(c.equipa, PONTOS.participa); }
     avisa(`Falharam! ${c.equipa.length === estado.jogadores.length ? 'Todos' : c.equipa.map((j) => j.nome).join(', ')}: 2 golos cada`, true);
     atira('direita');
   },
@@ -1092,7 +1081,6 @@ const acoes = {
     const r = estado.jogo.abre(+el.dataset.i);
     if (!r) return;
     som.mina(r.bomba);
-    if (!r.bomba) daPontos([r.quem], PONTOS.participa);
     refrescaEm(el);
     if (r.bomba) {
       avisa(`Bomba! ${r.quem.nome} bebe 3 golos`, true);
@@ -1103,7 +1091,6 @@ const acoes = {
     const [desafio, verdade] = [$('#desafio'), $('#verdade')];
     const curto = [desafio, verdade].find((c) => c.value.trim().length < 5);
     if (curto) { avisa('Escreve pelo menos 5 letras em cada campo'); return curto.focus(); }
-    daPontos([estado.jogo.carta.quem], PONTOS.participa);
     estado.jogo.envia(desafio.value.trim(), verdade.value.trim());
     avanca();
   },
@@ -1250,7 +1237,6 @@ const acoes = {
     const c = estado.jogo.carta, de = quemJoga();
     const { desafio, verdade } = el.dataset;
     if (c.tipo !== 'escritaParty' || [desafio, verdade].some((t) => String(t ?? '').trim().length < 5)) return;
-    if (!c.feitos.includes(de)) daPontos([estado.jogadores.find((j) => j.id === de)], PONTOS.participa);
     estado.jogo.enviaParty(de, String(desafio).trim().slice(0, 200), String(verdade).trim().slice(0, 200));
     refresca();
     party.verificaVotos();
@@ -1269,6 +1255,7 @@ const acoes = {
     else if (c.tipo === 'votacao' && c.fase === 'votoParty') {
       if (!c.votaram.length) return;
       c.fase = 'resultado';
+      pontuaVotacao(c);
     } else return;
     som.resultado();
     navigator.vibrate?.(80);
