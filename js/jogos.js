@@ -182,6 +182,8 @@ class Mix extends JogoDeCartas {
       picante: () => fabrica.picante(this, quem),
       ranking: () => fabrica.ranking(this, quem),
     }[tipo]?.() ?? fabrica[tipo](this);
+    // Eu nunca, Quem bebe, Quem é mais provável e Red flags são para a mesa toda, sem vez de ninguém
+    if (['nunca', 'beber', 'provavel', 'redflag'].includes(tipo)) return carta;
     return carta.quem ? carta : { ...carta, quem };
   }
   /* Ao passar uma carta: ativa regras, guarda poderes e começa rondas. */
