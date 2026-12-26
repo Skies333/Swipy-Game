@@ -1583,6 +1583,21 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'entrar-form') acoes.entraParty($('[data-acao="entraParty"]'));
 });
 
+/* Ecrã sempre ligado enquanto o Swipy está aberto (Screen Wake Lock).
+   O pedido só é aceite depois de um toque, e o telemóvel solta-o ao sair da app: volta-se a pedir. */
+const ecraLigado = {
+  trinco: null,
+  async pede() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || this.trinco) return;
+    try {
+      this.trinco = await navigator.wakeLock.request('screen');
+      this.trinco.addEventListener('release', () => { this.trinco = null; });
+    } catch { /* bateria fraca ou o navegador não deixa: o jogo continua na mesma */ }
+  },
+};
+document.addEventListener('visibilitychange', () => ecraLigado.pede());
+addEventListener('pointerdown', () => ecraLigado.pede(), { passive: true });
+
 lerConvite();
 mostra('inicio');
 abertura();
