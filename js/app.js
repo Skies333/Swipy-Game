@@ -213,7 +213,7 @@ const tamanho = (texto) => (texto.length < 45 ? 'g' : texto.length < 95 ? 'm' : 
 const cartas = {
   texto: (c) => `
       ${c.esquerda ? `<span class="selo esquerda" aria-hidden="true">${c.esquerda}</span><span class="selo direita" aria-hidden="true">${c.direita}</span>` : ''}
-      ${img(c.figura, 'figura')}
+      ${img(c.dourada ? 'dourada' : c.figura, 'figura')}
       <div class="carta-corpo">
         ${c.quem ? vez(c.quem) : c.nome ? `<p class="vez">${limpa(c.nome)}</p>` : ''}
         ${c.dupla ? `<p class="dupla">${c.dupla.map((j) => retrato(j)).join('')}</p>` : ''}
@@ -276,6 +276,7 @@ const cartas = {
   roleta: (c) => roleta.desenha(c),
 
   duelo: (c) => `
+      ${img('duelo', 'figura especial compacta')}
       <p class="duelo">${retrato(c.duo[0])}<i>VS</i>${retrato(c.duo[1])}</p>
       <p class="mini-quem">${limpa(c.duo[0].nome)} contra ${limpa(c.duo[1].nome)}</p>
       ${comeca(c.duo[0])}
@@ -283,7 +284,7 @@ const cartas = {
       <p class="mini-regra">A mesa é o árbitro. Quem ganhar leva ${PONTOS.duelo} pontos; quem perder bebe 2 golos.</p>`,
 
   regra: (c) => `
-      ${img(c.figura, 'figura')}
+      ${img('regra', 'figura especial')}
       <p class="etiqueta-carta">Nova regra para as próximas 10 cartas</p>
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`,
 
@@ -298,7 +299,7 @@ const cartas = {
     const podeContar = !party.convidado || podeFazer('balaoConta', party.eu.id);
     switch (c.fase) {
       case 'anuncio': return `
-      <div class="balao-baloes" aria-hidden="true">${BALAO}${BALAO}${BALAO}</div>
+      ${img('balao', 'figura especial')}
       <p class="etiqueta-carta">Jogo de equipas</p>
       <h2 class="balao-titulo">É hora do jogo do balão!</h2>
       <p>Equipas de 2, sorteadas. Cada equipa tem 1 minuto para rebentar o máximo de balões na posição que lhe calhar, sem usar as mãos.</p>
@@ -350,6 +351,7 @@ const cartas = {
       <p class="texto" data-t="m">${artigo(c.rei, 'A rainha', 'O rei')} manda: dita uma ordem e a mesa toda tem de a cumprir.</p>
       <p class="rei-castigo">Quem não cumprir bebe 3 golos.</p>`,
   poder: (c) => `
+      ${img('poder', 'figura especial compacta')}
       ${retrato(c.dono, 'enorme')}
       <p class="etiqueta-carta">${limpa(c.dono.nome)} ganhou um poder</p>
       <h2 class="poder-nome">${c.nome}</h2>
@@ -357,14 +359,14 @@ const cartas = {
       <p class="mini-regra">Usa-se já, antes de passar à próxima carta.</p>`,
 
   ronda: (c) => `
-      ${img(c.figura, 'figura')}
+      ${img('ronda', 'figura especial')}
       <p class="etiqueta-carta">Ronda temática</p>
       <h2 class="poder-nome">${c.ronda.nome}</h2>
       <p>As próximas 5 cartas são todas sobre isto, à vez de cada um.</p>`,
 
   votacao(c) {
     if (c.fase === 'pronto') return `
-      ${img(c.figura, 'figura')}
+      ${img('votacao', 'figura especial')}
       <p class="etiqueta-carta">Votação secreta</p>
       <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
       <p class="mini-regra">O telemóvel passa por todos e toda a gente tem de votar. No fim, o mais votado bebe 2 golos.</p>`;
@@ -403,6 +405,7 @@ const cartas = {
   },
 
   minijogo: (c) => `
+      ${img('minijogo', 'figura especial compacta')}
       <p class="dupla grande">${c.equipa.map((j) => retrato(j)).join('')}</p>
       <p class="mini-quem">${c.equipa.length === estado.jogadores.length ? 'Joga a mesa toda' : nomes(c.equipa)}</p>
       ${comeca(c.equipa[0])}
@@ -885,7 +888,7 @@ function abreModal() {
 function abreFolha(m, aJogar) {
   const falta = m.requisito?.(estado.jogadores);
   folha.innerHTML = `
-    ${img(m.id, 'figura')}
+    ${img(aJogar ? 'regra' : m.id, 'figura')}
     <h2 id="folha-titulo">${m.nome}</h2>
     ${m.id === 'mix' ? (aJogar ? `${calor(estado.jogo.nivelAtual)}<p class="nivel-atual">Nível ${NIVEIS_MIX[estado.jogo.nivelAtual].nome.toLowerCase()}${estado.aquece && estado.jogo.nivelAtual < 3 ? ', a aquecer' : ''}</p>` : '') : calor(m.calor)}
     <p>${m.regras}</p>

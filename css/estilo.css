@@ -367,7 +367,7 @@ button.candidato[aria-pressed="false"] .icone { filter: grayscale(1); opacity: .
   50% { translate: 0 -4px; rotate: 1deg; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .modo:not([data-fechado]) .figura, dialog .figura, .carta[data-arrasta] .miolo > .figura {
+  .modo:not([data-fechado]) .figura, dialog .figura, .especial, .centro-roleta .figura, .carta[data-arrasta] .miolo > .figura {
     animation: flutua 4.4s ease-in-out infinite;
   }
   .modos li:nth-child(even) .figura { animation-delay: -2.2s; }
@@ -632,7 +632,7 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .raio .retrato { position: absolute; width: var(--diametro); height: auto; aspect-ratio: 1; top: 16%; left: 50%; transform: translate(-50%,-50%); padding: 1%; box-shadow: 0 0 0 2px #ffffff90; }
 .centro-roleta { position: absolute; inset: 29%; display: grid; place-items: center; border-radius: 50%; background: #200738; box-shadow: 0 0 0 4px #ffffff42; }
 .centro-roleta .premio { width: 100%; height: 100%; object-fit: contain; }
-.centro-roleta img:not(.retrato) { width: 68%; height: 78%; }
+.centro-roleta .figura { position: absolute; inset: 7%; width: 86%; height: 86%; }
 .centro-roleta .retrato { animation: entrada-logo .5s ease-out; }
 @media (max-height: 480px) {
   .aro { width: 40dvh; margin-top: 8px; }
@@ -822,10 +822,6 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 /* ---------- Jogo do balão ---------- */
 .carta.balao { background: var(--grao), radial-gradient(60% 34% at 50% 20%, #ff12b440, transparent 70%), radial-gradient(60% 34% at 104% 102%, #6410ea, transparent), linear-gradient(#3a0a6e, #16012e); }
 .balao-icone { width: 1em; height: 1.33em; flex: none; }
-.balao-baloes { display: flex; justify-content: center; gap: 6px; margin: 0 auto 16px; font-size: 64px; }
-.balao-baloes .balao-icone:nth-child(1) { color: #ff12b4; transform: rotate(-14deg) translateY(10px); animation: flutua 3s ease-in-out infinite; }
-.balao-baloes .balao-icone:nth-child(2) { color: #ffc843; font-size: 80px; animation: flutua 3.4s ease-in-out .4s infinite; }
-.balao-baloes .balao-icone:nth-child(3) { color: #8b3cf7; transform: rotate(12deg) translateY(12px); animation: flutua 2.8s ease-in-out .8s infinite; }
 @keyframes flutua { 50% { translate: 0 -10px; } }
 .balao-titulo { font-size: clamp(32px, 9vw, 44px); margin-bottom: 10px; }
 .balao-lista { display: grid; gap: 8px; width: 100%; margin: 14px 0 6px; text-align: left; }
@@ -846,4 +842,8 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .balao-contador .redondo { width: 64px; height: 64px; font: 700 34px/1 var(--titulo); background: #ffffff1f; }
 .balao-vencedores .dupla { margin: 0; }
 .balao-vencedores .coroa { top: -34px; }
-@media (prefers-reduced-motion: reduce) { .balao-baloes .balao-icone { animation: none; } }
+
+
+.painel.centrada .miolo:has(.especial) { justify-content: safe center; }
+.miolo > .especial { flex: 0 1 min(26dvh, 220px); margin: 4px auto 12px; }
+.miolo > .compacta { flex-basis: min(16dvh, 140px); min-height: 54px; }

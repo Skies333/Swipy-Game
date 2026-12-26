@@ -62,7 +62,7 @@ const roleta = {
         <div class="disco" style="--passo:${passo}deg;--diametro:${Math.min(24, 207 / lista.length)}%;transform:rotate(${c.volta}deg)">
           ${lista.map((j, i) => `<div class="raio" style="--angulo:${passo * i}deg">${retrato(j)}</div>`).join('')}
         </div>
-        <div class="centro-roleta">${c.escolhido ? retrato(c.escolhido, 'premio') : img('mascote', 'premio')}</div>
+        <div class="centro-roleta">${c.escolhido ? retrato(c.escolhido, 'premio') : img('roleta', 'premio figura')}</div>
       </div>
       <h2 class="roleta-nome" role="status" aria-live="polite">${c.escolhido ? limpa(c.escolhido.nome) : c.aGirar ? 'A girar…' : 'A quem vai calhar?'}</h2>`;
   },
