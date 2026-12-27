@@ -450,14 +450,19 @@ const cartas = {
 
   batata(c) {
     const com = c.ordem[c.com];
-    const letra = `<div class="batata-letra"><small>com a letra</small><b>${c.letra}</b></div>`;
     if (c.fase === 'pronto') return `
-      ${img('batata', 'figura especial')}
-      <p class="etiqueta-carta">Batata quente</p>
-      <p class="batata-tema">${limpa(c.tema)}</p>
-      ${letra}
-      <p class="mini-regra">À vez, cada um diz uma resposta e passa a batata. Quando rebentar, quem a tiver na mão bebe 2 golos. Não vale repetir!</p>
-      ${comeca(com)}`;
+      <div class="vulcao-palco" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+        ${img('batata', 'figura especial')}
+      </div>
+      <div class="vulcao-info">
+        <div class="vulcao-desafio">
+          <div><small>Tema</small><h2>${limpa(c.tema)}</h2></div>
+          <div class="vulcao-letra"><small>Letra</small><b>${limpa(c.letra)}</b></div>
+        </div>
+        <p>Diz uma resposta que comece por <strong>${limpa(c.letra)}</strong> e passa a batata. Não vale repetir! Quem a tiver quando rebentar bebe <strong>2 golos</strong>.</p>
+        ${comeca(com)}
+      </div>`;
     // A arder: a cara de quem tem a batata em grande, o nome e o tempo que falta
     if (c.fase === 'a arder') {
       const r = Math.max(0, Math.ceil((c.fim - Date.now()) / 1000));

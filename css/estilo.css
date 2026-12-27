@@ -1322,3 +1322,80 @@ html.app-ios body[data-ecra="inicio"] {
 @keyframes reflexo-swipy { 0%, 80% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 @keyframes sublinha-vez { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
 @keyframes chama-nivel { 45% { scale: 1.22; translate: 0 -3px; } }
+
+/* Só na apresentação da Batata Quente. */
+.carta.batata:has(.vulcao-palco) {
+  gap: clamp(8px, 1.6dvh, 16px);
+  background: linear-gradient(#1b001b88, transparent 22% 43%, #1c021738 55%, #190115 94%),
+    #21021e url('../img/batata-vulcao.webp') center top / 100% 100% no-repeat;
+}
+.batata:has(.vulcao-palco) .topo .redondo { background: #21001db0; box-shadow: inset 0 0 0 1px #fff2; }
+.batata .miolo:has(.vulcao-palco) { padding: 0 2px; justify-content: flex-start; container: vulcao / size; }
+.vulcao-palco {
+  flex: 1 1 0; min-height: 76px; position: relative; width: 100%; pointer-events: none;
+}
+.vulcao-palco .figura {
+  position: absolute; inset: 0; margin: auto; width: 88%; height: 100%; max-height: 37dvh;
+  padding: 8px 0; object-fit: contain; filter: drop-shadow(0 10px 10px #5d062380) drop-shadow(0 0 18px #ffae376e);
+}
+.vulcao-palco i {
+  position: absolute; left: 12%; bottom: 8%; width: 5px; height: 7px;
+  background: #ffec91; border-radius: 50%; box-shadow: 0 0 7px 2px #ff7b13; opacity: 0;
+  animation: faisca-vulcao 2.4s ease-out infinite;
+}
+.vulcao-palco i:nth-child(2) { left: 28%; animation-delay: -1s; }
+.vulcao-palco i:nth-child(3) { left: 81%; animation-delay: -1.6s; }
+.vulcao-palco i:nth-child(4) { left: 92%; animation-delay: -.6s; }
+.vulcao-palco i:nth-child(5) { left: 6%; animation-delay: -2s; }
+.vulcao-palco i:nth-child(6) { left: 70%; animation-delay: -.3s; }
+@keyframes faisca-vulcao {
+  0% { transform: translate(0,0) scale(.5); }
+  25% { opacity: .95; }
+  60% { transform: translate(10px,-10dvh); }
+  100% { transform: translate(-6px,-20dvh) scale(.35); opacity: 0; }
+}
+.vulcao-info {
+  flex: none; width: 100%; display: grid; justify-items: center; gap: clamp(10px, 1.8dvh, 18px);
+}
+.vulcao-desafio {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  width: 100%; gap: 14px; padding: 16px 18px; text-align: left; border-radius: 24px;
+  background: linear-gradient(115deg, #581030fa, #300620fc); border: 1px solid #ffae645e;
+  box-shadow: inset 0 2px #ffffff13, 0 9px 22px #21001d4d;
+}
+.vulcao-desafio small { display: block; font: 800 12px/1 var(--titulo); text-transform: uppercase; letter-spacing: .12em; color: #ffba68; }
+.vulcao-desafio h2 { font-size: clamp(22px, 6.5vw, 33px); line-height: 1.07; margin: 6px 0 0; text-wrap: balance; overflow-wrap: anywhere; }
+.vulcao-letra {
+  display: grid; align-content: center; text-align: center; width: clamp(64px,18vw,84px);
+  aspect-ratio: .94; border-radius: 17px; rotate: 5deg;
+  background: linear-gradient(155deg,#fff69a,#ffc238 75%); color: #501022;
+  box-shadow: inset 0 2px #fff9bb, 0 4px #ed7318, 0 8px 14px #23011888;
+}
+.vulcao-letra small { font-size: 10px; color: inherit; }
+.vulcao-letra b { font: 900 clamp(38px, 11vw, 54px)/1 var(--titulo); }
+.vulcao-info > p:not(.vez) { color: #ffe6eb; font-size: clamp(14px, 1.95dvh, 17px); line-height: 1.36; max-width: 42ch; margin: 0; text-shadow: 0 1px 5px #230017; }
+.vulcao-info strong { color: #ffdd77; }
+.vulcao-info .vez.comeca { background: #ffffff14; color: white !important; box-shadow: inset 0 0 0 1px #ffffff30; margin: 0; font-size: 16px; }
+.vulcao-info .vez .retrato { width: 36px; height: 36px; }
+.batata:has(.vulcao-palco) .controlos .cheio {
+  color: #45101d; background: linear-gradient(#ffe676,#ffae31); font: 800 20px var(--titulo);
+  box-shadow: inset 0 2px #fff2a1, 0 4px #cf4b14, 0 7px 22px #ff601c44;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vulcao-letra { animation: salta-cara .38s cubic-bezier(.2,1.5,.4,1) .13s backwards; }
+}
+@container vulcao (max-height: 460px) {
+  .vulcao-info { gap: 8px; }
+  .vulcao-desafio { padding: 10px 14px; }
+  .vulcao-desafio h2 { font-size: 20px; }
+  .vulcao-letra { width: 56px; }
+  .vulcao-letra b { font-size: 34px; }
+  .vulcao-info .vez .retrato { width: 28px; height: 28px; }
+  .vulcao-info > p:not(.vez) { font-size: 13px; }
+}
+@media (min-width: 560px) and (max-height: 560px) {
+  .carta.batata:has(.vulcao-palco) { background-size: 100% 100%, 47% 128%; background-position: center, left 24%; }
+  .batata .miolo:has(.vulcao-palco) { flex-direction: row; max-width: 920px; gap: 12px; }
+  .vulcao-palco { height: 100%; }
+  .vulcao-info { width: 55%; margin-block: auto; }
+}
