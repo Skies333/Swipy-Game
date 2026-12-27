@@ -1141,3 +1141,28 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 .jogo-interruptor[aria-checked="false"] .jogo-icone { filter: grayscale(1); }
 .jogo-interruptor:disabled { opacity: 1; cursor: not-allowed; }
 .jogo-interruptor:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- Coin flip ---------- */
+.moeda-duelo { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.moeda-jogador { display: grid; justify-items: center; gap: 6px; width: 38%; transition: opacity .3s, transform .3s; }
+.moeda-jogador .retrato { width: 68px; height: 68px; box-shadow: 0 0 0 3px #ffffff40; }
+.moeda-jogador b { font: 700 16px/1.2 var(--titulo); overflow-wrap: anywhere; }
+.moeda-jogador.escolhido { transform: scale(1.12); }
+.moeda-jogador.escolhido .retrato { box-shadow: 0 0 0 3px #ffc843, 0 0 24px #ffc84399; }
+.moeda-jogador.fora { opacity: .4; }
+.moeda-vs { font: 800 15px/1 var(--titulo); opacity: .6; }
+.moeda-palco { position: relative; display: grid; justify-items: center; margin: auto 0; padding-top: 10px; perspective: 900px; }
+.moeda-salto { position: relative; z-index: 2; }
+.moeda { --d: min(46vw, 30dvh, 210px); position: relative; width: var(--d); height: var(--d); transform-style: preserve-3d; }
+.moeda-face { position: absolute; inset: 0; border-radius: 50%; padding: 9%; backface-visibility: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc843 45%, #d99200 80%, #a96a00);
+  box-shadow: inset 0 0 0 calc(var(--d) * .035) #b87a00, inset 0 0 0 calc(var(--d) * .06) #ffe07a, 0 6px 0 #8a5a00; }
+.moeda-face.verso { transform: rotateX(180deg); }
+.moeda-face .retrato { width: 100%; height: 100%; box-shadow: 0 0 0 3px #8a5a0080; }
+.moeda-sombra { width: calc(min(46vw, 30dvh, 210px) * .8); height: 18px; margin-top: 12px; border-radius: 50%; background: radial-gradient(#000a, transparent 70%); opacity: .55; }
+.moeda-estado { margin: 14px 0 8px; font-size: 18px; }
+.moeda-estado b { color: #ffc843; }
+.moeda-desafio { width: 100%; padding: 12px 16px; border-radius: 20px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff1f; transition: background .3s, box-shadow .3s; }
+.moeda-desafio small { display: block; opacity: .75; margin-bottom: 4px; }
+.moeda-desafio p { margin: 0; font-weight: 700; }
+.moeda-desafio.revelado { background: #ffc8431f; box-shadow: inset 0 0 0 2px #ffc843; animation: entrada-logo .45s ease-out; }

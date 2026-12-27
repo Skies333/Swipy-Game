@@ -366,6 +366,22 @@ const cartas = {
     }
     return '';
   },
+  moeda(c) {
+    const [a, b] = c.lados;
+    const saiu = c.fase === 'saiu';
+    const lado = (j, i) => `<div class="moeda-jogador${saiu ? (c.escolhido === j ? ' escolhido' : ' fora') : ''}">${retrato(j)}<b>${limpa(j.nome)}</b></div>`;
+    return `
+      <div class="moeda-duelo">${lado(a, 0)}<span class="moeda-vs">ou</span>${lado(b, 1)}</div>
+      <div class="moeda-palco" aria-hidden="true">
+        <div class="moeda-salto"><div class="moeda" style="transform:rotateX(${saiu ? c.graus : 0}deg)">
+          <div class="moeda-face">${retrato(a)}</div><div class="moeda-face verso">${retrato(b)}</div>
+        </div></div>
+        <span class="moeda-sombra"></span>
+      </div>
+      <p class="moeda-estado" role="status" aria-live="polite">${saiu ? `Saiu ${artigo(c.escolhido, 'a', 'o')} <b>${limpa(c.escolhido.nome)}</b>!` : c.fase === 'a rodar' ? 'A moeda está no ar…' : 'Quem sair faz o desafio'}</p>
+      <div class="moeda-desafio${saiu ? ' revelado' : ''}"><small>${saiu ? `${limpa(c.escolhido.nome)}, o desafio é teu` : 'O desafio'}</small><p>${limpa(c.texto)}</p></div>`;
+  },
+
   euro(c) {
     const ganhos = c.abertas.length * PONTOS_EURO;
     const fim = c.fase !== 'jogar';
@@ -546,7 +562,7 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada', euro: 'painel centrada euro',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada', moeda: 'painel centrada moeda-carta', euro: 'painel centrada euro',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -614,6 +630,7 @@ const custoPasso = () => estado.penalizacao * PONTOS_POR_GOLO;
 /* Cartas que dão pontos a quem as cumpre: Perguntas & desafios e Picante.
    Quem as recebe pode cumprir ou passar (a pagar). Devolve quem decide, ou null. */
 function desafioDa(c) {
+  if (c?.tipo === 'moeda') return c.fase === 'saiu' ? [c.escolhido] : null; // na moeda, o desafio é de quem saiu
   if (!c || c.tipo || c.opcoes) return null;
   if (c.esquerda === 'Desafio') return null; // em Perguntas & desafios, a pergunta ainda pode virar desafio
   if (!['challenges', 'espiga'].includes(c.figura)) return null;
@@ -790,6 +807,10 @@ function controlos(c, podeRecuar) {
     case 'rei': return cheio('A mesa cumpriu', 'direita');
     case 'anonimoAnuncio': return cheio('Começar a escrever', 'direita');
     case 'matchAnuncio': return cheio('Começar a votar', 'direita');
+    case 'moeda':
+      if (c.fase === 'pronto') return cheio('Lançar a moeda', 'moedaLanca');
+      if (c.fase === 'a rodar') return '<p class="nota">A moeda está no ar…</p>';
+      return `<button class="botao escuro passo" data-acao="esquerda" ${podePassar(c) ? '' : 'disabled'}>Passo<small>${podePassar(c) ? `−${custoPasso()} pontos` : `precisas de ${custoPasso()}`}</small></button>${cheio('Feito', 'direita')}`;
     case 'euro': return c.fase === 'jogar'
       ? (c.abertas.length ? cheio(`Parar e ficar com ${c.abertas.length * PONTOS_EURO}`, 'euroPara') : '<p class="nota">Escolhe uma casa</p>')
       : cheio('Voltar ao Swipy', 'direita');
@@ -895,6 +916,10 @@ function rodapeConvidado(c) {
     case 'roleta': return c.escolhido ? doAnfitriao() : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
+    case 'moeda':
+      if (c.fase === 'pronto') return pode('moedaLanca') ? controlos(c) : espera(`${c.lados[0].nome} ou ${c.lados[1].nome} lança a moeda`);
+      if (c.fase === 'a rodar') return espera('A moeda está no ar…');
+      return pode('direita') ? controlos(c) : espera(`${c.escolhido.nome} está a fazer o desafio`);
     case 'euro':
       if (c.fase === 'jogar') return pode('euroAbre') ? controlos(c) : espera(`${c.quem.nome} está a jogar ao Euro Minas`);
       return doAnfitriao();
@@ -927,6 +952,7 @@ function depoisDeDesenhar() {
   const c = estado.jogo?.carta;
   if (!c) return;
   if (c.tipo === 'balao' && c.fase === 'sorteio') animaSorteio(c);
+  if (c.tipo === 'moeda' && c.fase === 'a rodar') animaMoeda(c);
   if (c.tipo === 'batata' && c.fase === 'rebentou' && batataOuvida !== c.fim) { batataOuvida = c.fim; rebentaBatata(); }
   if ((c.tipo === 'minijogo' || c.tipo === 'balao') && c.fase === 'a contar' || c.tipo === 'batata' && c.fase === 'a arder') {
     const fim = c.fim + (party.ativa?.desvio ?? 0);
@@ -958,6 +984,44 @@ function depoisDeDesenhar() {
 
 /* ---------- Jogo do balão ---------- */
 const BALAO = '<svg class="balao-icone" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 2C6.5 2 3 6.4 3 11.5 3 17.6 8 22 12 23c4-1 9-5.4 9-11.5C21 6.4 17.5 2 12 2z" fill="currentColor"/><path d="M10.5 23h3l-1.5 2.2z" fill="currentColor"/><path d="M12 25.5c-1.5 2 1.5 3-.5 5.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="8.5" cy="8" rx="1.8" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 8.5 8)"/></svg>';
+/* Coin flip: a moeda sobe, roda várias vezes, cai, dá um ressalto e assenta na cara que saiu.
+   O resultado já está decidido no lançamento; aqui só se mostra, igual em todos os telemóveis. */
+const MOEDA_MS = 2900;
+function animaMoeda(c) {
+  const salto = $('.moeda-salto'), moeda = $('.moeda'), sombra = $('.moeda-sombra');
+  if (!salto || !moeda?.animate) return;
+  const decorrido = Math.max(0, Date.now() - (c.lancada + (party.ativa?.desvio ?? 0)));
+  if (semMovimento.matches) { moeda.style.transform = `rotateX(${c.graus}deg)`; return; }
+  const op = { duration: MOEDA_MS, fill: 'forwards' };
+  const anim = [
+    salto.animate([
+      { transform: 'translateY(0) scale(1)', easing: 'cubic-bezier(.2,.7,.4,1)' },
+      { transform: 'translateY(-21dvh) scale(1.22)', offset: .42, easing: 'cubic-bezier(.6,0,.85,.4)' },
+      { transform: 'translateY(0) scale(1)', offset: .78, easing: 'cubic-bezier(.2,.6,.4,1)' },
+      { transform: 'translateY(-4dvh) scale(1.05)', offset: .87, easing: 'cubic-bezier(.6,0,.8,.5)' },
+      { transform: 'translateY(0) scale(1)', offset: .95 },
+      { transform: 'translateY(0) scale(1)' },
+    ], op),
+    // Roda depressa a subir, abranda a cair e o ressalto dá a última meia volta
+    moeda.animate([
+      { transform: 'rotateX(0deg)', easing: 'cubic-bezier(.3,.6,.6,1)' },
+      { transform: `rotateX(${c.graus - 180}deg)`, offset: .78, easing: 'ease-out' },
+      { transform: `rotateX(${c.graus}deg)`, offset: .95 },
+      { transform: `rotateX(${c.graus}deg)` },
+    ], op),
+    sombra?.animate([
+      { transform: 'scale(1)', opacity: .55 }, { transform: 'scale(.35)', opacity: .15, offset: .42 },
+      { transform: 'scale(1)', opacity: .55, offset: .78 }, { transform: 'scale(.8)', opacity: .4, offset: .87 },
+      { transform: 'scale(1)', opacity: .55 },
+    ], op),
+  ].filter(Boolean);
+  for (const a of anim) a.currentTime = Math.min(decorrido, MOEDA_MS);
+  if (decorrido < 120) som.comeca?.();
+  // Batida da moeda na mesa
+  const toque = MOEDA_MS * .78 - decorrido;
+  if (toque > 0) setTimeout(() => { if (moeda.isConnected) { som.tique?.(1); navigator.vibrate?.(25); } }, toque);
+}
+
 /* A roda das equipas gira como a da Roleta e para na equipa escolhida */
 /* A ordem do anel é só visual. Os destinos são as equipas já sorteadas pelo anfitrião. */
 function animaPares(c) {
@@ -1102,6 +1166,7 @@ function mostra(nome, entrada) {
     if (estado.jogo.carta.tipo === 'batata' && estado.jogo.carta.fase === 'a arder') acendeFaisca(estado.jogo.carta);
     if (party.convidado) depoisDeDesenhar();
     else if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'sorteio') animaSorteio(estado.jogo.carta);
+    else if (estado.jogo.carta.tipo === 'moeda' && estado.jogo.carta.fase === 'a rodar') animaMoeda(estado.jogo.carta);
   }
   if (party.anfitriao) party.difunde();
 }
@@ -1203,7 +1268,7 @@ const JOGOS_SWIPY = [
     ['roleta', 'Roleta', 'roleta'], ['minijogo', 'Mini-jogos', 'mix'], ['duelo', 'Duelos', 'challenges'], ['regra', 'Novas regras', 'regra'],
     ['votacao', 'Votação secreta', 'votacao'], ['poder', 'Poderes', 'ranking'], ['dourada', 'Carta dourada', 'dourada'],
     ['ronda', 'Rondas temáticas', 'ronda'], ['balao', 'Jogo do balão', 'balao'], ['batata', 'Batata quente', 'batata'],
-    ['euro', 'Euro Minas', 'mines'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
+    ['euro', 'Euro Minas', 'mines'], ['moeda', 'Coin flip', 'mix'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
   ]],
 ];
 const CARTAS_BASE = JOGOS_SWIPY[0][1].map(([id]) => id);
@@ -1623,6 +1688,25 @@ const acoes = {
     t.value = el.dataset.texto;
     t.dispatchEvent(new Event('input', { bubbles: true }));
     t.focus();
+  },
+
+  /* ---------- Coin flip ---------- */
+  moedaLanca() {
+    const c = estado.jogo.carta;
+    if (c?.tipo !== 'moeda' || c.fase !== 'pronto') return;
+    // 50% para cada lado, decidido agora e sem volta atrás
+    const lado = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
+    c.escolhido = c.lados[lado];
+    c.graus = 360 * (6 + Math.floor(Math.random() * 3)) + (lado ? 180 : 0);
+    c.lancada = Date.now();
+    c.fase = 'a rodar';
+    mostra('jogo');
+    setTimeout(() => {
+      if (estado.jogo?.carta !== c || c.fase !== 'a rodar') return;
+      c.fase = 'saiu';
+      if (atual === 'jogo') { mostra('jogo'); som.resultado?.(); }
+      else party.difunde();
+    }, MOEDA_MS + 250);
   },
 
   /* ---------- Euro Minas ---------- */

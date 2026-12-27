@@ -110,6 +110,11 @@ const fabrica = {
     return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
   /* Jogo do balão: equipas de 2, uma roleta decide a ordem, 1 minuto cada, ganha quem rebentar mais */
+  /* Coin flip: dois jogadores, uma moeda com uma cara de cada lado e um desafio para quem sair */
+  moeda(j) {
+    const [a, b] = baralha(j.jogadores).slice(0, 2);
+    return { tipo: 'moeda', titulo: 'Coin flip', figura: 'mix', lados: [a, b], texto: j.monte('desafios'), fase: 'pronto' };
+  },
   /* Euro Minas: 9 casas, 1 mina. A mina fica no mesmo sítio a ronda toda. */
   euro(j) {
     const quem = aoAcaso(j.jogadores);
@@ -198,6 +203,7 @@ class Mix extends JogoDeCartas {
     if (this.jogadores.length >= 4 && this.contadas > 5 && !saiu(tipoE('balao'), 25)) pesos.balao = 0.12;
     if (this.jogadores.length >= 3 && !saiu(tipoE('batata'), 10)) pesos.batata = 0.3;
     if (this.jogadores.length >= 2 && this.contadas > 4 && !saiu(tipoE('euro'), 20)) pesos.euro = 0.15;
+    if (this.jogadores.length >= 2 && this.nivelAtual >= 2 && !saiu(tipoE('moeda'), 12)) pesos.moeda = 0.25;
     if (this.nivelAtual >= 2 && !homemEMulher(this.jogadores) && !this.casais?.length && this.contadas > 10 && !saiu(tipoE('matchAnuncio'), 40)) pesos.match = 0.1;
     // Depois do match: desafios de casal para os pares que se formaram
     if (this.casais?.length && this.nivelAtual >= 2) pesos.casal = 0.6;
@@ -215,6 +221,7 @@ class Mix extends JogoDeCartas {
     if (tipo === 'balao') return fabrica.balao(this);
     if (tipo === 'batata') return fabrica.batata(this, nivel);
     if (tipo === 'euro') return fabrica.euro(this);
+    if (tipo === 'moeda') return fabrica.moeda(this);
     if (tipo === 'match') return fabrica.matchRonda(this);
     if (tipo === 'casal') {
       // Às vezes sai um par que não deu match, com cartas mais leves: assim ninguém percebe quem deu
