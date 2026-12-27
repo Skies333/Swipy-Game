@@ -1323,13 +1323,13 @@ html.app-ios body[data-ecra="inicio"] {
 @keyframes sublinha-vez { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
 @keyframes chama-nivel { 45% { scale: 1.22; translate: 0 -3px; } }
 
-/* Só na apresentação da Batata Quente. */
-.carta.batata:has(.vulcao-palco) {
+/* O vulcão acompanha a apresentação e a contagem até à explosão. */
+.carta.batata:has(.vulcao-palco, .batata-fogo) {
   gap: clamp(8px, 1.6dvh, 16px);
   background: linear-gradient(#1b001b88, transparent 22% 43%, #1c021738 55%, #190115 94%),
     #21021e url('../img/batata-vulcao.webp') center top / 100% 100% no-repeat;
 }
-.batata:has(.vulcao-palco) .topo .redondo { background: #21001db0; box-shadow: inset 0 0 0 1px #fff2; }
+.batata:has(.vulcao-palco, .batata-fogo) .topo .redondo { background: #21001db0; box-shadow: inset 0 0 0 1px #fff2; }
 .batata .miolo:has(.vulcao-palco) { padding: 0 2px; justify-content: flex-start; container: vulcao / size; }
 .vulcao-palco {
   flex: 1 1 0; min-height: 76px; position: relative; width: 100%; pointer-events: none;
@@ -1338,11 +1338,27 @@ html.app-ios body[data-ecra="inicio"] {
   position: absolute; inset: 0; margin: auto; width: 88%; height: 100%; max-height: 37dvh;
   padding: 8px 0; object-fit: contain; filter: drop-shadow(0 10px 10px #5d062380) drop-shadow(0 0 18px #ffae376e);
 }
+.batata:has(.batata-fogo) .batata-nome {
+  position: relative; isolation: isolate; max-width: 100%; overflow-wrap: anywhere;
+  text-shadow: 0 2px 4px #320018, 0 3px 14px #320018;
+}
+.batata:has(.batata-fogo) .batata-nome::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -35% -42px;
+  background: radial-gradient(ellipse, #310019c9 12%, transparent 72%);
+}
+.batata:has(.batata-fogo) .batata-dono::before,
+.batata:has(.batata-fogo) .batata-dono::after,
 .vulcao-palco i {
   position: absolute; left: 12%; bottom: 8%; width: 5px; height: 7px;
   background: #ffec91; border-radius: 50%; box-shadow: 0 0 7px 2px #ff7b13; opacity: 0;
   animation: faisca-vulcao 2.4s ease-out infinite;
 }
+.batata:has(.batata-fogo) .batata-dono::before,
+.batata:has(.batata-fogo) .batata-dono::after {
+  content: ''; left: -14%; pointer-events: none;
+  box-shadow: 0 0 7px #ff7b13, -16px -38px 1px #ffb638, 10px -86px 1px #ffcb49;
+}
+.batata:has(.batata-fogo) .batata-dono::after { left: 114%; animation-delay: -1.2s; }
 .vulcao-palco i:nth-child(2) { left: 28%; animation-delay: -1s; }
 .vulcao-palco i:nth-child(3) { left: 81%; animation-delay: -1.6s; }
 .vulcao-palco i:nth-child(4) { left: 92%; animation-delay: -.6s; }
@@ -1377,7 +1393,7 @@ html.app-ios body[data-ecra="inicio"] {
 .vulcao-info strong { color: #ffdd77; }
 .vulcao-info .vez.comeca { background: #ffffff14; color: white !important; box-shadow: inset 0 0 0 1px #ffffff30; margin: 0; font-size: 16px; }
 .vulcao-info .vez .retrato { width: 36px; height: 36px; }
-.batata:has(.vulcao-palco) .controlos .cheio {
+.batata:has(.vulcao-palco, .batata-fogo) .controlos .cheio {
   color: #45101d; background: linear-gradient(#ffe676,#ffae31); font: 800 20px var(--titulo);
   box-shadow: inset 0 2px #fff2a1, 0 4px #cf4b14, 0 7px 22px #ff601c44;
 }
