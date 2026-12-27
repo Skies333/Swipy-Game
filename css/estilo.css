@@ -1445,6 +1445,47 @@ html.app-ios body[data-ecra="inicio"] {
 }
 
 /* Cenários dos jogos. A imagem acompanha a carta durante o arrasto. */
+.carta[data-tema="drinking"] {
+  --cenario: url("../img/drinking-fundo.webp");
+  --luz-tema: #c3fff4; --tom-tema: #47e2d5; --tinta-tema: #062830;
+}
+.carta[data-tema="challenges"] {
+  --cenario: url("../img/challenges-fundo.webp");
+  --luz-tema: #d4f8ff; --tom-tema: #7ebdff; --tinta-tema: #091642;
+}
+.carta[data-tema="mostlikely"] {
+  --cenario: url("../img/mostlikely-fundo.webp");
+  --luz-tema: #fff1bc; --tom-tema: #ffc963; --tinta-tema: #390e23;
+}
+.carta[data-tema="prefere"] {
+  --cenario: url("../img/prefere-fundo.webp");
+  --luz-tema: #c9faff; --tom-tema: #81d7ff; --tinta-tema: #051b40;
+}
+.carta[data-tema="espiga"] {
+  --cenario: url("../img/espiga-fundo.webp");
+  --luz-tema: #ffe7b2; --tom-tema: #ff955f; --tinta-tema: #420c09;
+}
+.carta[data-tema="balao"] {
+  --cenario: url("../img/balao-fundo.webp");
+  --luz-tema: #ffedff; --tom-tema: #e1abff; --tinta-tema: #320d48;
+}
+.carta[data-tema="matchme"] {
+  --cenario: url("../img/matchme-fundo.webp");
+  --luz-tema: #ffe3fc; --tom-tema: #ff9ed7; --tinta-tema: #490834;
+}
+.carta[data-tema]::before { background: none; }
+.carta[data-tema][data-arrasta] .carta-corpo { position: relative; isolation: isolate; }
+.carta[data-tema][data-arrasta] .carta-corpo::before {
+  content: ""; position: absolute; inset: -14px -18px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 42% 55%, #080419ba, #08041973 52%, transparent 76%);
+}
+.carta[data-tema="matchme"], .carta[data-tema="matchme"] .faixa-ranking { color: white; }
+.carta[data-tema="matchme"] .faixa-ranking .negativo { color: #ffaccb; }
+[data-tema="matchme"] .candidato[aria-pressed="false"] { background: #2e123ce6; box-shadow: inset 0 0 0 1px #ffbef038; }
+[data-tema="matchme"] .candidato[aria-pressed="true"] { background: linear-gradient(140deg, #a51669, #7326a2); box-shadow: inset 0 0 0 2px #ffc7ed; }
+[data-tema="prefere"] .opcoes span:first-child { color: #9eeaff; }
+[data-tema="prefere"] .opcoes span:last-child { color: #ffcf95; }
+[data-tema="prefere"] .opcoes i::after { background: linear-gradient(90deg, #71dfff99, #ffae5899); }
 .carta[data-tema="moeda"] {
   --cenario: url("../img/moeda-fundo.webp");
   --luz-tema: #fff1aa; --tom-tema: #ffba37; --tinta-tema: #391703;

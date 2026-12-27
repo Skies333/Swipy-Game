@@ -824,10 +824,13 @@ function cartaAnonima(c) {
 }
 
 const TOPO_TEMA = {
+  drinking: '#03282f', challenges: '#0a1244', mostlikely: '#240d32', prefere: '#0d1532', espiga: '#2b080e', balao: '#260f53', matchme: '#200d39',
   moeda: '#250921', ranking: '#420322', redflags: '#320308', euro: '#002820', duelo: '#060f26',
 };
 function temaCarta(c) {
-  if (!c.tipo && c.figura === 'redflags') return 'redflags';
+  if (!c.tipo) return Object.hasOwn(TOPO_TEMA, c.figura) ? c.figura : '';
+  if (['voto', 'votoParty', 'matchAnuncio', 'casais'].includes(c.tipo) ||
+      (c.tipo === 'passa' && c.figura === 'matchme')) return 'matchme';
   return Object.hasOwn(TOPO_TEMA, c.tipo) ? c.tipo : '';
 }
 
