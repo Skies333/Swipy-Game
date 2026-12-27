@@ -15,6 +15,8 @@ const estado = {
   /* Pontos perdidos por quem passa um desafio (configurável no ranking) */
   /* Pontos que cada vencedor do jogo do balão recebe (configurável no ranking) */
   pontosBalao: (() => { try { return +localStorage.getItem('swipy-pontos-balao') || 20; } catch { return 20; } })(),
+  // Jogos que não saem no Swipy (por omissão saem todos)
+  jogosDesligados: (() => { try { return new Set(JSON.parse(localStorage.getItem('swipy-jogos-desligados')) || []); } catch { return new Set(); } })(),
   penalizacao: (() => { try { localStorage.removeItem('swipy-penalizacao'); return +localStorage.getItem('swipy-penalizacao-golos') || 2; } catch { return 2; } })(),
 };
 const ecra = $('#ecra');
@@ -1171,7 +1173,7 @@ folha.addEventListener('close', () => folha.classList.remove('ranking-entrada'))
   };
   folha.addEventListener('pointerdown', (e) => {
     if (e.button || e.target === folha && e.offsetY < 0) return;
-    if (e.target.closest('textarea, input, .avatares, .ranking')) return; // listas com scroll e caixas de texto não arrastam
+    if (e.target.closest('textarea, input, .avatares, .ranking, .jogos-rolagem')) return; // listas com scroll e caixas de texto não arrastam
     y0 = e.clientY; t0 = e.timeStamp; dy = 0; arrasta = false;
     folha.style.transition = '';
   });
@@ -1190,6 +1192,47 @@ function abreModal() {
   if (titulo) { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); }
 }
 
+/* ---------- Definições do Swipy: que jogos saem ---------- */
+const JOGOS_SWIPY = [
+  ['Cartas', [
+    ['beber', 'Quem bebe', 'drinking'], ['nunca', 'Eu nunca', 'drinking'], ['provavel', 'Quem é mais provável', 'mostlikely'],
+    ['prefere', 'O que preferes?', 'prefere'], ['redflag', 'Red flags', 'redflags'], ['pergunta', 'Perguntas e desafios', 'challenges'],
+    ['ranking', 'F*ck, marry, kiss', 'ranking'], ['picante', 'Picante', 'espiga'],
+  ]],
+  ['Jogos especiais', [
+    ['roleta', 'Roleta', 'roleta'], ['minijogo', 'Mini-jogos', 'mix'], ['duelo', 'Duelos', 'challenges'], ['regra', 'Novas regras', 'regra'],
+    ['votacao', 'Votação secreta', 'votacao'], ['poder', 'Poderes', 'ranking'], ['dourada', 'Carta dourada', 'dourada'],
+    ['ronda', 'Rondas temáticas', 'ronda'], ['balao', 'Jogo do balão', 'balao'], ['batata', 'Batata quente', 'batata'],
+    ['euro', 'Euro Minas', 'mines'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
+  ]],
+];
+const CARTAS_BASE = JOGOS_SWIPY[0][1].map(([id]) => id);
+function folhaJogosSwipy(aJogar) {
+  const des = estado.jogosDesligados;
+  const ligadasBase = CARTAS_BASE.filter((id) => !des.has(id)).length;
+  const total = JOGOS_SWIPY.flatMap(([, l]) => l).length, ligados = total - des.size;
+  return `
+    <h2 id="folha-titulo">Jogos no Swipy</h2>
+    <p>Escolhe o que pode sair durante o jogo. ${ligados === total ? 'Estão todos ligados.' : `${ligados} de ${total} ligados.`}</p>
+    <div class="jogos-rolagem">${JOGOS_SWIPY.map(([grupo, lista]) => `
+    <h3 class="jogos-grupo">${grupo}</h3>
+    <ul class="jogos-swipy">${lista.map(([id, nome, figura]) => {
+      const on = !des.has(id), ultima = on && CARTAS_BASE.includes(id) && ligadasBase === 1;
+      return `
+      <li><button class="jogo-interruptor" data-acao="alternaJogo" data-id="${id}" data-a-jogar="${aJogar ? 1 : ''}" role="switch" aria-checked="${on}" ${ultima ? 'disabled title="Tem de ficar pelo menos uma carta"' : ''}>
+        ${img(figura, 'jogo-icone')}<span>${nome}</span><i class="interruptor" aria-hidden="true"></i>
+      </button></li>`;
+    }).join('')}</ul>`).join('')}</div>
+    ${des.size ? `<button class="botao simples" data-acao="ligaTodos" data-a-jogar="${aJogar ? 1 : ''}">Ligar todos</button>` : ''}
+    <button class="botao cheio" data-acao="voltaModo" data-a-jogar="${aJogar ? 1 : ''}">Feito</button>`;
+}
+const guardaJogos = () => { try { localStorage.setItem('swipy-jogos-desligados', JSON.stringify([...estado.jogosDesligados])); } catch {} };
+const refazJogos = (aJogar) => {
+  const topo = $('.jogos-rolagem', folha)?.scrollTop ?? 0;
+  folha.innerHTML = folhaJogosSwipy(aJogar);
+  $('.jogos-rolagem', folha).scrollTop = topo;
+};
+
 function abreFolha(m, aJogar) {
   const falta = m.requisito?.(estado.jogadores);
   folha.innerHTML = `
@@ -1198,6 +1241,7 @@ function abreFolha(m, aJogar) {
     ${m.id === 'mix' ? (aJogar ? `${calor(estado.jogo.nivelAtual)}<p class="nivel-atual">Nível ${NIVEIS_MIX[estado.jogo.nivelAtual].nome.toLowerCase()}${estado.aquece && estado.jogo.nivelAtual < 3 ? ', a aquecer' : ''}</p>` : '') : calor(m.calor)}
     <p>${m.regras}</p>
     ${m.id === 'mix' && !aJogar ? escolheNivel() : ''}
+    ${m.id === 'mix' && !party.convidado ? `<button class="botao definicoes-jogos" data-acao="jogosSwipy" data-a-jogar="${aJogar ? 1 : ''}"><svg class="engrenagem" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.9 2.4l.5 2.3a7.7 7.7 0 0 1 1.9 1.1l2.2-.8 1.9 3.3-1.7 1.6a7.8 7.8 0 0 1 0 2.2l1.7 1.6-1.9 3.3-2.2-.8a7.7 7.7 0 0 1-1.9 1.1l-.5 2.3h-3.8l-.5-2.3a7.7 7.7 0 0 1-1.9-1.1l-2.2.8-1.9-3.3 1.7-1.6a7.8 7.8 0 0 1 0-2.2L3.6 8.3l1.9-3.3 2.2.8a7.7 7.7 0 0 1 1.9-1.1l.5-2.3zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg><span>Escolher os jogos<small>${estado.jogosDesligados.size ? `${estado.jogosDesligados.size} desligado${estado.jogosDesligados.size === 1 ? '' : 's'}` : 'Todos ligados'}</small></span></button>` : ''}
     ${falta ? `<p class="falta">${falta}.</p>` : ''}
     ${aJogar ? '<button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>'
       : falta ? '<button class="botao cheio" data-acao="vai" data-para="jogadores">Mudar jogadores</button>'
@@ -1781,6 +1825,27 @@ const acoes = {
     folha.classList.add('ranking-entrada');
     abreModal();
     contaPontos();
+  },
+  jogosSwipy(el) {
+    folha.innerHTML = folhaJogosSwipy(!!el.dataset.aJogar);
+    folha.scrollTop = 0;
+    $('h2', folha)?.focus({ preventScroll: true });
+  },
+  alternaJogo(el) {
+    const id = el.dataset.id, des = estado.jogosDesligados;
+    if (des.has(id)) des.delete(id);
+    else if (!CARTAS_BASE.includes(id) || CARTAS_BASE.filter((x) => !des.has(x)).length > 1) des.add(id);
+    guardaJogos();
+    refazJogos(!!el.dataset.aJogar);
+    $(`[data-acao=alternaJogo][data-id="${id}"]`, folha)?.focus({ preventScroll: true });
+  },
+  ligaTodos(el) {
+    estado.jogosDesligados.clear();
+    guardaJogos();
+    refazJogos(!!el.dataset.aJogar);
+  },
+  voltaModo(el) {
+    abreFolha(modo('mix'), !!el.dataset.aJogar);
   },
   penalizacao(el) {
     estado.penalizacao = Math.min(5, Math.max(1, estado.penalizacao + (+el.dataset.n > 0 ? 1 : -1)));

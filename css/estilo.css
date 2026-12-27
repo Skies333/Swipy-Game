@@ -1120,3 +1120,24 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
   24% { opacity: 1; }
   100% { opacity: 0; transform: rotate(var(--angulo)) translateY(calc(var(--distancia) * 1.36)) scale(.7); }
 }
+
+/* Definições do Swipy: que jogos saem */
+.definicoes-jogos { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 4px 0 10px; border-radius: 22px; background: #ffffff12; box-shadow: inset 0 0 0 1.5px #ffffff1f; color: inherit; text-align: left; }
+.definicoes-jogos .engrenagem { width: 26px; height: 26px; flex: none; color: #ff7ac8; }
+.definicoes-jogos span { display: grid; font-weight: 700; }
+.definicoes-jogos small { font-weight: 500; opacity: .7; }
+#folha:has(.jogos-rolagem) h2 { margin-top: 34px; }
+.jogos-rolagem { max-height: min(56dvh, 520px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; margin: 0 -8px 14px; padding: 0 8px 4px; text-align: left; mask-image: linear-gradient(#000 92%, transparent); }
+.jogos-grupo { margin: 10px 4px 6px; font-size: 15px; opacity: .8; }
+.jogos-swipy { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; }
+.jogo-interruptor { width: 100%; display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; border-radius: 18px; background: #ffffff0f; color: inherit; text-align: left; font-weight: 600; transition: background .15s, opacity .15s; }
+.jogo-interruptor span { flex: 1; }
+.jogo-icone { width: 40px; height: 40px; object-fit: contain; border-radius: 12px; background: #ffffff10; transition: filter .15s; }
+.interruptor { position: relative; width: 46px; height: 28px; flex: none; border-radius: 99px; background: #ffffff2e; transition: background .15s; }
+.interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0004; transition: translate .18s cubic-bezier(.3,1.4,.5,1); }
+.jogo-interruptor[aria-checked="true"] .interruptor { background: linear-gradient(90deg, #ff12b4, #b23dff); }
+.jogo-interruptor[aria-checked="true"] .interruptor::after { translate: 18px 0; }
+.jogo-interruptor[aria-checked="false"] { opacity: .6; }
+.jogo-interruptor[aria-checked="false"] .jogo-icone { filter: grayscale(1); }
+.jogo-interruptor:disabled { opacity: 1; cursor: not-allowed; }
+.jogo-interruptor:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

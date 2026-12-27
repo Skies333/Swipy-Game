@@ -203,10 +203,13 @@ class Mix extends JogoDeCartas {
     if (this.casais?.length && this.nivelAtual >= 2) pesos.casal = 0.6;
     if (this.jogadores.length >= 3 && this.contadas > 8 && !this.anonimas?.length && !saiu(tipoE('anonimoAnuncio'), 40)) pesos.anonimo = 0.12;
     // Cartas que a mesa escreveu na ronda anónima: vão saindo pelo meio, ao acaso
-    if (this.anonimas?.length && !saiu((c) => c.anonima, 1) && Math.random() < 0.45) {
+    if (this.anonimas?.length && !estado.jogosDesligados?.has('anonimo') && !saiu((c) => c.anonima, 1) && Math.random() < 0.45) {
       return { ...this.anonimas.pop(), figura: 'desafioverdade', titulo: 'Anónimo', anonima: true };
     }
-    const tipo = comPeso(pesos);
+    // Jogos que a mesa tirou nas definições do Swipy
+    const desligados = estado.jogosDesligados ?? new Set();
+    const ligados = Object.fromEntries(Object.entries(pesos).filter(([t]) => !desligados.has(t === 'casal' ? 'match' : t)));
+    const tipo = comPeso(Object.keys(ligados).length ? ligados : pesos);
     const nivel = this.nivelAtual;
     if (tipo === 'roleta') return fabrica.roleta(this);
     if (tipo === 'balao') return fabrica.balao(this);
