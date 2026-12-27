@@ -401,14 +401,10 @@ const cartas = {
         <h2 class="verdade-nome">${limpa(s.nome)}</h2>
         <p>Todos fazem uma pergunta à vez. <br>${artigo(s, 'Ela', 'Ele')} tem de dizer a verdade.</p>
       </div>
-      <div class="verdade-painel">
-        ${quem ? `<div class="verdade-vez" aria-live="polite">
-          ${retrato(quem)}
-          <div><small>Agora pergunta</small><b>${limpa(quem.nome)}</b></div>
-          <span aria-label="Pergunta ${c.feitas + 1} de ${c.ordem.length}">${c.feitas + 1} / ${c.ordem.length}</span>
-        </div>` : ''}
-        <ol class="verdade-fila" aria-label="Ordem das perguntas">${c.ordem.map((j, i) => `
-          <li data-estado="${i < c.feitas ? 'feita' : i === c.feitas ? 'agora' : 'falta'}">${retrato(j)}<span class="escondido">${limpa(j.nome)}${i < c.feitas ? ', já perguntou' : i === c.feitas ? ', a perguntar' : ', falta'}</span>${i < c.feitas ? `<i class="verdade-certo">${icone('certo')}</i>` : ''}</li>`).join('')}
+      <div class="verdade-folha">
+        ${quem ? `<p class="verdade-agora" aria-live="polite">${retrato(quem)}<span><b>${limpa(quem.nome)}</b> faz a ${c.feitas + 1}.ª pergunta</span></p>` : ''}
+        <ol class="verdade-rol" aria-label="Ordem das perguntas">${c.ordem.map((j, i) => `
+          <li data-estado="${i < c.feitas ? 'feita' : i === c.feitas ? 'agora' : 'falta'}">${limpa(j.nome)}<span class="escondido">${i < c.feitas ? ', já perguntou' : i === c.feitas ? ', a perguntar' : ', falta'}</span></li>`).join('')}
         </ol>
       </div>`;
   },
