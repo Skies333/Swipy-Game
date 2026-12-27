@@ -1,5 +1,25 @@
 /* Ecrãs, toques e arrastar. As regras dos jogos estão no jogos.js. */
 
+/* No iPhone, a janela da app instalada pode terminar antes do limite físico.
+   Medir só o fundo, sem deslocar os controlos quando o teclado abre. */
+if (navigator.standalone === true) {
+  const raiz = document.documentElement;
+  raiz.classList.add('app-ios');
+  function medeFundo() {
+    // O Safari pode manter as dimensões de screen na orientação vertical.
+    const largura = window.innerWidth;
+    const rodado = Math.abs(largura - screen.height) < Math.abs(largura - screen.width);
+    const altura = rodado ? screen.width : screen.height;
+    const larguraEcra = rodado ? screen.height : screen.width;
+    const inteira = Math.abs(largura - larguraEcra) <= 2 && Math.abs(altura - window.innerHeight) <= 100;
+    raiz.style.setProperty('--altura-ios', inteira ? altura + 'px' : '100lvh');
+  }
+  medeFundo();
+  window.addEventListener('pageshow', medeFundo);
+  window.addEventListener('resize', medeFundo);
+  window.addEventListener('orientationchange', () => requestAnimationFrame(medeFundo));
+}
+
 const estado = {
   jogadores: guardado.le(),
   maior: false,

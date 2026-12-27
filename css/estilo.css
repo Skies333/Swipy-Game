@@ -1166,3 +1166,27 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 .moeda-desafio small { display: block; opacity: .75; margin-bottom: 4px; }
 .moeda-desafio p { margin: 0; font-weight: 700; }
 .moeda-desafio.revelado { background: #ffc8431f; box-shadow: inset 0 0 0 2px #ffc843; animation: entrada-logo .45s ease-out; }
+
+/* App instalada no iOS. O fundo cobre também a área do indicador de início. */
+html.app-ios {
+  height: 100%; min-height: -webkit-fill-available;
+  --altura-fundo: max(100lvh, var(--altura-ios, 100lvh));
+  --extra-fundo: calc(var(--altura-fundo) - 100lvh);
+  background: #2c0655;
+}
+html.app-ios:has(body[data-ecra="inicio"]) { background: #0f011c; }
+html.app-ios body { --fundo: #2c0655; min-height: 100%; }
+html.app-ios body[data-ecra="inicio"] {
+  position: relative; height: var(--altura-fundo); min-height: 100%;
+}
+.app-ios body[data-ecra="inicio"] #ecra { height: calc(100% - var(--extra-fundo)); }
+.app-ios .pagina::before {
+  position: fixed; inset: 0 0 auto; height: var(--altura-fundo);
+}
+.app-ios body[data-ecra="jogo"] { height: var(--altura-fundo); }
+.app-ios .mesa { height: 100%; }
+@media (max-width: 699px), (max-height: 560px) {
+  .app-ios .carta {
+    padding-bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), 100lvh - 100dvh) + var(--extra-fundo));
+  }
+}
