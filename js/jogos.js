@@ -110,6 +110,13 @@ const fabrica = {
     return { tipo: 'ronda', titulo: 'Ronda temática', figura: 'challenges', ronda };
   },
   /* Jogo do balão: equipas de 2, uma roleta decide a ordem, 1 minuto cada, ganha quem rebentar mais */
+  /* Avalia de 0 a 10: a nota vai para alguém do sexo oposto (ou outra pessoa, se não houver) */
+  nota(j, nivel, eu = aoAcaso(j.jogadores)) {
+    const outros = j.jogadores.filter((x) => x !== eu);
+    const par = j.parDe?.(eu) && Math.random() < 0.4 ? j.parDe(eu) : aoAcaso(outros.filter((x) => x.genero !== eu.genero)) ?? aoAcaso(outros);
+    const monte = nivel >= 2 && Math.random() < 0.55 ? 'notasAtrevidas' : 'notas';
+    return { figura: 'challenges', cor: 'indigo', titulo: 'De 0 a 10', dupla: [eu, par], texto: preenche(j.monte(monte), eu, par) };
+  },
   /* A hora da verdade: um suspeito ao acaso; cada um dos outros faz-lhe uma pergunta, à vez */
   verdade(j) {
     const suspeito = aoAcaso(j.jogadores);
@@ -210,6 +217,7 @@ class Mix extends JogoDeCartas {
     if (this.jogadores.length >= 2 && this.contadas > 4 && !saiu(tipoE('euro'), 20)) pesos.euro = 0.15;
     if (this.jogadores.length >= 2 && this.nivelAtual >= 2 && !saiu(tipoE('moeda'), 12)) pesos.moeda = 0.25;
     if (this.jogadores.length >= 2 && this.contadas > 3 && !saiu(tipoE('verdade'), 18)) pesos.verdade = 0.15;
+    if (this.jogadores.length >= 2) pesos.nota = 0.45;
     if (this.nivelAtual >= 2 && !homemEMulher(this.jogadores) && !this.casais?.length && this.contadas > 10 && !saiu(tipoE('matchAnuncio'), 40)) pesos.match = 0.1;
     // Depois do match: desafios de casal para os pares que se formaram
     if (this.casais?.length && this.nivelAtual >= 2) pesos.casal = 0.6;
@@ -254,6 +262,7 @@ class Mix extends JogoDeCartas {
       pergunta: () => fabrica.pergunta(this, quem),
       picante: () => fabrica.picante(this, quem),
       ranking: () => fabrica.ranking(this, quem),
+      nota: () => fabrica.nota(this, nivel, quem),
     }[tipo]?.() ?? fabrica[tipo](this);
     // Eu nunca, Quem bebe, Quem é mais provável e Red flags são para a mesa toda, sem vez de ninguém
     if (['nunca', 'beber', 'provavel', 'redflag'].includes(tipo)) return carta;

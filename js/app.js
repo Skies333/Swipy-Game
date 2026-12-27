@@ -1333,7 +1333,7 @@ const JOGOS_SWIPY = [
   ['Cartas', [
     ['beber', 'Quem bebe', 'beber'], ['nunca', 'Eu nunca', 'drinking'], ['provavel', 'Quem é mais provável', 'mostlikely'],
     ['prefere', 'O que preferes?', 'prefere'], ['redflag', 'Red flags', 'redflags'], ['pergunta', 'Perguntas e desafios', 'challenges'],
-    ['ranking', 'F*ck, marry, kiss', 'ranking'], ['picante', 'Picante', 'espiga'],
+    ['ranking', 'F*ck, marry, kiss', 'ranking'], ['nota', 'Avalia de 0 a 10', 'challenges'], ['picante', 'Picante', 'espiga'],
   ]],
   ['Jogos especiais', [
     ['roleta', 'Roleta', 'roleta'], ['minijogo', 'Mini-jogos', 'mix'], ['duelo', 'Duelos', 'challenges'], ['regra', 'Novas regras', 'regra'],
