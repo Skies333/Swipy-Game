@@ -273,3 +273,65 @@ function explosaoBatata(origem) {
   requestAnimationFrame(quadro);
   setTimeout(() => tela.remove(), 1300);
 }
+
+/* Confirmação de idade: a mascote salta e espalha os naipes da carta. */
+function animaEntrada(botao, jogar) {
+  const inicio = botao.closest('.inicio');
+  const mascote = inicio?.querySelector('.mascote');
+  if (semMovimento.matches || !mascote?.animate) return jogar();
+  if (inicio.dataset.aEntrar) return;
+  inicio.dataset.aEntrar = '1';
+  botao.setAttribute('aria-disabled', 'true');
+  botao.textContent = 'Bora!';
+  const duracao = 780;
+  let terminou = false;
+  function concluir() {
+    if (terminou) return;
+    terminou = true;
+    clearTimeout(reserva);
+    semMovimento.removeEventListener('change', concluir);
+    if (inicio.isConnected && atual === 'inicio') jogar();
+  }
+  const reserva = setTimeout(concluir, duracao + 100);
+  semMovimento.addEventListener('change', concluir);
+  mascote.dispatchEvent(new Event('piscadela'));
+  botao.animate([
+    { transform: 'scale(.94)' },
+    { transform: 'scale(1.05) rotate(-2deg)', backgroundColor: '#ffcf46', offset: .32 },
+    { transform: 'scale(1)', backgroundColor: '#ffcf46', offset: .64 },
+    { transform: 'translateY(25px) scale(.93)', opacity: 0, backgroundColor: '#ffcf46' }
+  ], { duration: duracao, fill: 'forwards' });
+  inicio.querySelectorAll('.autocolante').forEach((el, i) => {
+    el.animate([
+      { transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .25 },
+      { transform: `translateX(${i ? 125 : -125}%) rotate(${i ? 22 : -22}deg)`, opacity: 0 }
+    ], { duration: 410, fill: 'forwards', easing: 'ease-in' });
+  });
+  const palco = mascote.parentElement;
+  const raio = Math.min(290, inicio.clientWidth * .6);
+  for (let i = 0; i < 20; i++) {
+    const naipe = document.createElement('span');
+    naipe.setAttribute('aria-hidden', 'true');
+    naipe.textContent = ['♥︎', '♠︎', '♦︎', '♣︎'][i % 4];
+    const cor = ['#ffdc55', '#ff84ca', '#fff', '#64ffe0', '#ff4197'][i % 5];
+    naipe.style.cssText = `position:absolute;pointer-events:none;color:${cor};font:bold ${16 + i % 4 * 5}px/1 sans-serif`;
+    palco.append(naipe);
+    const a = i * Math.PI / 10;
+    const r = raio * (.82 + (i % 3) * .19);
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    naipe.animate([
+      { transform: 'scale(0)', opacity: 0 },
+      { transform: `translate(${x * .8}px,${y * .8 - 30}px) rotate(${i * 21}deg)`, opacity: 1, offset: .45 },
+      { transform: `translate(${x}px,${y + 40}px) rotate(${i * 21 + 115}deg) scale(.55)`, opacity: 0 }
+    ], { duration: 560, delay: 145 + i % 4 * 20, fill: 'both', easing: 'ease-out' });
+  }
+  mascote.style.zIndex = '1';
+  const salto = mascote.animate([
+    { transform: getComputedStyle(mascote).transform },
+    { transform: 'translateY(7%) scale(1.09,.86) rotate(-8deg)', offset: .19 },
+    { transform: 'translateY(-13%) scale(1.13) rotate(10deg)', offset: .49 },
+    { transform: 'translateY(-4%) scale(1.05) rotate(-4deg)', offset: .73, easing: 'ease-in' },
+    { transform: 'translateY(-10%) scale(2.5) rotate(14deg)', opacity: 0 }
+  ], { duration: duracao, fill: 'forwards', easing: 'ease-in-out' });
+  salto.onfinish = concluir;
+}

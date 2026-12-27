@@ -260,6 +260,7 @@
     ctx.scale(tela.width/260,tela.height/260);
     ctx.drawImage(img,0,0,260,260);
     dados.set(tela, {ctx,img,rosto:rostos[nome], limite:limites[nome]});
+    if (nome === 'mascote') tela.addEventListener('piscadela', () => expressao(tela, true), { once: true });
     img.replaceWith(tela);
     observador.observe(tela);
     ligados.add(tela);
@@ -284,16 +285,24 @@
   }
   function animar() {
     const modal = document.querySelector('dialog[open]');
-    const opcoes = [...visiveis].filter(el => el.isConnected && !el.closest('[data-fechado]') && (!modal || modal.contains(el)));
+    const opcoes = [...visiveis].filter(el => el.isConnected && !el.closest('[data-fechado], [data-a-entrar]') && (!modal || modal.contains(el)));
     if (!opcoes.length) return agendar();
     const tela = opcoes[Math.floor(Math.random()*opcoes.length)];
-    const {ctx,img,rosto,limite} = dados.get(tela);
+    expressao(tela);
+    agendar();
+  }
+
+  function expressao(tela, pisca = false) {
+    const dadosRosto = dados.get(tela);
+    const {ctx,img,rosto,limite} = dadosRosto;
+    const versao = dadosRosto.versao = (dadosRosto.versao || 0) + 1;
     const olhos = rosto?.olhos;
-    const piscar = olhos && Math.random() < .62;
-    const pisco = piscar && Math.random() < .32 ? [olhos[Math.floor(Math.random()*olhos.length)]] : olhos;
+    const piscar = olhos && (pisca || Math.random() < .62);
+    const pisco = pisca ? [olhos[1]] : piscar && Math.random() < .32 ? [olhos[Math.floor(Math.random()*olhos.length)]] : olhos;
     const duracao = piscar ? 255 : 580;
     const inicio = performance.now();
     function quadro(agora) {
+      if (dadosRosto.versao !== versao || !tela.isConnected) return;
       const fase = Math.max(0, (agora-inicio)/duracao);
       ctx.clearRect(0,0,260,260);
       ctx.drawImage(img,0,0,260,260);
@@ -305,7 +314,6 @@
       requestAnimationFrame(quadro);
     }
     requestAnimationFrame(quadro);
-    agendar();
   }
   document.addEventListener('visibilitychange',agendar);
   reduzir.addEventListener('change',agendar);

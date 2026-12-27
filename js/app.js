@@ -1553,7 +1553,12 @@ function refrescaEm(alvo) {
 
 const acoes = {
   girar: () => roleta.gira(),
-  entra() { estado.maior = true; vai(codigoPendente || party.ativa ? 'party' : estado.jogadores.length >= 2 ? 'jogos' : 'jogadores'); },
+  entra(el) {
+    animaEntrada(el, () => {
+      estado.maior = true;
+      vai(codigoPendente || party.ativa ? 'party' : estado.jogadores.length >= 2 ? 'jogos' : 'jogadores');
+    });
+  },
   vai: (el) => { folha.close(); vai(el.dataset.para); },
   junta: () => junta(),
   duelo(el) {
