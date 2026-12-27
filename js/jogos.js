@@ -42,7 +42,7 @@ const tiraNivel = (j, nome, nivel) => {
 
 const fabrica = {
   nunca: (j) => ({ figura: 'drinking', cor: 'roxo', texto: j.monte('nunca') }),
-  beber: (j) => ({ titulo: 'Quem bebe', figura: 'drinking', cor: 'rosa', texto: j.monte('beber') }),
+  beber: (j) => ({ titulo: 'Quem bebe', figura: 'beber', cor: 'rosa', texto: j.monte('beber') }),
   pergunta: (j, quem = j.proximoJogador()) => ({ figura: 'challenges', cor: 'roxo', quem, texto: j.monte('perguntas') }),
   desafio: (j, quem) => ({ figura: 'challenges', cor: 'rosa', quem, texto: j.monte('desafios') }),
   provavel(j, pesos = { Normal: 70, Medio: 10, Picante: 20 }) {
@@ -113,12 +113,12 @@ const fabrica = {
   /* A hora da verdade: um suspeito ao acaso; cada um dos outros faz-lhe uma pergunta, à vez */
   verdade(j) {
     const suspeito = aoAcaso(j.jogadores);
-    return { tipo: 'verdade', titulo: 'A hora da verdade', figura: 'mix', suspeito, ordem: baralha(j.jogadores.filter((x) => x !== suspeito)), feitas: 0 };
+    return { tipo: 'verdade', titulo: 'A hora da verdade', figura: 'verdade', suspeito, ordem: baralha(j.jogadores.filter((x) => x !== suspeito)), feitas: 0 };
   },
   /* Coin flip: dois jogadores, uma moeda com uma cara de cada lado e um desafio para quem sair */
   moeda(j) {
     const [a, b] = baralha(j.jogadores).slice(0, 2);
-    return { tipo: 'moeda', titulo: 'Coin flip', figura: 'mix', lados: [a, b], texto: j.monte('desafios'), fase: 'pronto' };
+    return { tipo: 'moeda', titulo: 'Coin flip', figura: 'moeda', lados: [a, b], texto: j.monte('desafios'), fase: 'pronto' };
   },
   /* Euro Minas: 9 casas, 1 mina. A mina fica no mesmo sítio a ronda toda. */
   euro(j) {

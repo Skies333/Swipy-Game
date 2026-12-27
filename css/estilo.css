@@ -459,7 +459,7 @@ body[data-ecra="jogo"] { overflow: hidden; }
   -webkit-mask-image: radial-gradient(95% 62% at var(--foco), #000 25%, transparent);
   mask-image: radial-gradient(95% 62% at var(--foco), #000 25%, transparent);
 }
-.carta[data-fundo="drinking"]::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='300' fill='none' stroke='white' stroke-width='3'%3E%3Ccircle cx='46' cy='60' r='26'/%3E%3Ccircle cx='170' cy='36' r='11'/%3E%3Ccircle cx='196' cy='150' r='34'/%3E%3Ccircle cx='92' cy='178' r='14'/%3E%3Ccircle cx='40' cy='256' r='18'/%3E%3Ccircle cx='146' cy='250' r='8'/%3E%3C/svg%3E") center / 240px; }
+.carta:is([data-fundo="drinking"], [data-fundo="beber"])::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='300' fill='none' stroke='white' stroke-width='3'%3E%3Ccircle cx='46' cy='60' r='26'/%3E%3Ccircle cx='170' cy='36' r='11'/%3E%3Ccircle cx='196' cy='150' r='34'/%3E%3Ccircle cx='92' cy='178' r='14'/%3E%3Ccircle cx='40' cy='256' r='18'/%3E%3Ccircle cx='146' cy='250' r='8'/%3E%3C/svg%3E") center / 240px; }
 .carta[data-fundo="challenges"]::before, .carta[data-fundo="espiga"]::before {
   background: repeating-conic-gradient(from 4deg at var(--foco), #fff 0 9.8deg, transparent 10deg 19.8deg, #fff 20deg);
 }
@@ -1212,3 +1212,9 @@ html.app-ios body[data-ecra="inicio"] {
 .verdade-fila [data-estado="feita"] .retrato { filter: grayscale(.6); opacity: .7; }
 .verdade-certo { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2fd47a; display: grid; place-items: center; }
 .verdade-certo .icone { width: 13px; height: 13px; }
+
+.moeda-palco .moeda-mascote { width: min(46vw, 30dvh, 210px); aspect-ratio: 1; object-fit: contain; }
+.verdade-suspeito .verdade-lupa {
+  position: absolute; width: min(23vw, 13dvh, 94px); height: auto; right: -34%; bottom: 14%;
+  filter: drop-shadow(0 5px 8px #15062580);
+}

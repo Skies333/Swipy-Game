@@ -393,6 +393,7 @@ const cartas = {
       <div class="verdade-suspeito">
         <span class="verdade-foco" aria-hidden="true"></span>
         ${retrato(s, 'enorme')}
+        ${img('verdade', 'figura especial verdade-lupa')}
         <span class="verdade-selo">Suspeito</span>
       </div>
       <h2 class="verdade-nome">${limpa(s.nome)}</h2>
@@ -410,9 +411,9 @@ const cartas = {
     return `
       <div class="moeda-duelo">${lado(a, 0)}<span class="moeda-vs">ou</span>${lado(b, 1)}</div>
       <div class="moeda-palco" aria-hidden="true">
-        <div class="moeda-salto"><div class="moeda" style="transform:rotateX(${saiu ? c.graus : 0}deg)">
+        ${c.fase === 'pronto' ? img('moeda', 'figura especial moeda-mascote') : `<div class="moeda-salto"><div class="moeda" style="transform:rotateX(${saiu ? c.graus : 0}deg)">
           <div class="moeda-face">${retrato(a)}</div><div class="moeda-face verso">${retrato(b)}</div>
-        </div></div>
+        </div></div>`}
         <span class="moeda-sombra"></span>
       </div>
       <p class="moeda-estado" role="status" aria-live="polite">${saiu ? `Saiu ${artigo(c.escolhido, 'a', 'o')} <b>${limpa(c.escolhido.nome)}</b>!` : c.fase === 'a rodar' ? 'A moeda está no ar…' : 'Quem sair faz o desafio'}</p>
@@ -1303,7 +1304,7 @@ function abreModal() {
 /* ---------- Definições do Swipy: que jogos saem ---------- */
 const JOGOS_SWIPY = [
   ['Cartas', [
-    ['beber', 'Quem bebe', 'drinking'], ['nunca', 'Eu nunca', 'drinking'], ['provavel', 'Quem é mais provável', 'mostlikely'],
+    ['beber', 'Quem bebe', 'beber'], ['nunca', 'Eu nunca', 'drinking'], ['provavel', 'Quem é mais provável', 'mostlikely'],
     ['prefere', 'O que preferes?', 'prefere'], ['redflag', 'Red flags', 'redflags'], ['pergunta', 'Perguntas e desafios', 'challenges'],
     ['ranking', 'F*ck, marry, kiss', 'ranking'], ['picante', 'Picante', 'espiga'],
   ]],
@@ -1311,7 +1312,7 @@ const JOGOS_SWIPY = [
     ['roleta', 'Roleta', 'roleta'], ['minijogo', 'Mini-jogos', 'mix'], ['duelo', 'Duelos', 'challenges'], ['regra', 'Novas regras', 'regra'],
     ['votacao', 'Votação secreta', 'votacao'], ['poder', 'Poderes', 'ranking'], ['dourada', 'Carta dourada', 'dourada'],
     ['ronda', 'Rondas temáticas', 'ronda'], ['balao', 'Jogo do balão', 'balao'], ['batata', 'Batata quente', 'batata'],
-    ['euro', 'Euro Minas', 'mines'], ['moeda', 'Coin flip', 'mix'], ['verdade', 'A hora da verdade', 'mix'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
+    ['euro', 'Euro Minas', 'mines'], ['moeda', 'Coin flip', 'moeda'], ['verdade', 'A hora da verdade', 'verdade'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
   ]],
 ];
 const CARTAS_BASE = JOGOS_SWIPY[0][1].map(([id]) => id);
