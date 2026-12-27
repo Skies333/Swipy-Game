@@ -1044,6 +1044,7 @@ dialog::before { content: ''; position: absolute; top: 10px; left: 50%; width: 4
 }
 /* ---------- Quem bebe ---------- */
 #bebe { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: #0d0118b3; backdrop-filter: blur(3px); animation: aparece-fundo .2s ease-out; }
+.bebe-ok { margin-top: 18px; width: 100%; }
 #bebe.sai { animation: some .25s ease-in forwards; }
 @keyframes aparece-fundo { from { opacity: 0; } }
 @keyframes some { to { opacity: 0; transform: scale(.96); } }

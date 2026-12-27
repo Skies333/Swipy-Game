@@ -544,7 +544,7 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada', euro: 'painel centrada euro',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -1045,12 +1045,13 @@ function mostraBebe(jogadores, golos, motivo) {
       <p class="bebe-nome">${limpa(nomes(jogadores))} ${varios ? 'bebem' : 'bebe'}</p>
       <p class="bebe-golos"><b>${golos}</b>${golos === 1 ? 'golo' : 'golos'}${varios ? ' cada' : ''}</p>
       ${motivo ? `<p class="bebe-motivo">${limpa(motivo)}</p>` : ''}
+      <button class="botao cheio bebe-ok" type="button">Já ${varios ? 'beberam' : 'bebeu'}</button>
     </div>`;
   const fecha = () => { el.classList.add('sai'); setTimeout(() => el.remove(), 250); };
   el.addEventListener('click', fecha);
   document.body.append(el);
   navigator.vibrate?.([80, 50, 80]);
-  bebeRelogio = setTimeout(fecha, 3400);
+  el.querySelector('.bebe-ok').focus({ preventScroll: true });
 }
 
 /* ---------- Navegação ---------- */
