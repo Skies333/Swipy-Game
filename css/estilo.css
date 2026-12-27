@@ -1192,14 +1192,21 @@ html.app-ios body[data-ecra="inicio"] {
     #031619 url('../img/interrogatorio.webp') center top / 100% 100% no-repeat;
 }
 .verdade .topo .redondo, .verdade .faixa-ranking { background: #041b21cc; box-shadow: inset 0 0 0 1px #99fff92e; }
-.carta.verdade .miolo { padding: 0 3px 3px; justify-content: flex-start; }
-.verdade-cena {
-  flex: 1 0 auto; display: grid; justify-items: center; align-content: center;
-  width: 100%; padding: 7dvh 0 14px; text-shadow: 0 2px 9px #001316;
+.carta.verdade .miolo {
+  padding: 0 3px 3px; justify-content: flex-start; overflow: hidden; overflow: clip;
+  container: interrogatorio / size;
 }
-.verdade-suspeito { position: relative; margin-bottom: 20px; }
+.verdade-cena {
+  flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: center; width: 100%; padding: 0 0 14px; text-shadow: 0 2px 9px #001316;
+}
+.verdade-foto {
+  width: 100%; min-height: 0; margin: 8px 0 20px; display: grid; place-items: center;
+  container-type: size;
+}
+.verdade-suspeito { position: relative; }
 .verdade-suspeito .retrato.enorme {
-  width: min(41vw, 21dvh, 184px); height: auto; aspect-ratio: 1; margin: 0;
+  width: min(41vw, 21dvh, 184px); width: min(48cqw, 100cqh, 21dvh, 184px); height: auto; aspect-ratio: 1; margin: 0;
   box-shadow: 0 0 0 3px #fff3af, 0 0 0 8px #fff19438, 0 12px 32px #00181bc9;
 }
 .verdade-suspeito .verdade-lupa {
@@ -1223,8 +1230,11 @@ html.app-ios body[data-ecra="inicio"] {
 .verdade-vez small { display: block; color: var(--menta); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
 .verdade-vez b { display: block; font: 800 23px/1.1 var(--titulo); overflow-wrap: anywhere; }
 .verdade-vez > span { flex: none; margin-left: auto; font: 700 16px var(--titulo); color: var(--luz); }
-.verdade-fila { list-style: none; display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #c5fff827; }
-.verdade-fila li { position: relative; }
+.verdade-fila { list-style: none; display: flex; flex-wrap: nowrap; gap: 0; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #c5fff827; }
+.verdade-fila li { position: relative; flex: 0 1 41px; }
+.verdade-fila li:last-child { flex: 0 0 32px; }
+.verdade-fila [data-estado="agora"] { z-index: 1; }
+.verdade-fila li .retrato { max-width: none; }
 .verdade-fila .retrato { width: 32px; height: 32px; }
 .verdade-fila [data-estado="falta"] { opacity: .6; }
 .verdade-fila [data-estado="agora"] .retrato { box-shadow: 0 0 0 2px var(--menta); }
@@ -1237,8 +1247,8 @@ html.app-ios body[data-ecra="inicio"] {
   .verdade-vez .retrato { animation: salta-cara .32s ease-out; }
 }
 @media (max-height: 710px) {
-  .verdade-cena { padding: 4dvh 0 8px; }
-  .verdade-suspeito .retrato.enorme { width: min(30vw, 16dvh); }
+  .verdade-cena { padding-bottom: 8px; }
+  .verdade-suspeito .retrato.enorme { width: min(48cqw, 100cqh, 16dvh); }
   .verdade-painel { padding: 9px 13px; }
   .verdade-vez .retrato { width: 37px; height: 37px; }
   .verdade-fila { margin-top: 8px; padding-top: 8px; }
@@ -1247,9 +1257,35 @@ html.app-ios body[data-ecra="inicio"] {
 @media (min-width: 560px) and (max-height: 560px) {
   .carta.verdade { background-size: 100% 100%, 55% 135%; background-position: center, left 24%; }
   .carta.verdade .miolo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 880px; }
-  .verdade-cena { padding-top: 0; }
+  .verdade-cena { height: 100%; padding: 0; }
+  .carta.verdade .miolo { grid-template-rows: minmax(0, 1fr); }
+  .verdade .topo { gap: 4px; }
 }
 
 
 .moeda-palco .moeda-mascote { width: min(46vw, 30dvh, 210px); aspect-ratio: 1; object-fit: contain; }
 
+
+/* Adaptar ao espaço que resta depois do ranking, regras e controlos. */
+@container interrogatorio (max-height: 440px) {
+  .verdade-cena { padding-bottom: 6px; }
+  .verdade .verdade-nome { font-size: clamp(20px, 7cqw, 28px); margin: 2px 0 4px; }
+  .verdade-cena p { font-size: 13px; }
+  .verdade-painel { padding: 8px 12px; }
+  .verdade-vez { gap: 8px; }
+  .verdade-vez b { font-size: 18px; }
+  .verdade-vez .retrato { width: 34px; height: 34px; }
+  .verdade-fila { margin-top: 7px; padding-top: 7px; }
+  .verdade-fila .retrato { width: 25px; height: 25px; }
+  .verdade-selo { font-size: 11px; padding: 4px 8px; }
+}
+@container interrogatorio (max-height: 290px) {
+  .verdade-cena p { display: none; }
+  .verdade .verdade-nome { font-size: 18px; }
+  .verdade-foto { margin: 6px 0 14px; }
+}
+@container interrogatorio (max-height: 200px) {
+  .verdade-fila { display: none; }
+  .verdade-selo { display: none; }
+  .verdade-foto { margin: 4px 0; }
+}

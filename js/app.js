@@ -391,10 +391,12 @@ const cartas = {
     const s = c.suspeito;
     return `
       <div class="verdade-cena">
-        <div class="verdade-suspeito">
-          ${retrato(s, 'enorme')}
-          ${img('verdade', 'figura especial verdade-lupa')}
-          <span class="verdade-selo">${artigo(s, 'Suspeita', 'Suspeito')}</span>
+        <div class="verdade-foto">
+          <div class="verdade-suspeito">
+            ${retrato(s, 'enorme')}
+            ${img('verdade', 'figura especial verdade-lupa')}
+            <span class="verdade-selo">${artigo(s, 'Suspeita', 'Suspeito')}</span>
+          </div>
         </div>
         <h2 class="verdade-nome">${limpa(s.nome)}</h2>
         <p>Todos fazem uma pergunta à vez. <br>${artigo(s, 'Ela', 'Ele')} tem de dizer a verdade.</p>
