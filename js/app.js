@@ -281,6 +281,7 @@ const cartas = {
   voto: (c) => `
       ${vez(c.quem)}
       <h2>Com quem fazias par?</h2>
+      <p class="mini-regra">Escolhe pelo menos uma pessoa. Podes escolher várias.</p>
       <ul class="lista">${c.candidatos.map((j) => `
         <li><button class="candidato linha" data-acao="voto" data-id="${j.id}" aria-pressed="${c.votos.has(j.id)}">${retrato(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>`,
 
@@ -585,7 +586,7 @@ const cartas = {
       <h2>Com quem fazias par?</h2>
       <ul class="lista">${jogo.filter((j) => j.genero !== eu.genero).map((j) => `
         <li><button class="candidato linha" data-acao="votoParty" data-id="${j.id}" aria-pressed="${!!c.votos[eu.id]?.has(j.id)}">${retrato(j)}<b>${limpa(j.nome)}</b>${icone('coracao')}</button></li>`).join('')}</ul>
-      <p class="mini-regra">O voto é secreto: só tu vês isto.</p>`;
+      <p class="mini-regra">O voto é secreto e obrigatório: escolhe pelo menos uma pessoa.</p>`;
   },
 
   /* Party: Anónimo com cada um a escrever no seu telemóvel */
@@ -607,6 +608,7 @@ const cartas = {
       <p>Quem escreveu o quê fica por descobrir.</p>`,
 };
 
+const botaoVoto = (n, acao) => `<button class="botao cheio" data-acao="${acao}" ${n ? '' : 'disabled'}>${n ? 'Confirmar voto' : 'Escolhe pelo menos uma pessoa'}</button>`;
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
@@ -842,7 +844,7 @@ function controlos(c, podeRecuar) {
   const cheio = (texto, acao) => `<button class="botao cheio" data-acao="${acao}">${texto}</button>`;
   switch (c.tipo) {
     case 'passa': return cheio(`Sou ${artigo(c.quem, 'a', 'o')} ${limpa(c.quem.nome)}`, 'pronto');
-    case 'voto': return cheio('Confirmar voto', 'confirma');
+    case 'voto': return botaoVoto(c.votos.size, 'confirma');
     case 'escrita': return c.desafio
       ? `<button class="botao escuro" data-acao="anonVoltar">Voltar</button>${cheio('Enviar', 'envia')}`
       : cheio('Seguinte', 'anonSeguinte');
@@ -887,19 +889,17 @@ function controlos(c, podeRecuar) {
       const eu = euJogador(), jogo = estado.jogo.jogadores;
       const feitos = c.feitos, faltam = party.faltam(feitos, jogo);
       if (!feitos.includes(eu.id) && jogo.some((j) => j.id === eu.id)) {
-        if (c.tipo === 'votoParty') return cheio('Confirmar voto', 'confirmaParty');
+        if (c.tipo === 'votoParty') return botaoVoto(c.votos[eu.id]?.size ?? 0, 'confirmaParty');
         return rascunhoAnon.chave === chaveCarta() && rascunhoAnon.desafio
           ? `<button class="botao escuro" data-acao="anonVoltar">Voltar</button>${cheio('Enviar', 'enviaParty')}`
           : cheio('Seguinte', 'anonSeguinte');
       }
-      return party.anfitriao && faltam.length && feitos.length
-        ? `<button class="botao escuro" data-acao="fechaVotos">Continuar sem ${faltam.length === 1 ? limpa(faltam[0].nome) : `${faltam.length} pessoas`}</button>` : '<p class="nota">Espera pelos outros</p>';
+      // O voto é obrigatório: só se avança quando todos os que estão ligados votarem
+      return `<p class="nota">${faltam.length ? `À espera de ${limpa(nomes(faltam))}` : 'Espera pelos outros'}</p>`;
     }
     case 'votacao': if (c.fase === 'votoParty') {
       const faltam = party.faltam(c.votaram);
-      return party.anfitriao && c.votaram.length && faltam.length && c.votaram.includes(euJogador().id)
-        ? `<button class="botao escuro" data-acao="fechaVotos">Continuar sem ${faltam.length === 1 ? limpa(faltam[0].nome) : `${faltam.length} pessoas`}</button>`
-        : '<p class="nota">Toca em quem escolhes</p>';
+      return c.votaram.includes(euJogador().id) ? `<p class="nota">${faltam.length ? `À espera de ${limpa(nomes(faltam))}` : 'A contar os votos…'}</p>` : '<p class="nota">Toca em quem escolhes</p>';
     }
       return { pronto: cheio('Começar a votar', 'votaComeca'), passa: cheio(`Sou ${artigo(c.ordem?.[c.i] ?? {}, 'a', 'o')} ${limpa(c.ordem?.[c.i]?.nome ?? '')}`, 'votaPronto'), voto: '<p class="nota">Toca em quem escolhes</p>', resultado: cheio('Próxima', 'direita') }[c.fase];
     case 'minijogo': return c.fase === 'pronto' ? cheio('Começar o tempo', 'iniciaMini')
@@ -1726,7 +1726,11 @@ const acoes = {
   reinicia() { estado.jogo.reinicia(); avanca(); },
   pronto() { estado.jogo.pronto(); avanca(); },
   voto(el) { estado.jogo.vota(el.dataset.id); refrescaEm(el); },
-  confirma() { estado.jogo.confirma(); avanca(); },
+  confirma() {
+    if (estado.jogo.carta?.tipo === 'voto' && !estado.jogo.carta.votos.size) return avisa('Tens de votar em alguém');
+    estado.jogo.confirma();
+    avanca();
+  },
   ranking(el) {
     const { escolhas } = estado.jogo.carta;
     const { id, escolha } = el.dataset;
@@ -2163,6 +2167,7 @@ const acoes = {
   confirmaParty() {
     const c = estado.jogo.carta, de = quemJoga();
     if (c.tipo !== 'votoParty' || c.feitos.includes(de)) return;
+    if (!c.votos[de]?.size) return; // tem de votar em alguém
     c.feitos.push(de);
     refresca();
     party.verificaVotos();

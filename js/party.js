@@ -453,7 +453,7 @@ const quemJoga = () => jogadaDe ?? party.eu?.id;
 
 /* Jogadas que um convidado pode pedir, e as que passam a carta */
 const acoesRemotas = new Set(['verdadeFeita', 'moedaLanca', 'euroAbre', 'euroPara', 'batataComeca', 'batataPassa', 'balaoEquipas', 'balaoGira', 'balaoComeca', 'balaoAcaba', 'balaoConta', 'balaoGuarda', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
-  'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'fechaVotos', 'reinicia']);
+  'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'reinicia']);
 const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 'reinicia']);
 
 /* O que cada jogador pode fazer no seu telemóvel. O anfitrião pode tudo. */
