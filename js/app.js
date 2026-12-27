@@ -1717,7 +1717,7 @@ const acoes = {
     Object.assign(c, { equipas, fase: animar ? 'formacao' : 'equipas', modo: el?.dataset.modo === 'posicoes' ? 'posicoes' : 'baloes' });
     if (!animar) return avanca();
     const intervalo = Math.max(850, Math.min(1450, 6200 / equipas.length));
-    c.formacao = { inicio: Date.now(), lugares: baralha(mesa.map((_, i) => i)), intervalo };
+    c.formacao = { inicio: Date.now(), lugares: baralha(equipas.flatMap((e) => e.membros).map((_, i) => i)), intervalo };
     avanca();
     setTimeout(() => {
       if (estado.jogo?.carta !== c || c.fase !== 'formacao') return;
