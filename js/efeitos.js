@@ -210,7 +210,9 @@ function acendeFaisca(c) {
 }
 
 /* Uma única expansão de fogo, seguida de um anel e brasas em queda. */
-function explosaoBatata(origem) {
+function explosaoCarta(origem, tipo) {
+  const mina = tipo === 'euro';
+  const alvo = mina ? '.euro-tabuleiro[data-fase="rebentou"]' : '.batata .rebentou';
   if (semMovimento.matches || document.hidden) return;
   const tela = document.createElement('canvas');
   const g = tela.getContext('2d');
@@ -225,7 +227,7 @@ function explosaoBatata(origem) {
   g.scale(escala, escala);
   const x = origem.left + origem.width / 2, y = origem.top + origem.height / 2;
   const alcance = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-  const cores = ['#fff8b0', '#ffbc21', '#ff5431', '#ff3596'];
+  const cores = mina ? ['#fff9b4', '#ffbd28', '#36ffc1', '#a8ffdf'] : ['#fff8b0', '#ffbc21', '#ff5431', '#ff3596'];
   const raios = Array.from({length: 68}, (_, i) => ({
     a: (i + Math.random()) * Math.PI * 2 / 68, v: .32 + Math.random() * .96,
     largura: 2 + Math.random() * 6, cor: cores[i % cores.length]
@@ -233,7 +235,7 @@ function explosaoBatata(origem) {
   const inicio = performance.now();
   function quadro(agora) {
     const t = Math.min(1, Math.max(0, (agora - inicio) / 1150));
-    if (t >= 1 || semMovimento.matches || atual !== 'jogo' || !$('.batata .rebentou')) {
+    if (t >= 1 || semMovimento.matches || atual !== 'jogo' || !$(alvo)) {
       tela.remove();
       return;
     }
@@ -245,8 +247,8 @@ function explosaoBatata(origem) {
     fogo.addColorStop(0, '#fffac1');
     fogo.addColorStop(.24, '#ffdb42');
     fogo.addColorStop(.53, '#ff7124');
-    fogo.addColorStop(.79, '#f62569');
-    fogo.addColorStop(1, '#f6256900');
+    fogo.addColorStop(.79, mina ? '#ed3910' : '#f62569');
+    fogo.addColorStop(1, mina ? '#ed391000' : '#f6256900');
     g.fillStyle = fogo;
     g.fillRect(0, 0, w, h);
     g.strokeStyle = '#fff6b4';

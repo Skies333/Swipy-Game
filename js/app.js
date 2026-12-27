@@ -1235,6 +1235,10 @@ function mostra(nome, entrada) {
   const campos = !mudou && nome === 'jogo' ? [...ecra.querySelectorAll('textarea')].map((t) => [t.id, t.value, t === document.activeElement]) : [];
   const impacto = nome === 'jogo' && estado.jogo.carta.tipo === 'batata' && estado.jogo.carta.fase === 'rebentou'
     ? $('.batata-fogo .faisca')?.getBoundingClientRect() : null;
+  // Mede a casa antes de o castigo deslocar o tabuleiro. Só explode na transição de jogo para derrota.
+  const euro = nome === 'jogo' && estado.jogo.carta;
+  const mina = euro?.tipo === 'euro' && euro.fase === 'rebentou'
+    ? $('.euro-tabuleiro[data-fase="jogar"]')?.children[euro.mina]?.getBoundingClientRect() : null;
   const posicoes = movimento.antes(nome, mudou);
   ecra.innerHTML = ecras[nome]();
   for (const [id, valor, focado] of campos) {
@@ -1257,7 +1261,10 @@ function mostra(nome, entrada) {
     if (estado.jogo.carta.tipo === 'roleta') cabeRoda();
     if (impacto) {
       carta.classList.add('impacto');
-      explosaoBatata(impacto);
+      explosaoCarta(impacto, 'batata');
+    }
+    if (mina) {
+      explosaoCarta(mina, 'euro');
     }
     if (estado.jogo.carta.tipo === 'batata' && estado.jogo.carta.fase === 'a arder') acendeFaisca(estado.jogo.carta);
     if (party.convidado) depoisDeDesenhar();
@@ -1841,7 +1848,7 @@ const acoes = {
       c.abertas.push(i);
       c.fase = 'rebentou';
       c.castigo = preenche(aoAcaso(CARTAS.castigosEuro), c.quem, c.par);
-      som.resultado?.();
+      som.mina(true);
       navigator.vibrate?.([200, 60, 200]);
     } else {
       c.abertas.push(i);
