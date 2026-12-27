@@ -126,7 +126,7 @@ const ecras = {
             ${retrato({ genero: g, avatar: a })}${nome}</button>`).join('')}</div>
       </form>
       ${lista.length ? `<ul class="jogadores">${lista.map((j) => `
-        <li><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
+        <li data-jogador="${limpa(j.id)}"><button class="troca" data-acao="avatares" data-id="${j.id}" aria-label="Mudar o avatar de ${limpa(j.nome)}">${retrato(j)}</button><b>${limpa(j.nome)}</b>
           <button class="redondo pequeno" data-acao="tira" data-id="${j.id}" aria-label="Tirar ${limpa(j.nome)}">${icone('fechar')}</button></li>`).join('')}</ul>
         <p class="nota">Toca na cara para mudar o avatar ou tirar uma foto.</p>`
       : `<p class="nota">Escolhe Mulher ou Homem, escreve o nome e toca em +. Toca na cara para escolher o avatar ou tirar uma foto.</p>`}
@@ -195,7 +195,7 @@ const ecras = {
       <ul class="jogadores">${lista.map((j) => {
         const ligado = a.online.has(j.id);
         return `
-        <li${ligado ? '' : ' class="desligado"'}>${j.id === a.eu.id
+        <li data-jogador="${limpa(j.id)}"${ligado ? '' : ' class="desligado"'}>${j.id === a.eu.id
             ? `<button class="troca" data-acao="avatarParty" aria-label="Mudar o teu avatar">${retrato(j)}</button>` : retrato(j)}
           <b>${limpa(j.nome)}${j.id === a.eu.id ? ' <small>(tu)</small>' : ''}</b>
           ${j.id === a.anfitriaoId ? `<span class="party-coroa" role="img" aria-label="Anfitrião">${COROA}</span>` : ligado ? '' : '<span class="party-estado">Desligado</span>'}
@@ -1208,6 +1208,7 @@ function mostra(nome, entrada) {
   const campos = !mudou && nome === 'jogo' ? [...ecra.querySelectorAll('textarea')].map((t) => [t.id, t.value, t === document.activeElement]) : [];
   const impacto = nome === 'jogo' && estado.jogo.carta.tipo === 'batata' && estado.jogo.carta.fase === 'rebentou'
     ? $('.batata-fogo .faisca')?.getBoundingClientRect() : null;
+  const posicoes = movimento.antes(nome, mudou);
   ecra.innerHTML = ecras[nome]();
   for (const [id, valor, focado] of campos) {
     const t = document.getElementById(id);
@@ -1236,6 +1237,7 @@ function mostra(nome, entrada) {
     else if (estado.jogo.carta.tipo === 'moeda' && estado.jogo.carta.fase === 'a rodar') animaMoeda(estado.jogo.carta);
   }
   if (party.anfitriao) party.difunde();
+  movimento.pagina(nome, mudou, posicoes, entrada);
 }
 
 /* Party: mudar de ecrã sem criar um passo no botão "voltar" */
@@ -1320,6 +1322,7 @@ folha.addEventListener('close', () => folha.classList.remove('ranking-entrada'))
 })();
 function abreModal() {
   folha.showModal();
+  movimento.modal();
   const titulo = $('h2', folha);
   if (titulo) { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); }
 }
@@ -1651,6 +1654,7 @@ const acoes = {
     estado.nivelMix = +el.dataset.nivel;
     try { localStorage.setItem('swipy-nivel-mix', estado.nivelMix); } catch { /* sem armazenamento */ }
     folha.querySelectorAll('[data-acao="nivel"]').forEach((b) => b.setAttribute('aria-checked', b === el));
+    movimento.realce(el);
     $('.nivel-texto', folha).textContent = NIVEIS_MIX[estado.nivelMix].texto;
   },
   novaMesa() {
@@ -1695,6 +1699,7 @@ const acoes = {
     delete j.foto;
     mudaJogadores();
     abreAvatares(j);
+    movimento.realce(folha.querySelector('.retrato.enorme'));
     $(`[data-avatar="${j.avatar}"]`, folha).focus();
   },
   abre: (el) => abreFolha(modo(el.dataset.modo)),
@@ -1999,6 +2004,7 @@ const acoes = {
   jogosSwipy(el) {
     folha.innerHTML = folhaJogosSwipy(!!el.dataset.aJogar);
     folha.scrollTop = 0;
+    movimento.modal();
     $('h2', folha)?.focus({ preventScroll: true });
   },
   alternaJogo(el) {
@@ -2007,7 +2013,9 @@ const acoes = {
     else if (!CARTAS_BASE.includes(id) || CARTAS_BASE.filter((x) => !des.has(x)).length > 1) des.add(id);
     guardaJogos();
     refazJogos(!!el.dataset.aJogar);
-    $(`[data-acao=alternaJogo][data-id="${id}"]`, folha)?.focus({ preventScroll: true });
+    const opcao = $(`[data-acao=alternaJogo][data-id="${id}"]`, folha);
+    opcao?.focus({ preventScroll: true });
+    movimento.realce(opcao?.querySelector(".jogo-icone"));
   },
   ligaTodos(el) {
     estado.jogosDesligados.clear();

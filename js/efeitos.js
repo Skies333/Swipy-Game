@@ -335,3 +335,120 @@ function animaEntrada(botao, jogar) {
   ], { duration: duracao, fill: 'forwards', easing: 'ease-in-out' });
   salto.onfinish = concluir;
 }
+
+/* Anima apenas mudanças visíveis: as sincronizações da Party também redesenham o DOM. */
+const movimento = (() => {
+  const mola = 'cubic-bezier(.2,1.42,.4,1)';
+  const suave = 'cubic-bezier(.18,.78,.28,1)';
+  const ativo = () => !semMovimento.matches && !document.hidden && !!Element.prototype.animate;
+
+  function entrada(el, de, atraso = 0, duracao = 300, curva = suave) {
+    if (!el || !ativo()) return;
+    el.animate([{ opacity: 0, transform: de }, { opacity: 1, transform: 'none' }],
+      { duration: duracao, delay: atraso, easing: curva, fill: 'backwards' });
+  }
+  function grupo(base, seletor, de, passo = 35, atraso = 0) {
+    base.querySelectorAll(seletor).forEach((el, i) => entrada(el, de, atraso + Math.min(i, 7) * passo));
+  }
+  function realce(el) {
+    if (!el || !ativo()) return;
+    el.animate([{ scale: '1' }, { scale: '1.12', offset: .36 }, { scale: '1' }],
+      { duration: 310, easing: 'ease-out' });
+  }
+  function festa(base) {
+    const camada = document.createElement('div');
+    camada.className = 'festa-carta';
+    camada.setAttribute('aria-hidden', 'true');
+    base.append(camada);
+    for (let i = 0; i < 24; i++) {
+      const fita = document.createElement('i');
+      const lado = i % 2 ? 1 : -1;
+      fita.style.left = lado > 0 ? '3%' : '97%';
+      fita.style.background = ['#ffda46','#ff62bf','#78ffdc','#ffffff','#b98aff'][i % 5];
+      camada.append(fita);
+      const x = lado * (13 + (i * 17) % 42);
+      fita.animate([
+        { transform: 'scale(0)', opacity: 0 },
+        { transform: `translate(${x * .72}vmin, -${18 + i * 7 % 33}vmin) rotate(${i * 79}deg)`, opacity: 1, offset: .42 },
+        { transform: `translate(${x}vmin, 18vmin) rotate(${i * 79 + 330}deg)`, opacity: 0 }
+      ], { duration: 820 + i % 4 * 75, delay: 90 + i % 5 * 36, fill: 'both' });
+    }
+    setTimeout(() => camada.remove(), 1400);
+  }
+
+  function antes(nome, mudou) {
+    if (!ativo() || mudou) return null;
+    if (nome === 'party' || nome === 'jogadores') {
+      const linhas = new Map();
+      ecra.querySelectorAll('[data-jogador]').forEach(li => linhas.set(li.dataset.jogador, li.offsetTop));
+      return { linhas, codigo: ecra.querySelector('.party-codigo')?.textContent };
+    }
+    return { fase: ecra.dataset.movimento };
+  }
+
+  function pagina(nome, mudou, anterior, animacao) {
+    if (!ativo()) return;
+    const pega = seletor => ecra.querySelector(seletor);
+    if (mudou) {
+      grupo(ecra, '.pagina > .topo, .pagina > h1, .party-lead, .party-entrada, .novo, .party-entrar, .rodape', 'translateY(14px)', 42);
+      grupo(ecra, '.grupo > *', 'translateX(-14px) scale(.65)', 42);
+      grupo(ecra, '.modos:not(.voltar-modos) > li', 'translateY(24px) scale(.96)', 43, 55);
+    }
+    if (nome === 'party' || nome === 'jogadores') {
+      const codigo = pega('.party-codigo');
+      if (codigo && codigo.textContent !== anterior?.codigo) {
+        grupo(codigo, 'span', 'translateY(-13px) rotate(-8deg)', 65);
+        entrada(pega('.party-qr'), 'scale(.9)', 120);
+      }
+      const lista = [...ecra.querySelectorAll('[data-jogador]')].map(li => [li, li.offsetTop]);
+      lista.forEach(([li, topo], i) => {
+        const de = anterior?.linhas?.get(li.dataset.jogador);
+        if (de == null) {
+          const atraso = mudou ? 90 + Math.min(i, 6) * 36 : 0;
+          entrada(li, 'translateX(-22px)', atraso);
+          entrada(li.querySelector('.retrato'), 'scale(.55) rotate(-24deg)', atraso + 40, 350, mola);
+        } else if (de !== topo) {
+          li.animate([{ transform: `translateY(${de - topo}px)` }, { transform: 'none' }], { duration: 230, easing: suave });
+        }
+      });
+      return;
+    }
+    if (nome !== 'jogo') { delete ecra.dataset.movimento; return; }
+    const c = estado.jogo.carta;
+    const fase = JSON.stringify([c.tipo, c.fase, c.i, typeof c.feitas === 'number' ? c.feitas : null, c.atual, c.com]);
+    ecra.dataset.movimento = fase;
+    const nova = mudou || !!animacao;
+    if (!nova && anterior?.fase === fase) return;
+
+    if (nova) {
+      entrada(pega('.carta-corpo'), 'translateY(16px)', 60);
+      entrada(pega('.miolo > .figura.especial'), 'scale(.82) rotate(-7deg)', 20, 350, mola);
+      entrada(pega('.duelo .retrato:first-child'), 'translateX(-95%) rotate(-18deg)', 0, 340, mola);
+      entrada(pega('.duelo .retrato:last-child'), 'translateX(95%) rotate(18deg)', 0, 340, mola);
+      entrada(pega('.duelo i'), 'scale(2.2) rotate(-12deg)', 175, 220, mola);
+      entrada(pega('.opcoes > span:first-child'), 'translateX(-24px)', 50);
+      entrada(pega('.opcoes > span:last-child'), 'translateX(24px)', 90);
+      entrada(pega('.verdade-folha'), 'translateY(22px) rotate(4deg)', 110);
+      realce(pega('.verdade-selo'));
+      grupo(ecra, '.campo-minas > button, .euro-tabuleiro > button', 'scale(.8)', 20);
+      grupo(ecra, '.fmk > .pessoa, .miolo > .dupla > .retrato', 'translateY(12px) scale(.78)', 52);
+    }
+    if (c.tipo === 'verdade') entrada(pega('.verdade-rol [data-estado="agora"]'), 'translateX(-6px)');
+    if (c.tipo === 'batata') entrada(pega('.batata-nome'), 'translateX(16px)', 0, 180);
+    if (c.tipo === 'balao') grupo(ecra, '.balao-equipa', 'translateX(22px)', 42);
+    if (c.fase === 'a contar') realce(pega('.mini-tempo'));
+    entrada(pega('.poder-nome'), 'scale(.8)', 80, 320, mola);
+    grupo(ecra, '.voto-contagem li', 'translateX(-16px)', 45, 80);
+    grupo(ecra, '.voto-caras .retrato', 'scale(.68)', 70);
+    grupo(ecra, '.voto-contagem .barra i', 'scaleX(0)', 45, 170);
+    if (pega('.voto-vencedor, .balao-vencedores, .rei-retrato') || c.dourada) festa(pega('.carta'));
+  }
+
+  function modal() {
+    if (!ativo()) return;
+    grupo(folha, '.avatares button', 'scale(.65) rotate(-8deg)', 26, 40);
+    grupo(folha, '.niveis button', 'translateY(9px)', 42, 75);
+    grupo(folha, '.jogo-interruptor', 'translateX(-12px)', 25);
+  }
+  return { antes, pagina, modal, realce };
+})();
