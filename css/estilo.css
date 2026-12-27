@@ -627,10 +627,19 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 #folha[open]:has([data-acao="comeca"]) { animation: mostrar-regras .24s ease-out; }
 @keyframes mostrar-regras { from { opacity: .1; } }
 /* O jogador alinhado com o ponteiro fica sempre na vertical. */
-.roleta .miolo { justify-content: center; }
+.roleta .miolo { justify-content: safe center; container: roleta / size; }
 .roleta-regra { font: 700 clamp(24px, 7vw, 32px)/1.1 var(--titulo); text-wrap: balance; color: #fff; margin: 0 0 4px; }
 .roleta-nome { margin: 18px 0 0; font-size: 30px; color: var(--claro); overflow-wrap: anywhere; }
 .aro { overflow: clip; overflow-clip-margin: 10px; position: relative; width: min(92%, 340px, 49dvh); aspect-ratio: 1; margin: 22px auto 0; }
+/* A roda encolhe para caber no espaço que sobra (com regra ativa, ranking, texto longo…), sem scroll */
+@container roleta (min-height: 1px) {
+  .aro { flex: none; width: min(92cqw, 340px, max(150px, 100cqh - 10em)); margin-top: min(22px, 2.5cqh); }
+  .roleta-nome { margin-top: min(18px, 2cqh); }
+}
+@container roleta (max-height: 560px) {
+  .roleta-regra { font-size: clamp(19px, 5.6vw, 26px); }
+  .roleta-nome { font-size: 24px; }
+}
 .aro::after {
   content: ''; position: absolute; top: -3%; left: 46%; width: 8%; height: 7%;
   clip-path: polygon(0 0,100% 0,50% 100%); background: white;

@@ -1041,6 +1041,16 @@ function depoisDeDesenhar() {
 
 /* ---------- Jogo do balão ---------- */
 const BALAO = '<svg class="balao-icone" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 2C6.5 2 3 6.4 3 11.5 3 17.6 8 22 12 23c4-1 9-5.4 9-11.5C21 6.4 17.5 2 12 2z" fill="currentColor"/><path d="M10.5 23h3l-1.5 2.2z" fill="currentColor"/><path d="M12 25.5c-1.5 2 1.5 3-.5 5.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><ellipse cx="8.5" cy="8" rx="1.8" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 8.5 8)"/></svg>';
+/* Roleta: se o texto, a regra ativa ou o ranking não deixarem espaço, a roda encolhe até caber sem scroll */
+function cabeRoda() {
+  const miolo = $('.roleta .miolo'), aro = $('.roleta .aro');
+  if (!miolo || !aro) return;
+  aro.style.width = '';
+  let w = aro.offsetWidth;
+  while (miolo.scrollHeight > miolo.clientHeight + 1 && w > 130) { w -= 8; aro.style.width = `${w}px`; }
+}
+addEventListener('resize', () => { if (estado.jogo?.carta?.tipo === 'roleta') cabeRoda(); });
+
 /* Coin flip: a moeda sobe, roda várias vezes, cai, dá um ressalto e assenta na cara que saiu.
    O resultado já está decidido no lançamento; aqui só se mostra, igual em todos os telemóveis. */
 const MOEDA_MS = 2900;
@@ -1235,6 +1245,7 @@ function mostra(nome, entrada) {
     if (entrada) carta.classList.add(entrada);
     if (carta.hasAttribute('data-arrasta') && (!party.ativa || podeFazer('direita', party.eu.id))) ligaArrastar(carta);
     if (estado.jogo.carta.tipo === 'balao' && estado.jogo.carta.fase === 'formacao') animaPares(estado.jogo.carta);
+    if (estado.jogo.carta.tipo === 'roleta') cabeRoda();
     if (impacto) {
       carta.classList.add('impacto');
       explosaoBatata(impacto);
