@@ -817,10 +817,14 @@ function barraMix() {
 }
 
 /* A carta ocupa o ecrã todo e leva dentro a barra de cima e os botões. */
+function cartaAnonima(c) {
+  return c.figura === 'desafioverdade' || c.tipo === 'escrita' || c.tipo === 'escritaParty';
+}
+
 function desenhaCarta(c) {
   const tipo = c.tipo ?? 'texto';
   return `
-    <article class="carta ${CLASSES[tipo]}" ${c.tipo ? '' : `data-cor="${c.cor}" data-fundo="${c.figura}" data-arrasta`} tabindex="-1">
+    <article class="carta ${CLASSES[tipo]}${cartaAnonima(c) ? ' anonima' : ''}" ${c.tipo ? '' : `data-cor="${c.cor}" data-fundo="${c.figura}" data-arrasta`} tabindex="-1">
       <header class="topo entre">
         <button class="redondo" data-acao="vai" data-para="${party.convidado ? 'party' : 'jogos'}" aria-label="Sair do jogo">${icone('fechar')}</button>
         <h1>${tituloDa(c)}</h1>
@@ -930,7 +934,6 @@ function ecraAnonimo(quem, passo, rascunho = {}, rodape = '') {
     <div class="anon" data-passo="${passo}">
       <div class="anon-topo">${vez(quem, false)}<span class="anon-passo">${passo} de 2</span></div>
       <div class="anon-barra" aria-hidden="true"><i></i><i></i></div>
-      <span class="anon-icone" aria-hidden="true">${primeiro ? '🎯' : '🤫'}</span>
       <h2>${primeiro ? 'Um desafio ou uma pergunta' : 'Uma verdade sobre alguém'}</h2>
       <p class="anon-ajuda">${primeiro ? 'Para alguém da mesa fazer ou responder.' : 'Algo verdadeiro sobre alguém desta mesa.'} Ninguém vai saber que foste tu.</p>
       <label class="anon-caixa" for="${id}">
@@ -1224,7 +1227,7 @@ function mostra(nome, entrada) {
   if (mudou && nome === 'jogo') $('.mesa').classList.add('abrir-modo');
   if (anterior === 'jogo' && nome === 'jogos') $('.modos').classList.add('voltar-modos');
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
-  const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : estado.jogo.carta.tipo === 'verdade' ? '#031619' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
+  const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : cartaAnonima(estado.jogo.carta) ? '#080f30' : estado.jogo.carta.tipo === 'verdade' ? '#031619' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
   $('meta[name="theme-color"]').content = cor;
   document.body.style.backgroundColor = nome === 'inicio' ? '' : cor;
   if (nome === 'jogo') {
