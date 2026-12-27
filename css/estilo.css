@@ -458,7 +458,6 @@ body[data-ecra="jogo"] { overflow: hidden; }
   background: repeating-conic-gradient(from 4deg at var(--foco), #fff 0 9.8deg, transparent 10deg 19.8deg, #fff 20deg);
 }
 .carta[data-fundo="mostlikely"]::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' fill='none' stroke='white' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate%28-12 55 60%29'%3E%3Cpath d='M38 46a17 17 0 1124 15c-6 4-9 7-9 14M53 92v.5'/%3E%3C/g%3E%3Cg transform='rotate%2814 150 150%29'%3E%3Cpath d='M133 136a17 17 0 1124 15c-6 4-9 7-9 14M148 182v.5'/%3E%3C/g%3E%3C/svg%3E") center / 200px; }
-.carta[data-fundo="redflags"]::before { background: repeating-linear-gradient(118deg, #fff 0 25.5px, transparent 26px 63.5px, #fff 64px); }
 .carta[data-fundo="prefere"]::before { background: linear-gradient(104deg, #fff 49.95%, transparent 50.05%); }
 .carta[data-fundo="matchme"]::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='%23f72585'%3E%3Cpath d='M50 78S18 58 18 36a16 16 0 0132-6 16 16 0 0132 6C82 58 50 78 50 78z'/%3E%3Cpath transform='translate%2890 90%29' d='M50 78S18 58 18 36a16 16 0 0132-6 16 16 0 0132 6C82 58 50 78 50 78z'/%3E%3C/svg%3E") center / 180px; opacity: .16; }
 
@@ -1444,3 +1443,68 @@ html.app-ios body[data-ecra="inicio"] {
   .vulcao-palco { height: 100%; }
   .vulcao-info { width: 55%; margin-block: auto; }
 }
+
+/* Cenários dos jogos. A imagem acompanha a carta durante o arrasto. */
+.carta[data-tema="moeda"] {
+  --cenario: url("../img/moeda-fundo.webp");
+  --luz-tema: #fff1aa; --tom-tema: #ffba37; --tinta-tema: #391703;
+}
+.carta[data-tema="ranking"] {
+  --cenario: url("../img/ranking-fundo.webp");
+  --luz-tema: #ffe2ed; --tom-tema: #ff94bc; --tinta-tema: #49082a;
+}
+.carta[data-tema="redflags"] {
+  --cenario: url("../img/redflags-fundo.webp");
+  --luz-tema: #ffebe2; --tom-tema: #ff9486; --tinta-tema: #430306;
+}
+.carta[data-tema="euro"] {
+  --cenario: url("../img/euro-fundo.webp");
+  --luz-tema: #c9ffde; --tom-tema: #4aefb6; --tinta-tema: #002d22;
+}
+.carta[data-tema="duelo"] {
+  --cenario: url("../img/duelo-fundo.webp");
+  --luz-tema: #bbecff; --tom-tema: #61afff; --tinta-tema: #021f4b;
+}
+.carta[data-tema] {
+  background: linear-gradient(#06031055, transparent 26%, transparent 58%, #06031060 84%, #06031030),
+    #10091b var(--cenario) center / 100% 100% no-repeat;
+}
+@media (min-aspect-ratio: 3/4) {
+  .carta[data-tema] {
+    background-size: cover, min(100%, 85vh) 100%;
+    background-color: #080612;
+  }
+  .carta[data-tema]::before {
+    background: var(--cenario) center / cover no-repeat;
+    mask-image: linear-gradient(90deg, black, transparent 30% 70%, black);
+    opacity: .25;
+  }
+}
+[data-tema] :is(h1, .miolo, .controlos .nota) { text-shadow: 0 2px 6px #000, 0 0 14px #0009; }
+[data-tema] .controlos .nota, [data-tema] .mini-regra { color: #fff !important; }
+.carta[data-tema] :is(.redondo, .escuro, .faixa-ranking) {
+  background: #090514c9;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+[data-tema] .cheio:enabled, [data-tema] .vez {
+  background: linear-gradient(165deg, var(--luz-tema), var(--tom-tema));
+  box-shadow: inset 0 -3px 0 #0002, 0 4px 14px #0005;
+  color: var(--tinta-tema);
+  text-shadow: none;
+}
+[data-tema] .moeda-desafio { background: #250d20ed; box-shadow: inset 0 0 0 1px #ffd37666; }
+[data-tema] .moeda-desafio.revelado { background: #451f08ef; box-shadow: inset 0 0 0 2px #ffc843, 0 0 20px #ffae2033; }
+[data-tema] .moeda-desafio small, [data-tema] .moeda-vs { opacity: 1; color: #ffdf97; }
+[data-tema] .fmk-estado { color: #ffe4ef; }
+[data-tema] .pessoa { background-color: #380a24dc; }
+[data-tema] .escolha[aria-pressed="false"] { background: #1d0412ed; color: #fff2f7; }
+[data-tema] .euro-tabuleiro button:not([data-aberta]) {
+  background: linear-gradient(145deg, #136451, #052d27);
+  color: #aeffdc;
+  box-shadow: inset 0 0 0 2px #76ffcd59, inset 0 -5px 0 #001d1a80, 0 5px 10px #0004;
+}
+[data-tema] .euro-castigo { background: #400e14ed; border-color: #ff7461; }
+[data-tema] .duelo i { color: white; text-shadow: -3px 1px #147dff, 3px -1px #ff2847; transform: skew(-9deg); }
+[data-tema] .duelo .retrato:first-child { box-shadow: 0 0 0 4px #62caff, 0 0 28px #007bff99; }
+[data-tema] .duelo .retrato:last-child { box-shadow: 0 0 0 4px #ff706a, 0 0 28px #ff163599; }
+[data-tema="duelo"] [data-acao="duelo"]:last-child { --luz-tema: #ffd1ce; --tom-tema: #ff7975; --tinta-tema: #470612; }
