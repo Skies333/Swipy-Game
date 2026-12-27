@@ -386,6 +386,23 @@ const cartas = {
     }
     return '';
   },
+  verdade(c) {
+    const quem = c.ordem[c.feitas];
+    const s = c.suspeito;
+    return `
+      <div class="verdade-suspeito">
+        <span class="verdade-foco" aria-hidden="true"></span>
+        ${retrato(s, 'enorme')}
+        <span class="verdade-selo">Suspeito</span>
+      </div>
+      <h2 class="verdade-nome">${limpa(s.nome)}</h2>
+      <p class="mini-regra">Cada um faz-lhe uma pergunta, em voz alta. ${artigo(s, 'Ela', 'Ele')} tem de responder com toda a verdade.</p>
+      ${quem ? `<p class="verdade-vez"><small>Pergunta ${c.feitas + 1} de ${c.ordem.length}</small>${retrato(quem)}<b>${limpa(quem.nome)} pergunta</b></p>` : ''}
+      <ol class="verdade-fila" aria-label="Quem já perguntou">${c.ordem.map((j, i) => `
+        <li data-estado="${i < c.feitas ? 'feita' : i === c.feitas ? 'agora' : 'falta'}">${retrato(j)}<span class="escondido">${limpa(j.nome)}${i < c.feitas ? ', já perguntou' : i === c.feitas ? ', a perguntar' : ', falta'}</span>${i < c.feitas ? `<i class="verdade-certo">${icone('certo')}</i>` : ''}</li>`).join('')}
+      </ol>`;
+  },
+
   moeda(c) {
     const [a, b] = c.lados;
     const saiu = c.fase === 'saiu';
@@ -582,7 +599,7 @@ const cartas = {
 const CLASSES = {
   texto: '', ranking: 'painel', minas: 'painel minas', voto: 'painel', escrita: 'painel',
   votoParty: 'painel', escritaParty: 'painel anon-painel', escrita: 'painel anon-painel',
-  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada', moeda: 'painel centrada moeda-carta', euro: 'painel centrada euro',
+  passa: 'painel centrada', duelo: 'painel centrada', regra: 'painel centrada', poder: 'painel centrada', matchAnuncio: 'painel centrada', batata: 'painel centrada batata', anonimoAnuncio: 'painel centrada', balao: 'painel centrada balao', rei: 'painel centrada rei', ronda: 'painel centrada', votacao: 'painel centrada votacao', minijogo: 'painel centrada minijogo', roleta: 'painel centrada roleta', casais: 'painel centrada', fim: 'painel centrada', moeda: 'painel centrada moeda-carta', verdade: 'painel centrada verdade', euro: 'painel centrada euro',
 };
 
 /* No Mix, o título diz de que modo é a carta que saiu. */
@@ -827,6 +844,10 @@ function controlos(c, podeRecuar) {
     case 'rei': return cheio('A mesa cumpriu', 'direita');
     case 'anonimoAnuncio': return cheio('Começar a escrever', 'direita');
     case 'matchAnuncio': return cheio('Começar a votar', 'direita');
+    case 'verdade': {
+      const quem = c.ordem[c.feitas];
+      return quem ? `<button class="botao cheio" data-acao="verdadeFeita" data-n="${c.feitas}">${limpa(quem.nome)} já perguntou</button>` : '';
+    }
     case 'moeda':
       if (c.fase === 'pronto') return cheio('Lançar a moeda', 'moedaLanca');
       if (c.fase === 'a rodar') return '<p class="nota">A moeda está no ar…</p>';
@@ -936,6 +957,8 @@ function rodapeConvidado(c) {
     case 'roleta': return c.escolhido ? doAnfitriao() : controlos(c);
     case 'poder': return pode('direita') ? controlos(c) : espera(`${c.dono.nome} está a usar o poder`);
     case 'rei': return pode('direita') ? controlos(c) : espera(`${c.rei.nome} está a dar a ordem`);
+    case 'verdade':
+      return pode('verdadeFeita') ? controlos(c) : espera(`${c.ordem[c.feitas]?.nome ?? ''} está a perguntar`);
     case 'moeda':
       if (c.fase === 'pronto') return pode('moedaLanca') ? controlos(c) : espera(`${c.lados[0].nome} ou ${c.lados[1].nome} lança a moeda`);
       if (c.fase === 'a rodar') return espera('A moeda está no ar…');
@@ -1288,7 +1311,7 @@ const JOGOS_SWIPY = [
     ['roleta', 'Roleta', 'roleta'], ['minijogo', 'Mini-jogos', 'mix'], ['duelo', 'Duelos', 'challenges'], ['regra', 'Novas regras', 'regra'],
     ['votacao', 'Votação secreta', 'votacao'], ['poder', 'Poderes', 'ranking'], ['dourada', 'Carta dourada', 'dourada'],
     ['ronda', 'Rondas temáticas', 'ronda'], ['balao', 'Jogo do balão', 'balao'], ['batata', 'Batata quente', 'batata'],
-    ['euro', 'Euro Minas', 'mines'], ['moeda', 'Coin flip', 'mix'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
+    ['euro', 'Euro Minas', 'mines'], ['moeda', 'Coin flip', 'mix'], ['verdade', 'A hora da verdade', 'mix'], ['match', 'Match me', 'matchme'], ['anonimo', 'Ronda anónima', 'desafioverdade'],
   ]],
 ];
 const CARTAS_BASE = JOGOS_SWIPY[0][1].map(([id]) => id);
@@ -1708,6 +1731,20 @@ const acoes = {
     t.value = el.dataset.texto;
     t.dispatchEvent(new Event('input', { bubbles: true }));
     t.focus();
+  },
+
+  /* ---------- A hora da verdade ---------- */
+  verdadeFeita(el) {
+    const c = estado.jogo.carta;
+    // O número da pergunta evita contar duas vezes o mesmo toque (ou um toque atrasado de outro telemóvel)
+    if (c?.tipo !== 'verdade' || c.feitas >= c.ordem.length || +el?.dataset.n !== c.feitas) return;
+    c.feitas++;
+    navigator.vibrate?.(25);
+    if (c.feitas < c.ordem.length) return mostra('jogo');
+    // Todos perguntaram: volta ao Mix sozinho
+    som.resultado?.();
+    avisa(`${c.suspeito.nome} respondeu a tudo!`);
+    atira('direita');
   },
 
   /* ---------- Coin flip ---------- */

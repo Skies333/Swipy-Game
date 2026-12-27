@@ -452,7 +452,7 @@ let jogadaDe = null;
 const quemJoga = () => jogadaDe ?? party.eu?.id;
 
 /* Jogadas que um convidado pode pedir, e as que passam a carta */
-const acoesRemotas = new Set(['moedaLanca', 'euroAbre', 'euroPara', 'batataComeca', 'batataPassa', 'balaoEquipas', 'balaoGira', 'balaoComeca', 'balaoAcaba', 'balaoConta', 'balaoGuarda', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
+const acoesRemotas = new Set(['verdadeFeita', 'moedaLanca', 'euroAbre', 'euroPara', 'batataComeca', 'batataPassa', 'balaoEquipas', 'balaoGira', 'balaoComeca', 'balaoAcaba', 'balaoConta', 'balaoGuarda', 'direita', 'esquerda', 'ranking', 'mina', 'girar', 'iniciaMini', 'ganhou', 'perdeu',
   'usarPoder', 'votoParty', 'confirmaParty', 'enviaParty', 'votaPartyEm', 'votaComeca', 'duelo', 'fechaVotos', 'reinicia']);
 const avancos = new Set(['direita', 'esquerda', 'ganhou', 'perdeu', 'duelo', 'reinicia']);
 
@@ -483,6 +483,7 @@ function donosDa(acao, c, j, dados) {
     case 'ranking': return [c.quem];
     case 'mina': return [j.quem];
     case 'girar': return 'todos';
+    case 'verdadeFeita': return c.tipo === 'verdade' ? [c.ordem[c.feitas], c.suspeito].filter(Boolean) : null;
     case 'moedaLanca': return c.tipo === 'moeda' ? c.lados : null;
     case 'euroAbre': case 'euroPara': return c.tipo === 'euro' ? [c.quem] : null;
     case 'batataPassa': return c.tipo === 'batata' ? [c.ordem[c.com]] : null;
