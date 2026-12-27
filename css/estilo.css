@@ -109,7 +109,11 @@ em { font-style: normal; background: linear-gradient(95deg, var(--rosa), var(--c
   display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 8px; border-radius: 24px;
   background: #ffffff1f; box-shadow: inset 0 0 0 1.5px #ffffff2e; font-weight: 700; font-size: 15px;
 }
-.nova-mesa span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #000; font: 700 22px/1 var(--titulo); }
+.nova-mesa span { display: grid; place-items: center; width: 32px; height: 32px; }
+.nova-mesa .icone { width: 25px; height: 25px; }
+.mesa-nova-icone .icone { width: 60px; height: 60px; }
+.balao-contador .redondo .icone { width: 36px; height: 36px; }
+.penalizacao .redondo .icone { width: 26px; height: 26px; }
 .nova-mesa:active { transform: scale(.96); }
 .mesa-nova-icone {
   display: grid; place-items: center; width: 96px; height: 96px; margin: -48px auto 16px; border-radius: 50%;
@@ -304,19 +308,8 @@ body[data-ecra="inicio"] .inicio { height: 100%; min-height: 0; overflow: hidden
 .previa { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; }
 .previa .retrato { width: 60px; height: 60px; animation: aparece .3s cubic-bezier(.2,1.6,.4,1); }
 @keyframes aparece { from { transform: scale(.6) rotate(-12deg); } }
-.previa.vazia {
-  position: relative; background: radial-gradient(circle at 50% 30%, #ffffff1f, #ffffff08 70%); box-shadow: inset 0 0 0 2px #ffffff26;
-}
-.previa.vazia::before {
-  content: ''; position: absolute; inset: -2px; border-radius: 50%; padding: 2px;
-  background: conic-gradient(from 200deg, #6410ea, #b01ae6, #ff12b4, #6410ea);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  opacity: .8; animation: roda 6s linear infinite;
-}
-.previa.vazia svg { width: 34px; height: 34px; margin-top: 4px; fill: #ffffff80; }
-.previa.vazia svg path { fill: #ffffff80; }
-@keyframes roda { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .previa.vazia::before { animation: none; } }
+.previa.vazia { background: #ffffff1f; }
+.previa.vazia .icone { width: 36px; height: 36px; }
 /* O botão da cara do novo jogador leva o mesmo lápis da lista */
 button.previa { position: relative; }
 button.previa::after {
@@ -329,9 +322,10 @@ button.previa::after {
 .campo input { width: 100%; height: 56px; padding: 0 16px; border: 0; background: none; font-size: 19px; font-weight: 600; outline: 0; }
 .campo:focus-within { box-shadow: 0 0 0 4px #f7258544; }
 .juntar {
-  flex: none; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #000;
-  font: 700 32px/1 var(--titulo); transition: transform .12s;
+  display: grid; place-items: center; flex: none; width: 56px; height: 56px;
+  border-radius: 50%; background: #ffffff1f; transition: transform .12s;
 }
+.juntar .icone { width: 34px; height: 34px; }
 .juntar:active { transform: scale(.92); }
 .generos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 26px; background: #00000059; }
 .generos button {
@@ -1192,29 +1186,70 @@ html.app-ios body[data-ecra="inicio"] {
 }
 
 /* ---------- A hora da verdade ---------- */
-.carta.verdade { background: var(--grao), radial-gradient(48% 30% at 50% 24%, #ffe7a855, transparent 70%), radial-gradient(70% 40% at 50% 110%, #8b0f4a, transparent), linear-gradient(#2a0a3f, #0f0218); }
-.verdade-suspeito { position: relative; display: grid; place-items: center; margin-top: 8px; }
-.verdade-foco { position: absolute; top: -40px; width: 230px; height: 230px; border-radius: 50%; background: radial-gradient(#fff4c84d, transparent 65%); animation: foco 2.4s ease-in-out infinite; }
-@keyframes foco { 50% { opacity: .55; transform: scale(.92); } }
-.verdade-suspeito .retrato.enorme { position: relative; width: min(38vw, 22dvh, 150px); height: auto; aspect-ratio: 1; box-shadow: 0 0 0 4px #ffc843, 0 12px 30px #0008; }
-.verdade-selo { position: relative; margin-top: -16px; padding: 6px 14px; border-radius: 8px; background: #ffc843; color: #2a0a3f; font: 800 15px/1 var(--titulo); letter-spacing: .08em; transform: rotate(-4deg); box-shadow: 0 4px 12px #0006; }
-.verdade-nome { margin: 10px 0 2px; font-size: clamp(30px, 8vw, 40px); }
-.verdade-vez { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 12px 0 6px; padding: 8px 16px 8px 8px; border-radius: 99px; background: #ffffff14; box-shadow: inset 0 0 0 1.5px #ffc84366; }
-.verdade-vez small { flex-basis: 100%; text-align: center; opacity: .7; margin: -2px 0 2px; }
-.verdade-vez .retrato { width: 38px; height: 38px; }
-.verdade-vez b { font: 700 17px/1.2 var(--titulo); }
-.verdade-fila { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 0; padding: 0; }
-.verdade-fila li { position: relative; transition: opacity .2s, transform .2s; }
-.verdade-fila .retrato { width: 40px; height: 40px; }
-.verdade-fila [data-estado="falta"] { opacity: .45; }
-.verdade-fila [data-estado="agora"] { transform: scale(1.15); }
-.verdade-fila [data-estado="agora"] .retrato { box-shadow: 0 0 0 2.5px #ffc843; }
-.verdade-fila [data-estado="feita"] .retrato { filter: grayscale(.6); opacity: .7; }
-.verdade-certo { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2fd47a; display: grid; place-items: center; }
-.verdade-certo .icone { width: 13px; height: 13px; }
+.carta.verdade {
+  --luz: #ffde64; --menta: #74f3df; gap: clamp(8px, 1.6dvh, 16px);
+  background: linear-gradient(#00111540 10%, transparent 28%, #00161822 43%, #001216ce 66%, #000b10 94%),
+    #031619 url('../img/interrogatorio.webp') center top / 100% 100% no-repeat;
+}
+.verdade .topo .redondo, .verdade .faixa-ranking { background: #041b21cc; box-shadow: inset 0 0 0 1px #99fff92e; }
+.carta.verdade .miolo { padding: 0 3px 3px; justify-content: flex-start; }
+.verdade-cena {
+  flex: 1 0 auto; display: grid; justify-items: center; align-content: center;
+  width: 100%; padding: 7dvh 0 14px; text-shadow: 0 2px 9px #001316;
+}
+.verdade-suspeito { position: relative; margin-bottom: 20px; }
+.verdade-suspeito .retrato.enorme {
+  width: min(41vw, 21dvh, 184px); height: auto; aspect-ratio: 1; margin: 0;
+  box-shadow: 0 0 0 3px #fff3af, 0 0 0 8px #fff19438, 0 12px 32px #00181bc9;
+}
+.verdade-suspeito .verdade-lupa {
+  position: absolute; width: 59%; height: auto; right: -32%; bottom: 4%;
+  filter: drop-shadow(0 5px 8px #00181980);
+}
+.verdade-selo {
+  position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%) rotate(-4deg);
+  padding: 6px 13px; border-radius: 6px; background: var(--luz); color: #07262b;
+  font: 800 13px/1 var(--titulo); letter-spacing: .1em; text-transform: uppercase; text-shadow: none;
+  box-shadow: 0 4px 10px #00171c70;
+}
+.verdade .verdade-nome { font-size: clamp(30px, 9vw, 46px); margin: 4px 0 7px; overflow-wrap: anywhere; max-width: 100%; }
+.verdade-cena p { color: #fff; font-size: clamp(14px, 1.95dvh, 17px); line-height: 1.3; margin: 0; }
+.verdade-painel {
+  flex: none; width: 100%; padding: 14px 16px; border-radius: 24px; text-align: left;
+  background: linear-gradient(115deg, #123f43f5, #031d25f5); border: 1px solid #80fbed4d;
+}
+.verdade-vez { display: flex; align-items: center; gap: 12px; }
+.verdade-vez .retrato { width: 48px; height: 48px; box-shadow: 0 0 0 2px var(--menta); }
+.verdade-vez small { display: block; color: var(--menta); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.verdade-vez b { display: block; font: 800 23px/1.1 var(--titulo); overflow-wrap: anywhere; }
+.verdade-vez > span { flex: none; margin-left: auto; font: 700 16px var(--titulo); color: var(--luz); }
+.verdade-fila { list-style: none; display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #c5fff827; }
+.verdade-fila li { position: relative; }
+.verdade-fila .retrato { width: 32px; height: 32px; }
+.verdade-fila [data-estado="falta"] { opacity: .6; }
+.verdade-fila [data-estado="agora"] .retrato { box-shadow: 0 0 0 2px var(--menta); }
+.verdade-fila [data-estado="feita"] .retrato { filter: grayscale(1); opacity: .55; }
+.verdade-certo { position: absolute; right: -4px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: #008872; display: grid; place-items: center; }
+.verdade-certo .icone { width: 12px; height: 12px; }
+.verdade .controlos .cheio { background: var(--luz); color: #09262c; box-shadow: 0 4px 0 #b98220; }
+.verdade .controlos .espera-vez { color: var(--menta); }
+@media (prefers-reduced-motion: no-preference) {
+  .verdade-vez .retrato { animation: salta-cara .32s ease-out; }
+}
+@media (max-height: 710px) {
+  .verdade-cena { padding: 4dvh 0 8px; }
+  .verdade-suspeito .retrato.enorme { width: min(30vw, 16dvh); }
+  .verdade-painel { padding: 9px 13px; }
+  .verdade-vez .retrato { width: 37px; height: 37px; }
+  .verdade-fila { margin-top: 8px; padding-top: 8px; }
+  .verdade-fila .retrato { width: 26px; height: 26px; }
+}
+@media (min-width: 560px) and (max-height: 560px) {
+  .carta.verdade { background-size: 100% 100%, 55% 135%; background-position: center, left 24%; }
+  .carta.verdade .miolo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 880px; }
+  .verdade-cena { padding-top: 0; }
+}
+
 
 .moeda-palco .moeda-mascote { width: min(46vw, 30dvh, 210px); aspect-ratio: 1; object-fit: contain; }
-.verdade-suspeito .verdade-lupa {
-  position: absolute; width: min(23vw, 13dvh, 94px); height: auto; right: -34%; bottom: 14%;
-  filter: drop-shadow(0 5px 8px #15062580);
-}
+

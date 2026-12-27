@@ -60,7 +60,7 @@ const opcoesFoto = (j, id) => `
 /* O jogador que se está a juntar: género escolhido e o avatar que vai receber. */
 const novo = { genero: null, avatar: null };
 /* Cara ainda por escolher: uma silhueta, até haver género */
-const SILHUETA = '<span class="previa vazia" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.2"/><path d="M4.5 21c.6-4.3 3.6-6.8 7.5-6.8s6.9 2.5 7.5 6.8"/></svg></span>';
+const SILHUETA = `<span class="previa vazia" aria-hidden="true">${icone('pessoa')}</span>`;
 /* alvo: 'novo' (quem se está a juntar) ou 'euform' (este telemóvel, antes de entrar na party) */
 const previaDe = (j, alvo) => j.genero
   ? `<button type="button" class="previa" data-acao="folhaAvatar" data-alvo="${alvo}" aria-label="Escolher o avatar ou tirar uma foto">${retrato(j)}</button>`
@@ -110,7 +110,7 @@ const ecras = {
     return `
     <section class="pagina estreita">
       <header class="topo entre"><button class="redondo" data-acao="vai" data-para="inicio" aria-label="Voltar ao início">${icone('voltar')}</button>
-        ${lista.length ? '<button class="nova-mesa" data-acao="novaMesa"><span aria-hidden="true">+</span>Nova mesa</button>' : ''}</header>
+        ${lista.length ? `<button class="nova-mesa" data-acao="novaMesa"><span aria-hidden="true">${icone('mais')}</span>Nova mesa</button>` : ''}</header>
       <h1>Quem está<br><em>na mesa?</em></h1>
       <button class="party-entrada" data-acao="vai" data-para="party">
         <span class="party-telemoveis" aria-hidden="true"><i></i><i></i></span>
@@ -119,7 +119,7 @@ const ecras = {
         <div class="novo-linha">
           ${previa()}
           <div class="campo"><input id="nome" maxlength="16" placeholder="${novo.genero ? 'Nome do jogador' : 'Escolhe o género'}" aria-label="Nome do jogador" enterkeyhint="done"></div>
-          <button type="submit" class="juntar" data-acao="junta" aria-label="Juntar à mesa">+</button>
+          <button type="submit" class="juntar" data-acao="junta" aria-label="Juntar à mesa">${icone('mais')}</button>
         </div>
         <div class="generos" role="radiogroup" aria-label="Género">${[['M', 'Mulher', 'm3'], ['H', 'Homem', 'h1']].map(([g, nome, a]) => `
           <button type="button" role="radio" data-acao="genero" data-genero="${g}" aria-checked="${novo.genero === g}">
@@ -366,9 +366,9 @@ const cartas = {
       <h2>${c.modo === 'posicoes' ? 'Quantas posições fizeram?' : 'Quantos balões rebentaram?'}</h2>
       <p class="mini-quem">${nomes(atual.membros)}</p>
       <div class="balao-contador">
-        ${podeContar ? '<button class="redondo grande" data-acao="balaoConta" data-d="-1" aria-label="Menos um balão">−</button>' : ''}
+        ${podeContar ? `<button class="redondo grande" data-acao="balaoConta" data-d="-1" aria-label="Menos um balão">${icone('menos')}</button>` : ''}
         <output aria-live="polite">${c.contagem}</output>
-        ${podeContar ? '<button class="redondo grande" data-acao="balaoConta" data-d="1" aria-label="Mais um balão">+</button>' : ''}
+        ${podeContar ? `<button class="redondo grande" data-acao="balaoConta" data-d="1" aria-label="Mais um balão">${icone('mais')}</button>` : ''}
       </div>`;
       case 'desempate': return `
       <h2>Empate com ${c.equipas[c.empatadas[0]].baloes} ${c.modo === 'posicoes' ? 'posições' : 'balões'}!</h2>
@@ -390,18 +390,25 @@ const cartas = {
     const quem = c.ordem[c.feitas];
     const s = c.suspeito;
     return `
-      <div class="verdade-suspeito">
-        <span class="verdade-foco" aria-hidden="true"></span>
-        ${retrato(s, 'enorme')}
-        ${img('verdade', 'figura especial verdade-lupa')}
-        <span class="verdade-selo">Suspeito</span>
+      <div class="verdade-cena">
+        <div class="verdade-suspeito">
+          ${retrato(s, 'enorme')}
+          ${img('verdade', 'figura especial verdade-lupa')}
+          <span class="verdade-selo">${artigo(s, 'Suspeita', 'Suspeito')}</span>
+        </div>
+        <h2 class="verdade-nome">${limpa(s.nome)}</h2>
+        <p>Todos fazem uma pergunta à vez. <br>${artigo(s, 'Ela', 'Ele')} tem de dizer a verdade.</p>
       </div>
-      <h2 class="verdade-nome">${limpa(s.nome)}</h2>
-      <p class="mini-regra">Cada um faz-lhe uma pergunta, em voz alta. ${artigo(s, 'Ela', 'Ele')} tem de responder com toda a verdade.</p>
-      ${quem ? `<p class="verdade-vez"><small>Pergunta ${c.feitas + 1} de ${c.ordem.length}</small>${retrato(quem)}<b>${limpa(quem.nome)} pergunta</b></p>` : ''}
-      <ol class="verdade-fila" aria-label="Quem já perguntou">${c.ordem.map((j, i) => `
-        <li data-estado="${i < c.feitas ? 'feita' : i === c.feitas ? 'agora' : 'falta'}">${retrato(j)}<span class="escondido">${limpa(j.nome)}${i < c.feitas ? ', já perguntou' : i === c.feitas ? ', a perguntar' : ', falta'}</span>${i < c.feitas ? `<i class="verdade-certo">${icone('certo')}</i>` : ''}</li>`).join('')}
-      </ol>`;
+      <div class="verdade-painel">
+        ${quem ? `<div class="verdade-vez" aria-live="polite">
+          ${retrato(quem)}
+          <div><small>Agora pergunta</small><b>${limpa(quem.nome)}</b></div>
+          <span aria-label="Pergunta ${c.feitas + 1} de ${c.ordem.length}">${c.feitas + 1} / ${c.ordem.length}</span>
+        </div>` : ''}
+        <ol class="verdade-fila" aria-label="Ordem das perguntas">${c.ordem.map((j, i) => `
+          <li data-estado="${i < c.feitas ? 'feita' : i === c.feitas ? 'agora' : 'falta'}">${retrato(j)}<span class="escondido">${limpa(j.nome)}${i < c.feitas ? ', já perguntou' : i === c.feitas ? ', a perguntar' : ', falta'}</span>${i < c.feitas ? `<i class="verdade-certo">${icone('certo')}</i>` : ''}</li>`).join('')}
+        </ol>
+      </div>`;
   },
 
   moeda(c) {
@@ -741,9 +748,9 @@ function folhaRanking() {
     }).join('')}</ol>` : ''}
     <div class="penalizacao">
       <span><b>Passar um desafio</b><small>${estado.penalizacao} ${estado.penalizacao === 1 ? 'golo' : 'golos'} · ${custoPasso()} pontos${mexe ? '' : ' · definido pelo anfitrião'}</small></span>
-      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="-1" aria-label="Menos golos de penalização" ${estado.penalizacao <= 1 ? 'disabled' : ''}>−</button>` : ''}
+      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="-1" aria-label="Menos golos de penalização" ${estado.penalizacao <= 1 ? 'disabled' : ''}>${icone('menos')}</button>` : ''}
       <output aria-live="polite">${estado.penalizacao}<small>${estado.penalizacao === 1 ? 'golo' : 'golos'}</small></output>
-      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="1" aria-label="Mais golos de penalização" ${estado.penalizacao >= 5 ? 'disabled' : ''}>+</button>` : ''}
+      ${mexe ? `<button class="redondo pequeno" data-acao="penalizacao" data-n="1" aria-label="Mais golos de penalização" ${estado.penalizacao >= 5 ? 'disabled' : ''}>${icone('mais')}</button>` : ''}
     </div>
     <button class="botao cheio" data-acao="fecha">Voltar ao jogo</button>
     ${mexe ? '<button class="botao simples" data-acao="zeraRanking">Recomeçar o ranking</button>' : ''}`;
@@ -1031,11 +1038,33 @@ const BALAO = '<svg class="balao-icone" viewBox="0 0 24 32" aria-hidden="true"><
 /* Coin flip: a moeda sobe, roda várias vezes, cai, dá um ressalto e assenta na cara que saiu.
    O resultado já está decidido no lançamento; aqui só se mostra, igual em todos os telemóveis. */
 const MOEDA_MS = 2900;
+let ultimoSomMoeda;
 function animaMoeda(c) {
   const salto = $('.moeda-salto'), moeda = $('.moeda'), sombra = $('.moeda-sombra');
-  if (!salto || !moeda?.animate) return;
+  if (!moeda) return;
   const decorrido = Math.max(0, Date.now() - (c.lancada + (party.ativa?.desvio ?? 0)));
-  if (semMovimento.matches) { moeda.style.transform = `rotateX(${c.graus}deg)`; return; }
+  // Usar o mesmo relógio da animação nos vários telemóveis e nos redesenhos da carta.
+  const toque = (fracao, tipo, volume) => {
+    const atraso = MOEDA_MS * fracao - decorrido;
+    if (atraso < -90) return;
+    const tocar = () => {
+      if (!moeda.isConnected || document.hidden) return;
+      const chave = c.lancada + ':' + fracao;
+      if (ultimoSomMoeda === chave) return;
+      ultimoSomMoeda = chave;
+      som.moeda(tipo, volume);
+      if (tipo === 'queda' && volume === 1) navigator.vibrate?.(25);
+    };
+    if (atraso <= 0) tocar();
+    else setTimeout(tocar, atraso);
+  };
+  toque(0, 'lanca', 1);
+  if (!semMovimento.matches) {
+    for (const f of [.06, .13, .22, .34, .49, .63, .73]) toque(f, 'ar', .8);
+  }
+  toque(.78, 'queda', 1);
+  toque(.95, 'queda', .54);
+  if (semMovimento.matches || !salto || !moeda.animate) { moeda.style.transform = `rotateX(${c.graus}deg)`; return; }
   const op = { duration: MOEDA_MS, fill: 'forwards' };
   const anim = [
     salto.animate([
@@ -1060,10 +1089,6 @@ function animaMoeda(c) {
     ], op),
   ].filter(Boolean);
   for (const a of anim) a.currentTime = Math.min(decorrido, MOEDA_MS);
-  if (decorrido < 120) som.comeca?.();
-  // Batida da moeda na mesa
-  const toque = MOEDA_MS * .78 - decorrido;
-  if (toque > 0) setTimeout(() => { if (moeda.isConnected) { som.tique?.(1); navigator.vibrate?.(25); } }, toque);
 }
 
 /* A roda das equipas gira como a da Roleta e para na equipa escolhida */
@@ -1195,7 +1220,7 @@ function mostra(nome, entrada) {
   if (mudou && nome === 'jogo') $('.mesa').classList.add('abrir-modo');
   if (anterior === 'jogo' && nome === 'jogos') $('.modos').classList.add('voltar-modos');
   if (mudou) { scrollTo(0, 0); $('#aviso').innerHTML = ''; }
-  const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
+  const cor = nome === 'inicio' ? '#4b0f9c' : nome !== 'jogo' ? '#2f0c62' : estado.jogo.carta.tipo === 'verdade' ? '#031619' : TOPO[estado.jogo.carta.cor] ?? '#2c0850';
   $('meta[name="theme-color"]').content = cor;
   document.body.style.backgroundColor = nome === 'inicio' ? '' : cor;
   if (nome === 'jogo') {
@@ -1628,7 +1653,7 @@ const acoes = {
   novaMesa() {
     const n = estado.jogadores.length;
     folha.innerHTML = `
-      <div class="mesa-nova-icone" aria-hidden="true">+</div>
+      <div class="mesa-nova-icone" aria-hidden="true">${icone('mais')}</div>
       <h2 id="folha-titulo">Nova mesa?</h2>
       <p>${n === 1 ? 'O jogador que está na mesa sai' : `Os ${n} jogadores que estão na mesa saem`} e começas do zero, com pessoas novas.</p>
       <button class="botao quente" data-acao="limpaMesa">Começar mesa nova</button>

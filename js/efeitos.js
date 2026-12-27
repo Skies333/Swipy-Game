@@ -17,14 +17,51 @@ const som = (() => {
   let contexto, saida;
 
   // Criar ou retomar o áudio apenas após uma interação.
+  function preparaAudio() {
+    if (!contexto) {
+      contexto = new (window.AudioContext || window.webkitAudioContext)();
+      saida = contexto.createGain();
+      saida.connect(contexto.destination);
+    }
+    if (contexto.state !== 'running') contexto.resume().catch(() => {});
+  }
+
+  // Timbre metálico da moeda: ressonâncias da liga, impulso e contacto com a mesa.
+  const amostrasMoeda = new Map();
+  function moeda(tipo, volume = 1) {
+    try {
+      preparaAudio();
+      if (!amostrasMoeda.has(tipo)) {
+        const ar = tipo === 'ar', mesa = tipo === 'queda';
+        const hz = contexto.sampleRate;
+        const buffer = contexto.createBuffer(1, Math.ceil(hz * (ar ? .11 : mesa ? .34 : .65)), hz);
+        const dados = buffer.getChannelData(0);
+        let ruido = 0;
+        for (let i = 0; i < dados.length; i++) {
+          const t = i / hz, fase = 2 * Math.PI * t;
+          const impulso = Math.random() * 2 - 1;
+          ruido += .14 * (impulso - ruido);
+          if (ar) {
+            dados[i] = ruido * .12 * Math.sin(Math.PI * i / dados.length) ** 2;
+            continue;
+          }
+          const metal = .052 * Math.sin(fase * 2680) + .032 * Math.sin(fase * 4369) + .015 * Math.sin(fase * 6190);
+          const base = mesa ? .115 * Math.sin(fase * 326) * Math.exp(-68 * t) : 0;
+          dados[i] = Math.min(1, t * 1600) * (base + metal * Math.exp(-(mesa ? 24 : 12) * t) + .095 * impulso * Math.exp(-260 * t));
+        }
+        amostrasMoeda.set(tipo, buffer);
+      }
+      const fonte = contexto.createBufferSource(), ganho = contexto.createGain();
+      fonte.buffer = amostrasMoeda.get(tipo);
+      ganho.gain.value = volume;
+      fonte.connect(ganho).connect(saida);
+      fonte.start();
+    } catch { /* O lançamento também funciona sem áudio. */ }
+  }
+
   function toca([tipo, notas, passo], volume = .055) {
     try {
-      if (!contexto) {
-        contexto = new (window.AudioContext || window.webkitAudioContext)();
-        saida = contexto.createGain();
-        saida.connect(contexto.destination);
-      }
-      if (contexto.state !== 'running') contexto.resume().catch(() => {});
+      preparaAudio();
       notas.forEach((hz, i) => {
         const inicio = contexto.currentTime + i * passo;
         const fim = inicio + passo * 1.8;
@@ -42,6 +79,7 @@ const som = (() => {
   }
 
   return {
+    moeda,
     inicio: id => toca(temas[id]),
     carta(id) {
       const [tipo, notas] = temas[id];
