@@ -416,7 +416,7 @@ const cartas = {
     const lado = (j, i) => `<div class="moeda-jogador${saiu ? (c.escolhido === j ? ' escolhido' : ' fora') : ''}">${retrato(j)}<b>${limpa(j.nome)}</b></div>`;
     return `
       <div class="moeda-duelo">${lado(a, 0)}<span class="moeda-vs">ou</span>${lado(b, 1)}</div>
-      <div class="moeda-palco" aria-hidden="true">
+      <div class="moeda-palco${c.fase === 'a rodar' ? ' no-ar' : ''}" aria-hidden="true">
         ${c.fase === 'pronto' ? img('moeda', 'figura especial moeda-mascote') : `<div class="moeda-salto"><div class="moeda" style="transform:rotateX(${saiu ? c.graus : 0}deg)">
           <div class="moeda-face">${retrato(a)}</div><div class="moeda-face verso">${retrato(b)}</div>
         </div></div>`}
@@ -1381,7 +1381,7 @@ function folhaJogosSwipy(aJogar) {
       const on = !des.has(id), ultima = on && CARTAS_BASE.includes(id) && ligadasBase === 1;
       return `
       <li><button class="jogo-interruptor" data-acao="alternaJogo" data-id="${id}" data-a-jogar="${aJogar ? 1 : ''}" role="switch" aria-checked="${on}" ${ultima ? 'disabled title="Tem de ficar pelo menos uma carta"' : ''}>
-        ${img(figura, 'jogo-icone')}<span>${nome}</span><i class="interruptor" aria-hidden="true"></i>
+        ${img(figura, 'jogo-icone')}<span>${nome}</span><i class="jogo-switch" aria-hidden="true"></i>
       </button></li>`;
     }).join('')}</ul>`).join('')}</div>
     ${des.size ? `<button class="botao simples" data-acao="ligaTodos" data-a-jogar="${aJogar ? 1 : ''}">Ligar todos</button>` : ''}
