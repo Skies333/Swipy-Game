@@ -1361,7 +1361,6 @@ window.CARTAS = {
     ["Quem aguenta mais tempo a olhar nos olhos do outro sem rir", 1],
     ["Pedra, papel e tesoura, à melhor de 3", 1],
     ["Quem diz primeiro 3 países começados por A", 1],
-    ["Braço de ferro", 1],
     ["Quem faz mais flexões em 20 segundos", 1],
     ["Quem aguenta mais tempo numa perna só, de olhos fechados", 1],
     ["Quem imita melhor um animal à escolha da mesa", 1],

@@ -653,7 +653,7 @@ button.candidato[aria-pressed="true"] .icone { filter: brightness(1.25); }
 .raio .retrato { position: absolute; width: var(--diametro); height: auto; aspect-ratio: 1; top: 16%; left: 50%; transform: translate(-50%,-50%); padding: 1%; box-shadow: 0 0 0 2px #ffffff90; }
 .centro-roleta { position: absolute; inset: 29%; display: grid; place-items: center; border-radius: 50%; background: #200738; box-shadow: 0 0 0 4px #ffffff42; }
 .centro-roleta .premio { width: 100%; height: 100%; object-fit: contain; }
-.centro-roleta .figura { position: absolute; inset: 0; width: 100%; height: 100%; }
+.centro-roleta .figura { position: absolute; inset: 0; width: 100%; height: 100%; translate: 1.35% .3%; } /* a roda do desenho não está ao centro da imagem */
 .centro-roleta .retrato { animation: entrada-logo .5s ease-out; }
 @media (max-height: 480px) {
   .aro { width: 40dvh; margin-top: 8px; }

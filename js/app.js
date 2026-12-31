@@ -300,8 +300,7 @@ const cartas = {
       <p class="duelo">${retrato(c.duo[0])}<i>VS</i>${retrato(c.duo[1])}</p>
       <p class="mini-quem">${limpa(c.duo[0].nome)} contra ${limpa(c.duo[1].nome)}</p>
       ${comeca(c.duo[0])}
-      <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>
-      <p class="mini-regra">A mesa é o árbitro. Quem ganhar leva ${PONTOS.duelo} pontos; quem perder bebe 2 golos.</p>`,
+      <p class="texto" data-t="${tamanho(c.texto)}">${limpa(c.texto)}</p>`,
 
   regra: (c) => `
       ${img('regra', 'figura especial')}
