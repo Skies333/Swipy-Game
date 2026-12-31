@@ -1450,3 +1450,4 @@ html.app-ios body[data-ecra="inicio"] {
 .carta.moeda-carta:has(.moeda-palco.no-ar) { z-index: 5; }
 .moeda-palco.no-ar { z-index: 60; }
 .moeda-palco.no-ar .moeda-salto { z-index: 60; }
+#folha > h2:first-child { margin-top: 26px; }

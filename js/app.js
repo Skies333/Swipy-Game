@@ -460,7 +460,6 @@ const cartas = {
           <div><small>Tema</small><h2>${limpa(c.tema)}</h2></div>
           <div class="vulcao-letra"><small>Letra</small><b>${limpa(c.letra)}</b></div>
         </div>
-        <p>Diz uma resposta que comece por <strong>${limpa(c.letra)}</strong> e passa a batata. Não vale repetir! Quem a tiver quando rebentar bebe <strong>2 golos</strong>.</p>
         ${comeca(com)}
       </div>`;
     // A arder: a cara de quem tem a batata em grande, o nome e o tempo que falta
@@ -1396,7 +1395,7 @@ const refazJogos = (aJogar) => {
 function abreFolha(m, aJogar) {
   const falta = m.requisito?.(estado.jogadores);
   folha.innerHTML = `
-    ${img(aJogar ? 'regra' : m.id, 'figura')}
+    ${aJogar ? '' : img(m.id, 'figura')}
     <h2 id="folha-titulo">${m.nome}</h2>
     ${m.id === 'mix' ? (aJogar ? `${calor(estado.jogo.nivelAtual)}<p class="nivel-atual">Nível ${NIVEIS_MIX[estado.jogo.nivelAtual].nome.toLowerCase()}${estado.aquece && estado.jogo.nivelAtual < 3 ? ', a aquecer' : ''}</p>` : '') : calor(m.calor)}
     <p>${m.regras}</p>

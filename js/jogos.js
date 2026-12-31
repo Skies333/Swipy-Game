@@ -215,7 +215,7 @@ class Mix extends JogoDeCartas {
     if (this.jogadores.length >= 4 && this.contadas > 5 && !saiu(tipoE('balao'), 25)) pesos.balao = 0.12;
     if (this.jogadores.length >= 3 && !saiu(tipoE('batata'), 10)) pesos.batata = 0.3;
     if (this.jogadores.length >= 2 && this.contadas > 4 && !saiu(tipoE('euro'), 20)) pesos.euro = 0.15;
-    if (this.jogadores.length >= 2 && this.nivelAtual >= 2 && !saiu(tipoE('moeda'), 12)) pesos.moeda = 0.25;
+    if (this.jogadores.length >= 2 && this.nivelAtual >= 2 && !saiu(tipoE('moeda'), 35)) pesos.moeda = 0.08;
     if (this.jogadores.length >= 2 && this.contadas > 3 && !saiu(tipoE('verdade'), 18)) pesos.verdade = 0.15;
     if (this.jogadores.length >= 2) pesos.nota = 0.45;
     if (this.nivelAtual >= 2 && !homemEMulher(this.jogadores) && !this.casais?.length && this.contadas > 10 && !saiu(tipoE('matchAnuncio'), 40)) pesos.match = 0.1;
